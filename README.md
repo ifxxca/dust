@@ -284,6 +284,7 @@ sudah disetujui. Tes fungsional tidak menyertifikasi kapasitas produksi.
 | Implementasi Android      | [Rencana implementasi](docs/mobile/IMPLEMENTATION_PLAN.md), [refinement V1.1](docs/mobile/V1_1_REFINEMENT.md), [handover V2](docs/mobile/HANDOVER_V2.md)                    |
 | Aturan dan alur JNE       | [Business rules](docs/jne-reconciliation/business-rules.md), [data flow](docs/jne-reconciliation/data-flow.md), [matching rules](docs/jne-reconciliation/matching-rules.md) |
 | Integrasi dan UAT         | [Worker laporan](workers/jne-report/README.md), [rencana UAT](docs/jne-reconciliation/uat-plan.md), [readiness](docs/jne-reconciliation/uat-readiness.md)                   |
+| Deploy                    | [Panduan deploy ke Proxmox VE](docs/deploy-proxmox.md)                                                                                                                        |
 | Riwayat engineering       | [Implementasi Pickup dan monitoring](docs/pickup-implementation-history.md)                                                                                                 |
 
 Dokumen implementasi dan UAT memuat hasil pada tahap masing-masing. Riwayat tes,
