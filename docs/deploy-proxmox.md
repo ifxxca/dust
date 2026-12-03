@@ -152,6 +152,7 @@ DB_QUEUE_RETRY_AFTER=120
 FILESYSTEM_DISK=local
 PICKUP_TIMEZONE=Asia/Jakarta
 PICKUP_GENERATION_POLICY=
+PICKUP_ALLOW_INCOMPLETE_CUSTOMER=false
 PICKUP_AUTOMATION_ENABLED=false
 PICKUP_AWB_SEND_ENABLED=false
 PICKUP_RECEIPT_CHANNEL=
@@ -197,6 +198,32 @@ Build di atas menyiapkan web dan PWA di `/m`. Build APK mengikuti petunjuk
 [Android](../README.md#aplikasi-android). Arahkan build Android ke origin HTTPS
 yang sama. Referensi [Laravel Deployment](https://laravel.com/docs/13.x/deployment)
 dan [Inertia SSR](https://inertiajs.com/docs/v3/advanced/server-side-rendering).
+
+### Pickup manual dengan kontak customer kosong
+
+Konfigurasi contoh mewajibkan kolom kontak customer terisi. Jika VM perlu
+mengikuti konfigurasi lokal yang mengizinkan pickup manual untuk customer
+aktif tanpa kontak, ubah baris ini di `/srv/dust/.env`.
+
+```dotenv
+PICKUP_ALLOW_INCOMPLETE_CUSTOMER=true
+```
+
+Alamat pickup dan status customer aktif tetap diperiksa. Generator jadwal
+regular tetap melewati customer tanpa kontak.
+
+Terapkan dan periksa nilai efektif Laravel di VM.
+
+```bash
+cd /srv/dust
+sudo -u www-data /usr/bin/php8.5 artisan config:cache --no-interaction
+sudo systemctl reload php8.5-fpm
+sudo -u www-data /usr/bin/php8.5 artisan config:show pickup.allow_incomplete_customer --no-interaction
+```
+
+Pada aplikasi mobile, pesan **Input tetap disimpan** merujuk ke draf pada
+perangkat. Periksa hasil dengan draf yang sama, lalu kirim ulang setelah
+konfigurasi efektif bernilai `true` jika pickup belum tercatat.
 
 ## 5. Konfigurasi HTTPS dan Nginx
 
