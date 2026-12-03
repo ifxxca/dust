@@ -82,7 +82,9 @@ test('a pasted group ID shows an immediate error on the contact input', () => {
             onChange={vi.fn()}
         />,
     );
-    expect(html).toContain('Ini ID grup. Ubah tujuan menjadi Grup lalu tempel ID grupnya.');
+    expect(html).toContain(
+        'Ini ID grup. Ubah tujuan menjadi Grup lalu tempel ID grupnya.',
+    );
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('aria-describedby="customer-wa-target-error"');
 });

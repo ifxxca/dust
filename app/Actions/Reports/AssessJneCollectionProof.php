@@ -75,14 +75,14 @@ class AssessJneCollectionProof
             $reasons[] = 'Total upstream sebelum/sesudah unduhan tidak terbukti sama dengan seluruh baris CSV; kemungkinan subset, truncation, atau perubahan sumber.';
         }
         foreach ([$before, $after] as $scope) {
-            if (($scope['date_from'] ?? null) !== $job->date_from?->toDateString() || ($scope['date_thru'] ?? null) !== $job->date_thru?->toDateString()
+            if (($scope['date_from'] ?? null) !== $job->date_from->toDateString() || ($scope['date_thru'] ?? null) !== $job->date_thru->toDateString()
                 || ($scope['filters_clear'] ?? false) !== true
                 || ($scope['scope'] ?? null) !== ($hybrid ? 'ALL_USERS' : $job->customer_account)) {
                 $reasons[] = 'Scope tanggal, account/user atau filter final sumber belum terbukti.';
                 break;
             }
         }
-        if (! $hybrid && (empty($before['history_id']) || ($before['history_id'] ?? null) !== ($after['history_id'] ?? null))) {
+        if (! $hybrid && (empty($before['history_id']) || $before['history_id'] !== ($after['history_id'] ?? null))) {
             $reasons[] = 'Identitas artifact History sebelum/sesudah unduhan belum terbukti.';
         }
         if (! $this->intact($path, $checksum)) {

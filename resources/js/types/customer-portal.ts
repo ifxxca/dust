@@ -9,6 +9,7 @@ export type PortalFilters = {
     q: string;
     status: string;
     category: string;
+    sla?: string;
 };
 export type PortalPagination<T> = {
     data: T[];
@@ -23,6 +24,9 @@ export type PortalShipment = {
     consignee_name: string | null;
     category: string | null;
     tracking_status: string;
+    sla_status?: 'ON_TIME' | 'OVER_SLA' | 'UNKNOWN';
+    etd_days?: number | null;
+    service?: string | null;
     amount_cents: number | null;
     entry_at: string | null;
     picked_up_at: string | null;
@@ -49,6 +53,7 @@ export type PortalSummary = {
     pickups: number;
     active: number;
     delivered: number;
+    active_sla: { on_sla: number; over_sla: number; unknown: number };
     updated_at: string | null;
     by_status: { status: string; total: number }[];
     groups: {
@@ -82,6 +87,8 @@ export type PortalShipmentDetail = {
     consignee: string | null;
     address: string;
     status: string;
+    sla_status?: 'ON_TIME' | 'OVER_SLA' | 'UNKNOWN';
+    etd_days?: number | null;
     status_text: string | null;
     entry_at: string | null;
     picked_up_at: string | null;

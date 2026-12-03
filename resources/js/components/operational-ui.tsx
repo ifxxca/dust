@@ -44,11 +44,11 @@ export function StatusBadge({ status }: { status: string }) {
     };
     const StatusIcon = icons[status as keyof typeof icons];
     const style = ['PICKED_UP', 'VERIFIED', 'COLLECTED'].includes(status)
-        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+        ? 'border-success/20 bg-success/10 text-success border-success/20 bg-success/10 text-success'
         : ['DISCREPANCY', 'NO_PACKAGES', 'SCHEDULED', 'DRAFT'].includes(status)
-          ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300'
+          ? 'border-warning/20 bg-warning/10 text-warning border-warning/20 bg-warning/10 text-warning'
           : ['ASSIGNED', 'IN_VERIFICATION', 'IN_PROGRESS'].includes(status)
-            ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300'
+            ? 'border-primary/20 bg-primary/10 text-primary border-primary/20 bg-primary/10 text-primary'
             : 'border-border bg-muted text-muted-foreground';
     return (
         <Badge

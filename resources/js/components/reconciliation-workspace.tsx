@@ -179,7 +179,8 @@ export default function ReconciliationWorkspace({
     reload: () => void;
     loadPage: (pages: Record<string, string | number>) => void;
 }) {
-    const taskId = selectedTaskId ?? detail?.selected_task_id ?? detail?.task.id;
+    const taskId =
+        selectedTaskId ?? detail?.selected_task_id ?? detail?.task.id;
     const [data, setData] = useState<Workspace | null>(null),
         [section, setSection] = useState('overview'),
         [error, setError] = useState(''),

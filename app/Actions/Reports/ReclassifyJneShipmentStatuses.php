@@ -33,6 +33,7 @@ class ReclassifyJneShipmentStatuses
                 }
                 $shipments = JneShipment::whereIn('latest_report_awb_id', $sources->modelKeys())->get(['id', 'latest_report_awb_id', 'tracking_status', 'status_signature']);
                 foreach ($shipments as $shipment) {
+                    abort_unless($shipment->latest_report_awb_id !== null && isset($states[$shipment->latest_report_awb_id]), 409, 'Sumber status resi tidak tersedia.');
                     $state = $states[$shipment->latest_report_awb_id];
                     if ($shipment->tracking_status !== $state['tracking_status'] || $shipment->status_signature !== $state['status_signature']) {
                         $counts['shipments'] += $dryRun ? 1 : DB::table('jne_shipments')->where('id', $shipment->id)->where('latest_report_awb_id', $shipment->latest_report_awb_id)

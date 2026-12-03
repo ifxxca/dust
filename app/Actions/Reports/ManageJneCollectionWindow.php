@@ -42,7 +42,7 @@ class ManageJneCollectionWindow
                 $task->load('proof.revisions');
                 abort_unless($task->proof?->finalized_at !== null, 409, 'POP harus final sebelum pengesahan koleksi.');
                 $contract = JneSourceContract::whereKey($data['contract_id'])->whereNotNull('active_key')->whereNotNull('verified_at')->lockForUpdate()->firstOrFail();
-                $required = $contract->definition['collection_requirements'] ?? [];
+                $required = $contract->getAttribute('definition')['collection_requirements'] ?? [];
                 abort_unless(is_array($required) && $required !== [], 422, 'Kontrak belum menetapkan sumber koleksi yang wajib lengkap.');
                 $jobs = ReportJob::whereIn('id', $data['report_job_ids'])->orderBy('id')->lockForUpdate()->get();
                 abort_unless($jobs->count() === count($data['report_job_ids']) && $jobs->every(QueryJneCollectionWindows::ready(...)), 409, 'Seluruh laporan yang dipilih harus selesai dan siap digunakan.');

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $lease_expires_at
  * @property CarbonImmutable|null $imported_at
  * @property CarbonImmutable|null $reviewed_at
- * @property array{awbs?: list<string>, no_data_evidence?: string}|null $parameters
+ * @property array{awbs?: list<string>, no_data_evidence?: string, apex_retry_batches?: array<int, array{state: string, history?: array<string, mixed>}>, ...<string, mixed>}|null $parameters
  * @property 'Y'|'N' $national_account
  */
 class ReportJob extends Model
@@ -69,6 +69,23 @@ class ReportJob extends Model
     protected $attributes = ['source' => 'apex', 'report_type' => 'apex', 'national_account' => 'N'];
 
     protected $hidden = ['claim_token', 'claim_key', 'file_path', 'parameters', 'source_file_path', 'source_claim_token'];
+
+    public function resultKind(): string
+    {
+        if ($this->import_status === 'FAILED' || $this->projection_status === 'FAILED') {
+            return 'FAILED';
+        }
+        if ($this->status === 'NO_DATA' || ($this->status === 'SOURCE_SAVED' && $this->source_row_count === 0 && $this->awb_count === 0)) {
+            return 'EMPTY';
+        }
+        if (in_array($this->status, ['FAILED', 'NEEDS_ATTENTION'], true)) {
+            return $this->source === 'apex' && $this->report_type === 'apex' && str_starts_with($this->error_message ?? '', 'APEX_PARTIAL_NO_DATA:')
+                ? 'INCOMPLETE'
+                : 'FAILED';
+        }
+
+        return in_array($this->status, ['COMPLETED', 'SOURCE_SAVED'], true) ? 'SUCCESS' : 'PENDING';
+    }
 
     public function workflowStage(): string
     {

@@ -59,8 +59,13 @@ jobs:
         working-directory: workers/jne-report
         run: npm test
 
+      - name: Check UI compliance
+        run: npm run ui:check
+
       - name: Test web and mobile clients
-        run: node node_modules/vitest/vitest.mjs run resources/js resources/mobile/src --config vite.mobile.config.ts --mode development --root .
+        run: |
+          npm run test:web
+          npm run test:mobile
 
       - name: Run CI Checks
         env:

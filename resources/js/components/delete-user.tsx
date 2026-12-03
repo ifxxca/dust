@@ -26,8 +26,8 @@ export default function DeleteUser() {
                 title="Hapus akun"
                 description="Hapus akun beserta seluruh sumber dayanya"
             />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
+            <div className="space-y-4 rounded-lg border border-destructive/20 bg-destructive/10 p-4">
+                <div className="relative space-y-0.5 text-destructive">
                     <p className="font-medium">Perhatian</p>
                     <p className="text-sm">
                         Tindakan ini bersifat permanen dan tidak dapat
@@ -99,14 +99,10 @@ export default function DeleteUser() {
                                         <Button
                                             variant="destructive"
                                             disabled={processing}
-                                            asChild
+                                            type="submit"
+                                            data-test="confirm-delete-user-button"
                                         >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                Hapus akun
-                                            </button>
+                                            Hapus akun
                                         </Button>
                                     </DialogFooter>
                                 </>

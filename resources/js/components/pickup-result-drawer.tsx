@@ -394,7 +394,7 @@ export default function PickupResultDrawer({
                                                 return (
                                                     <p
                                                         key={key}
-                                                        className={`flex justify-between gap-2 ${delta ? 'text-amber-800 dark:text-amber-300' : ''}`}
+                                                        className={`flex justify-between gap-2 ${delta ? 'text-warning' : ''}`}
                                                     >
                                                         <span>{label}</span>
                                                         <strong>
@@ -414,7 +414,7 @@ export default function PickupResultDrawer({
                                         </div>
                                     )}
                                     {data.result.needs_review && (
-                                        <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                                        <p className="rounded-md bg-warning/10 p-3 text-sm text-warning">
                                             Revisi POP berubah setelah
                                             verifikasi. Tinjau ulang sebelum
                                             melanjutkan.

@@ -25,37 +25,80 @@ const reports = {
 
 export async function readHybridCollectionScope(page, kind, date) {
     const displayDate = formatDate(date, 'DD-MON-YYYY');
-    return page.evaluate(({ kind, date, displayDate }) => {
-        const control = (name) => {
-            const labels = [...document.querySelectorAll('label')].filter((label) => label.textContent.trim().toLowerCase().startsWith(name.toLowerCase()));
-            if (labels.length !== 1) return null;
-            return labels[0].control || labels[0].querySelector('input,select');
-        };
-        const value = (name) => control(name)?.value?.trim() ?? null;
-        const selected = (name) => control(name)?.selectedOptions?.[0]?.textContent?.trim() ?? null;
-        const regions = [...document.querySelectorAll('.t-IRR-region')].filter((region) => region.getClientRects().length);
-        const region = regions.length === 1 ? regions[0] : null;
-        const labels = region ? [...region.querySelectorAll('.a-IRR-pagination-label')].filter((label) => label.getClientRects().length) : [];
-        const totals = [...new Set(labels.map((label) => label.textContent.trim()))];
-        const empty = !!region?.querySelector('.a-IRR-noDataMsg')?.getClientRects().length
-            && !region?.querySelector('.a-IRR-table td');
-        const clear = !!region && !region.querySelector('.a-IRR-controls-item--filter')
-            && !region.querySelector('.a-IRR-search-field')?.value
-            && !document.querySelector('.a-Form-error,.t-Alert--danger');
-        const userAll = ['< ALL >', '<ALL USERS>'].includes(selected('User Id'));
-        const otherClear = kind === 'cashless'
-            ? ['Marketplace', 'Service', 'Merchant'].every((name) => value(name) === '')
-            : ['Shipper / Cust Id', 'Disc#'].every((name) => value(name) === '')
-                && selected('Connote') === 'ALL' && selected('Services') === '< ALL >' && selected('Payment Type') === '< ALL >';
-        return {
-            date_from: value('Date From')?.toUpperCase() === displayDate ? date : value('Date From'),
-            date_thru: value('Date Thru')?.toUpperCase() === displayDate ? date : value('Date Thru'),
-            scope: userAll ? 'ALL_USERS' : null,
-            filters_clear: clear && userAll && otherClear,
-            total_label: empty ? 'No data found.' : totals.length === 1 ? totals[0] : null,
-            empty,
-        };
-    }, { kind, date, displayDate });
+    return page.evaluate(
+        ({ kind, date, displayDate }) => {
+            const control = (name) => {
+                const labels = [...document.querySelectorAll('label')].filter(
+                    (label) =>
+                        label.textContent
+                            .trim()
+                            .toLowerCase()
+                            .startsWith(name.toLowerCase()),
+                );
+                if (labels.length !== 1) return null;
+                return (
+                    labels[0].control || labels[0].querySelector('input,select')
+                );
+            };
+            const value = (name) => control(name)?.value?.trim() ?? null;
+            const selected = (name) =>
+                control(name)?.selectedOptions?.[0]?.textContent?.trim() ??
+                null;
+            const regions = [
+                ...document.querySelectorAll('.t-IRR-region'),
+            ].filter((region) => region.getClientRects().length);
+            const region = regions.length === 1 ? regions[0] : null;
+            const labels = region
+                ? [
+                      ...region.querySelectorAll('.a-IRR-pagination-label'),
+                  ].filter((label) => label.getClientRects().length)
+                : [];
+            const totals = [
+                ...new Set(labels.map((label) => label.textContent.trim())),
+            ];
+            const empty =
+                !!region?.querySelector('.a-IRR-noDataMsg')?.getClientRects()
+                    .length && !region?.querySelector('.a-IRR-table td');
+            const clear =
+                !!region &&
+                !region.querySelector('.a-IRR-controls-item--filter') &&
+                !region.querySelector('.a-IRR-search-field')?.value &&
+                !document.querySelector('.a-Form-error,.t-Alert--danger');
+            const userAll = ['< ALL >', '<ALL USERS>'].includes(
+                selected('User Id'),
+            );
+            const otherClear =
+                kind === 'cashless'
+                    ? ['Marketplace', 'Service', 'Merchant'].every(
+                          (name) => value(name) === '',
+                      )
+                    : ['Shipper / Cust Id', 'Disc#'].every(
+                          (name) => value(name) === '',
+                      ) &&
+                      selected('Connote') === 'ALL' &&
+                      selected('Services') === '< ALL >' &&
+                      selected('Payment Type') === '< ALL >';
+            return {
+                date_from:
+                    value('Date From')?.toUpperCase() === displayDate
+                        ? date
+                        : value('Date From'),
+                date_thru:
+                    value('Date Thru')?.toUpperCase() === displayDate
+                        ? date
+                        : value('Date Thru'),
+                scope: userAll ? 'ALL_USERS' : null,
+                filters_clear: clear && userAll && otherClear,
+                total_label: empty
+                    ? 'No data found.'
+                    : totals.length === 1
+                      ? totals[0]
+                      : null,
+                empty,
+            };
+        },
+        { kind, date, displayDate },
+    );
 }
 
 export function operationalDate(now = new Date()) {
@@ -484,10 +527,14 @@ export class HybridClient {
                     throw new ReportError(
                         'HYBRID_DOWNLOAD_TIMEOUT',
                         {
-                            open_download_menu: 'Batas waktu membuka menu unduhan Hybrid terlampaui.',
-                            prepare_csv: 'Batas waktu menunggu tautan CSV Hybrid terlampaui.',
-                            download_csv: 'Batas waktu mengunduh isi CSV Hybrid terlampaui.',
-                        }[this.phase] || 'Pembacaan report Hybrid terhenti. Periksa koneksi dan ketersediaan unduhan.',
+                            open_download_menu:
+                                'Batas waktu membuka menu unduhan Hybrid terlampaui.',
+                            prepare_csv:
+                                'Batas waktu menunggu tautan CSV Hybrid terlampaui.',
+                            download_csv:
+                                'Batas waktu mengunduh isi CSV Hybrid terlampaui.',
+                        }[this.phase] ||
+                            'Pembacaan report Hybrid terhenti. Periksa koneksi dan ketersediaan unduhan.',
                     );
                 }
                 throw error;
@@ -599,9 +646,20 @@ export class HybridClient {
             dialog.getByRole('button', { name: 'Apply', exact: true }).click(),
         ]);
         await dialog.waitFor({ state: 'hidden' });
-        const collectionBefore = await readHybridCollectionScope(this.page, kind, date);
-        if (collectionBefore.date_from !== date || collectionBefore.date_thru !== date || collectionBefore.scope !== 'ALL_USERS') {
-            throw new ReportError('HYBRID_FILTER', 'Tanggal atau user scope berubah setelah reset report.');
+        const collectionBefore = await readHybridCollectionScope(
+            this.page,
+            kind,
+            date,
+        );
+        if (
+            collectionBefore.date_from !== date ||
+            collectionBefore.date_thru !== date ||
+            collectionBefore.scope !== 'ALL_USERS'
+        ) {
+            throw new ReportError(
+                'HYBRID_FILTER',
+                'Tanggal atau user scope berubah setelah reset report.',
+            );
         }
         const emptyEvidence = await this.page
             .locator('.t-IRR-region')
@@ -629,9 +687,14 @@ export class HybridClient {
         const csv = this.page
             .getByRole('dialog')
             .getByRole('link', { name: 'CSV', exact: true });
-        await csv.waitFor({ state: 'visible', timeout: this.config.downloadTimeout });
+        await csv.waitFor({
+            state: 'visible',
+            timeout: this.config.downloadTimeout,
+        });
         const downloadUrl = new URL(
-            await csv.getAttribute('href', { timeout: this.config.downloadTimeout }),
+            await csv.getAttribute('href', {
+                timeout: this.config.downloadTimeout,
+            }),
             this.page.url(),
         );
         const parts = (downloadUrl.searchParams.get('p') || '').split(':');
@@ -749,9 +812,15 @@ export class HybridClient {
                 ...summary,
                 file,
                 collectionEvidence: {
-                    version: 1, protocol: 'hybrid_ir_total_v1', origin: url.origin,
+                    version: 1,
+                    protocol: 'hybrid_ir_total_v1',
+                    origin: url.origin,
                     before: collectionBefore,
-                    after: await readHybridCollectionScope(this.page, kind, date),
+                    after: await readHybridCollectionScope(
+                        this.page,
+                        kind,
+                        date,
+                    ),
                     synthesized: !!oracleCode,
                 },
             };

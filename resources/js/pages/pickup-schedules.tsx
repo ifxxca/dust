@@ -205,7 +205,7 @@ export default function PickupSchedules({ timezone }: { timezone: string }) {
                 </Button>
             </div>
             {!policy && (
-                <p className="rounded-lg border bg-amber-500/10 p-4 text-sm">
+                <p className="rounded-lg border bg-warning/10 p-4 text-sm">
                     Generasi otomatis belum aktif. Aturan hari libur dan
                     occurrence yang terlewat masih menunggu keputusan
                     operasional. Jadwal dapat disiapkan tanpa membuat task.

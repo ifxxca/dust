@@ -63,7 +63,7 @@ class CashlessMonitoringController extends Controller
                 WHEN batches.status = 'INSPECTING' THEN 'processing'
                 WHEN items.status = 'CONFIRMED' AND items.previous_ho IS NOT NULL AND batches.status IN ('DONE', 'PARTIAL') THEN 'success'
                 WHEN items.status = 'ACCEPTED' AND batches.approved_at IS NOT NULL AND batches.status IN ('DONE', 'PARTIAL') THEN 'success'
-                WHEN items.status IN ('NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'ORION_REJECTED', 'CANCELLED') OR batches.status IN ('FAILED', 'CANCELLED') THEN 'failed'
+                WHEN items.status IN ('NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'ORION_REJECTED', 'MARKETPLACE_CANCELLED', 'CANCELLED') OR batches.status IN ('FAILED', 'CANCELLED') THEN 'failed'
                 WHEN items.status IN ('PREVIOUSLY_ENTERED', 'UNKNOWN') OR batches.status = 'UNKNOWN' THEN 'attention'
                 WHEN items.status = 'ACCEPTED' OR batches.status IN ('APPROVING', 'CONFIRMING') THEN 'approval'
                 WHEN batches.status IN ('WAITING_SOURCE', 'WAITING_ACCOUNT', 'QUEUED') THEN 'queued'
@@ -88,14 +88,14 @@ class CashlessMonitoringController extends Controller
                 $batches = CashlessEntryBatch::whereIn('id', $page->getCollection()->pluck('batch_id')->filter()->unique())
                     ->with('items:id,batch_id,status')->get()->keyBy('id');
                 $books = PickupTask::whereIn('id', $page->getCollection()->pluck('task_id')->unique())->with('proof:id,pickup_task_id,staff_id')->get()->keyBy('id');
-                $page->through(function (object $row) use ($batches, $books, $user): object {
+                $page->through(function (\stdClass $row) use ($batches, $books, $user): \stdClass {
                     $batch = $batches->get($row->batch_id);
                     $actions = [];
                     if ($batch && ($user->canManagePickup() || ($user->canExecutePickup() && $batch->created_by === $user->id))) {
                         if ($batch->status === 'UNKNOWN' && $batch->ho_number !== null) {
                             $actions[] = 'inspect';
                             if ($batch->verification === null && $batch->items->contains('status', 'ACCEPTED')
-                                && $batch->items->every(fn ($item): bool => in_array($item->status, ['ACCEPTED', 'PREVIOUSLY_ENTERED', 'ORION_REJECTED', 'NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'CANCELLED'], true))) {
+                                && $batch->items->every(fn ($item): bool => in_array($item->status, ['ACCEPTED', 'PREVIOUSLY_ENTERED', 'ORION_REJECTED', 'MARKETPLACE_CANCELLED', 'NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'CANCELLED'], true))) {
                                 $actions[] = 'finalize';
                             }
                         }
@@ -132,6 +132,7 @@ class CashlessMonitoringController extends Controller
             'inspect' => 'Pemeriksaan HO diantrekan tanpa scan atau approval. Hasil akan diperbarui otomatis.',
             'finalize' => 'Penyelesaian HO asal diantrekan. Resi tidak dipindai ulang.',
             'retry' => 'Hanya resi gagal yang diantrekan dalam batch #'.$result->id.'. Worker akan membuat HO baru.',
+            default => abort(422, 'Tindakan pemulihan tidak valid.'),
         }]);
     }
 

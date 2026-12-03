@@ -26,12 +26,16 @@ export function createCashlessPool(
         pending: null,
     }));
     let stopping = false;
+    const accountWork = new Map();
     const execute = async (slot) => {
         const batch = await slot.api.claim(randomUUID());
         if (!batch) return;
         emit('cashless_batch_started', { batch_id: batch.id });
         let client;
         let owned = false;
+        let releaseAccount;
+        let accountChain;
+        let accountId;
         try {
             const account = batch.hybrid_account;
             if (
@@ -51,6 +55,14 @@ export function createCashlessPool(
                     'Akun Hybrid petugas belum siap. Hubungi admin.',
                 );
             }
+            accountId = account.user_id;
+            const previous = accountWork.get(accountId) || Promise.resolve();
+            const current = new Promise((resolve) => {
+                releaseAccount = resolve;
+            });
+            accountChain = previous.catch(() => {}).then(() => current);
+            accountWork.set(accountId, accountChain);
+            await previous.catch(() => {});
             const shared = reportSlots.get('roberto')?.client;
             if (
                 shared &&
@@ -109,8 +121,14 @@ export function createCashlessPool(
                         : 'CASHLESS_ACCOUNT',
             });
         } finally {
-            if (owned) await client?.close();
-            if (batch.hybrid_account) batch.hybrid_account.password = '';
+            try {
+                if (owned) await client?.close();
+            } finally {
+                releaseAccount?.();
+                if (accountWork.get(accountId) === accountChain)
+                    accountWork.delete(accountId);
+                if (batch.hybrid_account) batch.hybrid_account.password = '';
+            }
         }
     };
     return {
@@ -131,7 +149,9 @@ export function createCashlessPool(
         },
         async close() {
             stopping = true;
-            await Promise.allSettled(slots.map((slot) => slot.pending));
+            await Promise.allSettled(
+                slots.map((slot) => Promise.resolve(slot.pending)),
+            );
         },
     };
 }

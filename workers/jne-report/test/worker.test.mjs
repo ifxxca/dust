@@ -25,7 +25,7 @@ const historyConfig = {
 };
 const baseTime = Date.parse('2026-10-20T08:00:00Z');
 
-test('pool configuration isolates each identity session and process directory', () => {
+void test('pool configuration isolates each identity session and process directory', () => {
     const env = {
         RETAIL_OPERATIONS_URL: 'http://localhost:8000',
         APEX_LOGIN_URL: 'https://example.test',
@@ -68,7 +68,7 @@ const row = (id, changes = {}) => ({
     ...changes,
 });
 
-test('parallel history correlation excludes foreign accounts periods upload jobs and missing identity even after successful submit', () => {
+void test('parallel history correlation excludes foreign accounts periods upload jobs and missing identity even after successful submit', () => {
     const own = row('own', {
         filename: 'SLA0_Y_NA_TEST001_261001_261002_123.csv',
         columns: { CREATEDUSER: 'fixture' },
@@ -125,7 +125,7 @@ test('parallel history correlation excludes foreign accounts periods upload jobs
     );
 });
 
-test('correlation ignores old Done rows and matches stable ID rather than filename or order', () => {
+void test('correlation ignores old Done rows and matches stable ID rather than filename or order', () => {
     const old = row('1');
     const current = row('2');
     assert.equal(
@@ -156,7 +156,7 @@ test('correlation ignores old Done rows and matches stable ID rather than filena
     );
 });
 
-test('correlation rejects ambiguous rows, malformed dates, and changed pinned IDs', () => {
+void test('correlation rejects ambiguous rows, malformed dates, and changed pinned IDs', () => {
     assert.throws(
         () =>
             correlateHistory(
@@ -201,7 +201,7 @@ test('correlation rejects ambiguous rows, malformed dates, and changed pinned ID
     );
 });
 
-test('correlation rejects a new row sharing a baseline identity instead of silently treating it as old', () => {
+void test('correlation rejects a new row sharing a baseline identity instead of silently treating it as old', () => {
     const old = row('shared');
 
     assert.throws(
@@ -220,7 +220,7 @@ test('correlation rejects a new row sharing a baseline identity instead of silen
     );
 });
 
-test('correlation rejects a conflicting identity even when only one of its rows matches the job', () => {
+void test('correlation rejects a conflicting identity even when only one of its rows matches the job', () => {
     const current = [
         row('shared', {
             identityAmbiguous: true,
@@ -248,7 +248,7 @@ test('correlation rejects a conflicting identity even when only one of its rows 
     );
 });
 
-test('correlation rejects stale timestamps and mismatched accounts or periods', () => {
+void test('correlation rejects stale timestamps and mismatched accounts or periods', () => {
     for (const changes of [
         { created: '2026-10-01T08:00:00Z' },
         { columns: { IDACCOUNT: 'OTHER' } },
@@ -271,7 +271,7 @@ test('correlation rejects stale timestamps and mismatched accounts or periods', 
     }
 });
 
-test('uncertain submissions require echoed account and period before correlating', () => {
+void test('uncertain submissions require echoed account and period before correlating', () => {
     assert.throws(
         () =>
             correlateHistory(
@@ -309,7 +309,7 @@ test('uncertain submissions require echoed account and period before correlating
     );
 });
 
-test('Done with Error On Push is retrievable only when CSV exists', () => {
+void test('Done with Error On Push is retrievable only when CSV exists', () => {
     assert.equal(csvReady(row('2', { error: 'Error On Push' })), true);
     assert.equal(
         csvReady(row('2', { error: 'Error On Push', download: null })),
@@ -322,7 +322,7 @@ test('Done with Error On Push is retrievable only when CSV exists', () => {
     assert.equal(csvReady(row('2', { status: 'Error' })), true);
 });
 
-test('uncertain submission correlates an exact filename account and authenticated creator but rejects partial or foreign matches', () => {
+void test('uncertain submission correlates an exact filename account and authenticated creator but rejects partial or foreign matches', () => {
     const config = { ...historyConfig, username: 'fixture-user' };
     const created = row('2', {
         filename: 'report-TEST001-20261020.csv',
@@ -385,7 +385,7 @@ test('uncertain submission correlates an exact filename account and authenticate
     );
 });
 
-test('history timestamp parsing uses configured timezone and rejects invalid dates', () => {
+void test('history timestamp parsing uses configured timezone and rejects invalid dates', () => {
     assert.equal(
         parseCreated(
             '2026-10-20 15:00:00',
@@ -434,7 +434,7 @@ test('history timestamp parsing uses configured timezone and rejects invalid dat
     });
 });
 
-test('CSV validation accepts quoted multiline CSV and rejects empty binary HTML broken or oversized files', async () => {
+void test('CSV validation accepts quoted multiline CSV and rejects empty binary HTML broken or oversized files', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'jne-csv-'));
     try {
         const file = path.join(dir, 'report.csv');
@@ -462,7 +462,7 @@ test('CSV validation accepts quoted multiline CSV and rejects empty binary HTML 
     }
 });
 
-test('report periods allow five inclusive days and reject longer reversed and invalid calendar dates', () => {
+void test('report periods allow five inclusive days and reject longer reversed and invalid calendar dates', () => {
     for (const [from, thru] of [
         ['2026-10-13', '2026-10-13'],
         ['2026-10-13', '2026-10-17'],
@@ -488,7 +488,7 @@ test('report periods allow five inclusive days and reject longer reversed and in
         );
 });
 
-test('CSV limit counts records rather than physical lines and rejects record 6001', async () => {
+void test('CSV limit counts records rather than physical lines and rejects record 6001', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'jne-csv-limit-'));
     try {
         const file = path.join(dir, 'report.csv');
@@ -506,7 +506,7 @@ test('CSV limit counts records rather than physical lines and rejects record 600
     }
 });
 
-test('configuration rejects missing secrets, remote plaintext URLs and public session directories', () => {
+void test('configuration rejects missing secrets, remote plaintext URLs and public session directories', () => {
     assert.throws(() => loadConfig({}), { code: 'CONFIG_REQUIRED' });
     assert.throws(
         () =>
@@ -581,24 +581,37 @@ async function browserRun(t, options = {}) {
     return { fixture, completed, apex, config, dir };
 }
 
-test('APEX forwards observed History totals and identity without deriving upstream counts from its download', async (t) => {
-    const { fixture, completed } = await browserRun(t, { collectionTotal: '123' });
+void test('APEX forwards observed History totals and identity without deriving upstream counts from its download', async (t) => {
+    const { fixture, completed } = await browserRun(t, {
+        collectionTotal: '123',
+    });
     assert.equal(completed, true);
-    assert.equal(fixture.state.collectionEvidence.protocol, 'apex_history_total_v1');
+    assert.equal(
+        fixture.state.collectionEvidence.protocol,
+        'apex_history_total_v1',
+    );
     assert.equal(fixture.state.collectionEvidence.before.total_label, '123');
     assert.equal(fixture.state.collectionEvidence.before.scope, 'TEST001');
-    assert.equal(fixture.state.collectionEvidence.before.date_from, '2026-10-01');
-    assert.equal(fixture.state.collectionEvidence.after.history_id, fixture.state.collectionEvidence.before.history_id);
+    assert.equal(
+        fixture.state.collectionEvidence.before.date_from,
+        '2026-10-01',
+    );
+    assert.equal(
+        fixture.state.collectionEvidence.after.history_id,
+        fixture.state.collectionEvidence.before.history_id,
+    );
 });
 
-test('APEX leaves upstream totals unknown when History provides no independent count', async (t) => {
+void test('APEX leaves upstream totals unknown when History provides no independent count', async (t) => {
     const { fixture, completed } = await browserRun(t);
     assert.equal(completed, true);
     assert.equal(fixture.state.collectionEvidence.before.total_label, null);
 });
 
-test('real APEX History columns without account dates or total never inherit request values as source proof', async (t) => {
-    const { fixture, completed } = await browserRun(t, { minimalHistory: true });
+void test('real APEX History columns without account dates or total never inherit request values as source proof', async (t) => {
+    const { fixture, completed } = await browserRun(t, {
+        minimalHistory: true,
+    });
     assert.equal(completed, true);
     assert.equal(fixture.state.collectionEvidence.before.total_label, null);
     assert.equal(fixture.state.collectionEvidence.before.scope, null);
@@ -608,7 +621,7 @@ test('real APEX History columns without account dates or total never inherit req
 });
 
 for (const nationalAccount of ['Y', 'N']) {
-    test(`APEX applies National Acc/Cust ${nationalAccount} before customer and dates after navigation`, async (t) => {
+    void test(`APEX applies National Acc/Cust ${nationalAccount} before customer and dates after navigation`, async (t) => {
         const { fixture, completed } = await browserRun(t, {
             nationalAccount,
             globalNational: nationalAccount === 'Y' ? 'N' : 'Y',
@@ -621,7 +634,7 @@ for (const nationalAccount of ['Y', 'N']) {
     });
 }
 
-test('queue-managed APEX persists uncertainty before Process and History before download', async (t) => {
+void test('queue-managed APEX persists uncertainty before Process and History before download', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         automaticRetry: true,
     });
@@ -635,7 +648,7 @@ test('queue-managed APEX persists uncertainty before Process and History before 
     assert.equal(fixture.state.retryCheckpoints[1].history.id, '2');
 });
 
-test('APEX never submits when durable uncertainty checkpoint cannot be acknowledged', async (t) => {
+void test('APEX never submits when durable uncertainty checkpoint cannot be acknowledged', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         automaticRetry: true,
         checkpointFailure: true,
@@ -645,7 +658,7 @@ test('APEX never submits when durable uncertainty checkpoint cannot be acknowled
     assert.match(fixture.state.failed.error_message, /^API_UNAVAILABLE:/);
 });
 
-test('queue-managed APEX does not retry upload inside the worker or send Process again', async (t) => {
+void test('queue-managed APEX does not retry upload inside the worker or send Process again', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         automaticRetry: true,
         uploadFailure: true,
@@ -656,7 +669,7 @@ test('queue-managed APEX does not retry upload inside the worker or send Process
     assert.equal(fixture.state.failed.http_status, 503);
 });
 
-test('a delayed retry resumes the exact APEX History without another Process', async (t) => {
+void test('a delayed retry resumes the exact APEX History without another Process', async (t) => {
     const options = { automaticRetry: true, neverReady: true };
     const { fixture, completed, config } = await browserRun(t, options);
     assert.equal(completed, false);
@@ -683,7 +696,7 @@ test('a delayed retry resumes the exact APEX History without another Process', a
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('changing National Account restores parameter mode when the server navigates back to Upload', async (t) => {
+void test('changing National Account restores parameter mode when the server navigates back to Upload', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         nationalAccount: 'Y',
         globalNational: 'N',
@@ -697,7 +710,7 @@ test('changing National Account restores parameter mode when the server navigate
 });
 
 for (const prefix of ['', 'Cust id ']) {
-    test(
+    void test(
         'verified native No Data Found with prefix ' +
             JSON.stringify(prefix) +
             ' completes an empty report immediately without CSV or a second Process',
@@ -723,7 +736,7 @@ for (const prefix of ['', 'Cust id ']) {
     );
 }
 
-test('a first-day empty response never marks a multi-day customer report empty or blocks the worker forever', async (t) => {
+void test('a first-day empty response never marks a multi-day customer report empty or blocks the worker forever', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         strictHistoryIdentity: true,
         unlimited: true,
@@ -746,7 +759,7 @@ for (const error of [
     'OTHER 01-OCT-2026 02-OCT-2026 No Data Found',
     'TEST001 03-OCT-2026 04-OCT-2026 No Data Found',
 ]) {
-    test(
+    void test(
         'mismatched empty report evidence is not accepted: ' + error,
         async (t) => {
             const { fixture, completed } = await browserRun(t, {
@@ -765,7 +778,7 @@ for (const error of [
     );
 }
 
-test('APEX restores its saved session after restart without opening Login', async (t) => {
+void test('APEX restores its saved session after restart without opening Login', async (t) => {
     const { fixture, apex, config } = await browserRun(t);
     const visits = fixture.state.loginVisits;
     await apex.close();
@@ -783,7 +796,7 @@ test('APEX restores its saved session after restart without opening Login', asyn
     );
 });
 
-test('APEX reauthenticates an expired saved session without submitting another report', async (t) => {
+void test('APEX reauthenticates an expired saved session without submitting another report', async (t) => {
     const { fixture, apex, config } = await browserRun(t);
     await apex.close();
     fixture.state.authenticated = false;
@@ -796,7 +809,7 @@ test('APEX reauthenticates an expired saved session without submitting another r
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('APEX failure artifacts retain diagnostics with inputs scripts and navigation URLs removed', async (t) => {
+void test('APEX failure artifacts retain diagnostics with inputs scripts and navigation URLs removed', async (t) => {
     const { completed, dir } = await browserRun(t, { invalidCsv: true });
     assert.equal(completed, false);
     const directory = path.join(dir, 'failures');
@@ -826,7 +839,7 @@ test('APEX failure artifacts retain diagnostics with inputs scripts and navigati
     );
 });
 
-test('Chromium logs in submits once polls correct row downloads and uploads CSV', async (t) => {
+void test('Chromium logs in submits once polls correct row downloads and uploads CSV', async (t) => {
     const { fixture, completed } = await browserRun(t, { pushError: true });
     assert.equal(completed, true);
     assert.equal(fixture.state.logins, 1);
@@ -841,14 +854,14 @@ test('Chromium logs in submits once polls correct row downloads and uploads CSV'
     assert.ok(fixture.state.progress.includes('DOWNLOADING'));
 });
 
-test('Chromium recovers an expired session during polling without resubmitting', async (t) => {
+void test('Chromium recovers an expired session during polling without resubmitting', async (t) => {
     const { fixture, completed } = await browserRun(t, { expire: true });
     assert.equal(completed, true);
     assert.equal(fixture.state.logins, 2);
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('Chromium refreshes the same report through Error, Failed and Done until Download appears', async (t) => {
+void test('Chromium refreshes the same report through Error, Failed and Done until Download appears', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         historyStates: [
             { status: 'Error', error: 'API 500', download: false },
@@ -864,7 +877,7 @@ test('Chromium refreshes the same report through Error, Failed and Done until Do
     assert.equal(fixture.state.uploaded, true);
 });
 
-test('Chromium downloads an available CSV even when History still says Error', async (t) => {
+void test('Chromium downloads an available CSV even when History still says Error', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         historyStates: [{ status: 'Error', download: true }],
     });
@@ -873,7 +886,7 @@ test('Chromium downloads an available CSV even when History still says Error', a
     assert.deepEqual(fixture.state.downloads, ['2']);
 });
 
-test('Chromium refreshes and retries an unavailable Download without repeating Process', async (t) => {
+void test('Chromium refreshes and retries an unavailable Download without repeating Process', async (t) => {
     const { fixture, completed } = await browserRun(t, { retryDownload: true });
     assert.equal(completed, true);
     assert.equal(fixture.state.submissions, 1);
@@ -882,7 +895,7 @@ test('Chromium refreshes and retries an unavailable Download without repeating P
     assert.equal(fixture.state.uploaded, true);
 });
 
-test('Chromium keeps polling after a temporary History outage without repeating Process', async (t) => {
+void test('Chromium keeps polling after a temporary History outage without repeating Process', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         historyNavigationFailures: 3,
     });
@@ -893,7 +906,7 @@ test('Chromium keeps polling after a temporary History outage without repeating 
     assert.equal(fixture.state.uploaded, true);
 });
 
-test('Chromium verifies login in upload mode and waits for dynamically rendered parameter fields', async (t) => {
+void test('Chromium verifies login in upload mode and waits for dynamically rendered parameter fields', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         dynamicParameters: true,
     });
@@ -905,7 +918,7 @@ test('Chromium verifies login in upload mode and waits for dynamically rendered 
     assert.deepEqual(fixture.state.downloads, ['2']);
 });
 
-test('Chromium selects dependent branch controls before filling account and dates', async (t) => {
+void test('Chromium selects dependent branch controls before filling account and dates', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         branch: true,
         configuredBranch: true,
@@ -917,7 +930,7 @@ test('Chromium selects dependent branch controls before filling account and date
     assert.equal(fixture.state.submitted.get('thru'), '2026-10-02');
 });
 
-test('Chromium does not retrigger change navigation for an already selected option', async (t) => {
+void test('Chromium does not retrigger change navigation for an already selected option', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         branch: true,
         configuredBranch: true,
@@ -929,7 +942,7 @@ test('Chromium does not retrigger change navigation for an already selected opti
     assert.equal(fixture.state.submitted.get('customer'), 'TEST001');
 });
 
-test('Chromium waits for full navigation after changing parameter mode', async (t) => {
+void test('Chromium waits for full navigation after changing parameter mode', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         branch: true,
         configuredBranch: true,
@@ -941,7 +954,7 @@ test('Chromium waits for full navigation after changing parameter mode', async (
     assert.equal(fixture.state.submitted.get('customer'), 'TEST001');
 });
 
-test('Chromium correlates and downloads history without f01 using minute precision timestamps', async (t) => {
+void test('Chromium correlates and downloads history without f01 using minute precision timestamps', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         dynamicParameters: true,
         noSelection: true,
@@ -954,7 +967,7 @@ test('Chromium correlates and downloads history without f01 using minute precisi
 });
 
 for (const noSelection of [false, true]) {
-    test(`Chromium ignores duplicate old history while downloading only the new report (metadata identity: ${noSelection})`, async (t) => {
+    void test(`Chromium ignores duplicate old history while downloading only the new report (metadata identity: ${noSelection})`, async (t) => {
         const { fixture, completed } = await browserRun(t, {
             duplicateOldHistory: true,
             noSelection,
@@ -967,7 +980,7 @@ for (const noSelection of [false, true]) {
     });
 }
 
-test('Chromium collapses exact display copies with the same source ID across status changes', async (t) => {
+void test('Chromium collapses exact display copies with the same source ID across status changes', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         duplicateCurrentDisplay: true,
         historyStates: [
@@ -982,7 +995,7 @@ test('Chromium collapses exact display copies with the same source ID across sta
     assert.ok(fixture.state.pollReads >= 2);
 });
 
-test('download refuses an identity collision introduced after report selection', async (t) => {
+void test('download refuses an identity collision introduced after report selection', async (t) => {
     const { fixture, apex } = await browserRun(t);
     const selected = (await readHistory(apex.page)).find(
         (entry) => entry.id === '2',
@@ -1062,7 +1075,7 @@ const failureCases = [
     ],
 ];
 for (const [name, options, code, submissions] of failureCases) {
-    test(
+    void test(
         'Chromium reports ' + name + ' and never repeats Process',
         async (t) => {
             const { fixture, completed } = await browserRun(t, options);
@@ -1077,7 +1090,7 @@ for (const [name, options, code, submissions] of failureCases) {
     );
 }
 
-test('Chromium handles empty history and correlates an uncertain response with echoed parameters', async (t) => {
+void test('Chromium handles empty history and correlates an uncertain response with echoed parameters', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         emptyHistory: true,
         uncertain: true,
@@ -1086,7 +1099,7 @@ test('Chromium handles empty history and correlates an uncertain response with e
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('persistent upstream API 500 remains polled and is explained in the timeout and private diagnostics', async (t) => {
+void test('persistent upstream API 500 remains polled and is explained in the timeout and private diagnostics', async (t) => {
     const { fixture, completed, dir } = await browserRun(t, {
         neverReady: true,
         historyStates: [
@@ -1111,7 +1124,7 @@ test('persistent upstream API 500 remains polled and is explained in the timeout
     });
 });
 
-test('persistent confirmed upstream errors release the worker after a grace period without repeating Process', async (t) => {
+void test('persistent confirmed upstream errors release the worker after a grace period without repeating Process', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         upstreamErrorGrace: 100,
         historyStates: [
@@ -1125,7 +1138,7 @@ test('persistent confirmed upstream errors release the worker after a grace peri
     assert.equal(fixture.state.uploaded, false);
 });
 
-test('temporary upstream errors can recover during the grace period', async (t) => {
+void test('temporary upstream errors can recover during the grace period', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         upstreamErrorGrace: 1000,
         historyStates: [
@@ -1138,7 +1151,7 @@ test('temporary upstream errors can recover during the grace period', async (t) 
     assert.equal(fixture.state.uploaded, true);
 });
 
-test('unlimited waiting keeps refreshing past repeated API errors until CSV exists with one Process', async (t) => {
+void test('unlimited waiting keeps refreshing past repeated API errors until CSV exists with one Process', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         unlimited: true,
         upstreamErrorGrace: 0,
@@ -1158,7 +1171,7 @@ test('unlimited waiting keeps refreshing past repeated API errors until CSV exis
     assert.equal(fixture.state.failed, null);
 });
 
-test('resuming a pinned parameter report downloads the same History row without another Process', async (t) => {
+void test('resuming a pinned parameter report downloads the same History row without another Process', async (t) => {
     const { fixture, apex, config, dir } = await browserRun(t);
     const history = (await apex.history()).find((row) => row.id === '2');
     const directory = path.join(dir, 'resume');
@@ -1203,7 +1216,7 @@ test('resuming a pinned parameter report downloads the same History row without 
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('lost upload response retries upload without generating a second report', async (t) => {
+void test('lost upload response retries upload without generating a second report', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         lostUploadResponse: true,
     });
@@ -1212,7 +1225,7 @@ test('lost upload response retries upload without generating a second report', a
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('repeated upload failure reports attention and never generates a second report', async (t) => {
+void test('repeated upload failure reports attention and never generates a second report', async (t) => {
     const { fixture, completed } = await browserRun(t, { uploadFailure: true });
     assert.equal(completed, false);
     assert.equal(fixture.state.uploadAttempts, 3);
@@ -1220,7 +1233,7 @@ test('repeated upload failure reports attention and never generates a second rep
     assert.equal(fixture.state.failed.status, 'NEEDS_ATTENTION');
 });
 
-test('graceful shutdown reports uncertainty and cleans the job directory and browser', async () => {
+void test('graceful shutdown reports uncertainty and cleans the job directory and browser', async () => {
     const dir = await mkdtemp(path.join(os.tmpdir(), 'jne-stop-'));
     const stop = new AbortController();
     let failure;
@@ -1259,7 +1272,7 @@ test('graceful shutdown reports uncertainty and cleans the job directory and bro
     }
 });
 
-test('queue-managed APEX returns a known History API failure to the queue without an internal retry loop', async (t) => {
+void test('queue-managed APEX returns a known History API failure to the queue without an internal retry loop', async (t) => {
     const { fixture, completed } = await browserRun(t, {
         automaticRetry: true,
         unlimited: true,
@@ -1274,7 +1287,7 @@ test('queue-managed APEX returns a known History API failure to the queue withou
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('queue-managed single workers require strict History matching and accept verified No Data without retry', async (t) => {
+void test('queue-managed single workers require strict History matching and accept verified No Data without retry', async (t) => {
     const { fixture, completed, apex } = await browserRun(t, {
         automaticRetry: true,
         historyStates: [
@@ -1291,7 +1304,7 @@ test('queue-managed single workers require strict History matching and accept ve
     assert.equal(fixture.state.submissions, 1);
 });
 
-test('rejected History metadata exposes only the validation field and retains its recovery checkpoint', async (t) => {
+void test('rejected History metadata exposes only the validation field and retains its recovery checkpoint', async (t) => {
     const { fixture, completed, dir } = await browserRun(t, {
         automaticRetry: true,
         historyCheckpointFailure: true,

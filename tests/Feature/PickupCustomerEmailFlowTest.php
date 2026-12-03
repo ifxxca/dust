@@ -153,7 +153,8 @@ test('pickup lifecycle sends a POP receipt before the reconciled 20 manual and 3
     ]);
     ImportJneReportAwbs::dispatch($job->id)->onQueue('reports-import');
     Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'reports-import,default,reconciliation,documents,deliveries',
-        '--stop-when-empty' => true, '--sleep' => 0, '--tries' => 1, '--max-jobs' => 100, '--max-time' => 50]);
+        '--stop-when-empty' => true, '--memory' => 512, '--sleep' => 0, '--tries' => 1, '--max-jobs' => 100, '--max-time' => 50]);
+    expect(Artisan::output())->not->toContain('Memory limit exceeded');
     expect($job->fresh()->workflowStage())->toBe('READY');
     expect(DB::table('failed_jobs')->count())->toBe(0);
     expect(JneShipment::where('pickup_task_id', $task->id)->where('category', 'manual_hybrid')->count())->toBe(20);
@@ -176,7 +177,7 @@ test('pickup lifecycle sends a POP receipt before the reconciled 20 manual and 3
     expect(DB::table('pickup_awb_delivery_attempts')->count())->toBe(count($recipients));
     expect(DB::table('jobs')->count())->toBe(0);
     DeliverPickupAwbManifestJob::dispatch($delivery->id);
-    Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'deliveries', '--stop-when-empty' => true, '--sleep' => 0, '--tries' => 1]);
+    Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'deliveries', '--stop-when-empty' => true, '--memory' => 512, '--sleep' => 0, '--tries' => 1]);
     expect($messages)->toHaveCount(2 * count($recipients));
     expect(DB::table('pickup_awb_delivery_attempts')->count())->toBe(count($recipients));
     if ($exportArtifacts) {

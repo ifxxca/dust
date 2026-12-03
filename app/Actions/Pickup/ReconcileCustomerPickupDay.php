@@ -149,7 +149,7 @@ class ReconcileCustomerPickupDay
             }
             $status = $reasons !== [] ? 'REVIEW' : (! $baseline ? 'AWAITING_VERIFICATION' : ($same ? 'DONE' : ($confirmed->isNotEmpty() ? 'PARTIAL' : 'WAITING_DATA')));
             $explained = ($group->approval_snapshot['mode'] ?? null) === 'EXCEPTION'
-                && QueryReconciliationWorkspace::materialFingerprint($counts, $ids, $scope->map->only(QueryReconciliationWorkspace::MATERIAL_FIELDS)->all()) === ($group->approval_snapshot['material_fingerprint'] ?? null);
+                && QueryReconciliationWorkspace::materialFingerprint($counts, $ids, array_values($scope->map->only(QueryReconciliationWorkspace::MATERIAL_FIELDS)->all())) === ($group->approval_snapshot['material_fingerprint'] ?? null);
             if ($explained) {
                 $status = 'DONE';
             }
@@ -226,7 +226,7 @@ class ReconcileCustomerPickupDay
         if (($group->post_lock_change['hash'] ?? null) === $hash) {
             return;
         }
-        $before = array_column($approval['included_awbs'] ?? [], 'id');
+        $before = array_column(data_get($approval, 'included_awbs', []), 'id');
         $after = array_column($group->evidence['shipments'] ?? [], 'id');
         $change = ['event' => 'POST_LOCK', 'hash' => $hash, 'detected_at' => now()->toIso8601String(), 'approved_version' => $approval['version'],
             'added_count' => count(array_diff($after, $before)), 'removed_count' => count(array_diff($before, $after)), 'current_categories' => $group->categories, 'coverage_complete' => $complete];

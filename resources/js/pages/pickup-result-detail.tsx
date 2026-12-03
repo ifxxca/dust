@@ -1,3 +1,6 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -176,540 +179,634 @@ export default function PickupResultDetail({
                     }
                 />
             </div>
-            <div
-                role="tablist"
-                aria-label="Detail hasil pickup"
-                className="flex gap-1 overflow-x-auto border-b"
-            >
-                {tabs.map(([key, label], index) => (
-                    <button
-                        id={`tab-${key}`}
-                        aria-controls={`panel-${key}`}
-                        role="tab"
-                        aria-selected={tab === key}
-                        tabIndex={tab === key ? 0 : -1}
-                        className={`shrink-0 border-b-2 px-4 py-3 text-sm font-medium ${tab === key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
-                        key={key}
-                        onClick={() => setTab(key)}
-                        onKeyDown={(event) => {
-                            const next =
-                                event.key === 'ArrowRight'
-                                    ? (index + 1) % tabs.length
-                                    : event.key === 'ArrowLeft'
-                                      ? (index + tabs.length - 1) % tabs.length
-                                      : event.key === 'Home'
-                                        ? 0
-                                        : event.key === 'End'
-                                          ? tabs.length - 1
-                                          : null;
-                            if (next === null) return;
-                            event.preventDefault();
-                            setTab(tabs[next][0]);
-                            event.currentTarget.parentElement
-                                ?.querySelectorAll<HTMLButtonElement>(
-                                    '[role="tab"]',
-                                )
-                                [next]?.focus();
-                        }}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
-            <section
-                role="tabpanel"
-                id={`panel-${tab}`}
-                aria-labelledby={`tab-${tab}`}
-                className="space-y-5"
-            >
-                {tab === 'processing' && processing && (
-                    <PickupProcessingDetail
-                        data={processing}
-                        timezone={timezone}
-                        task={task}
-                        result={result}
-                        autoRecord={params.get('record_processing') === '1'}
-                    />
-                )}
-                {tab === 'summary' && (
-                    <div className="grid gap-5 lg:grid-cols-2">
-                        <div className="space-y-4 rounded-xl border bg-card p-5">
-                            <h2 className="font-semibold">Informasi Pickup</h2>
-                            <OperationalPickupContext
-                                result={result}
-                                timezone={timezone}
-                            />
-                            <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-sm">
-                                <dt>Customer</dt>
-                                <dd>{result.customer_name}</dd>
-                                <dt>Alamat</dt>
-                                <dd className="break-words">
-                                    {task.pickup_address}
-                                </dd>
-                                <dt>Kontak</dt>
-                                <dd>{task.contact}</dd>
-                                <dt>Petugas</dt>
-                                <dd>
-                                    {result.staff_name ?? 'Belum ditugaskan'}
-                                </dd>
-                                <dt>Jadwal</dt>
-                                <dd>
-                                    {resultDate(result.scheduled_at, timezone)}
-                                </dd>
-                                <dt>Mulai kunjungan</dt>
-                                <dd>
-                                    {resultDate(
-                                        result.visit_started_at,
-                                        timezone,
-                                    )}
-                                </dd>
-                                <dt>Hasil dicatat</dt>
-                                <dd>
-                                    {resultDate(
-                                        result.visit_recorded_at,
-                                        timezone,
-                                    )}
-                                </dd>
-                                <dt>Status tugas</dt>
-                                <dd>
-                                    <StatusBadge status={result.task_status} />
-                                </dd>
-                            </dl>
-                            {task.notes && (
-                                <p className="text-sm">{task.notes}</p>
-                            )}
-                        </div>
-                        <div className="space-y-4 rounded-xl border bg-card p-5">
-                            <h2 className="font-semibold">
-                                Tahapan Operasional
-                            </h2>
-                            {(
-                                [
-                                    'visit',
-                                    'pop',
-                                    'handover',
-                                    'verification',
-                                    'discrepancy',
-                                ] as const
-                            ).map((dimension, index) => (
-                                <div
-                                    key={dimension}
-                                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                                >
-                                    <span>
-                                        {
-                                            [
-                                                'Kunjungan',
-                                                'Bukti POP',
-                                                'Handover',
-                                                'Verifikasi Retail',
-                                                'Hasil hitung fisik',
-                                            ][index]
-                                        }
-                                    </span>
-                                    <ResultStatus
+            <Tabs value={tab} onValueChange={setTab} className="min-w-0">
+                <TabsList
+                    aria-label="Detail hasil pickup"
+                    className="h-auto min-h-11 w-full flex-wrap justify-start"
+                >
+                    {tabs.map(([key, label]) => (
+                        <TabsTrigger key={key} value={key} className="min-h-11">
+                            {label}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+                <TabsContent value={tab} className="flex flex-col gap-5">
+                    {tab === 'processing' && processing && (
+                        <PickupProcessingDetail
+                            data={processing}
+                            timezone={timezone}
+                            task={task}
+                            result={result}
+                            autoRecord={params.get('record_processing') === '1'}
+                        />
+                    )}
+                    {tab === 'summary' && (
+                        <div className="grid gap-5 lg:grid-cols-2">
+                            <Card className="gap-0 space-y-4 rounded-xl border bg-card p-5 py-0">
+                                <CardHeader className="p-0">
+                                    <CardTitle>
+                                        <h2 className="font-semibold">
+                                            Informasi Pickup
+                                        </h2>
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                                    <OperationalPickupContext
                                         result={result}
-                                        dimension={dimension}
+                                        timezone={timezone}
                                     />
-                                </div>
-                            ))}
-                            <p className="text-xs text-muted-foreground">
-                                POP final, verifikasi, dan penutupan sesi adalah
-                                tahapan berbeda. Hasil terverifikasi dapat
-                                memiliki selisih.
-                            </p>
-                        </div>
-                    </div>
-                )}
-                {tab === 'proof' &&
-                    (proof ? (
-                        <div className="space-y-5">
-                            <div className="rounded-xl border bg-card p-5">
-                                <h2 className="font-semibold">
-                                    POP asli dan revisi efektif #
-                                    {proof.revision ?? 0}
-                                </h2>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    Finalisasi:{' '}
-                                    {resultDate(proof.finalized_at, timezone)} ·
-                                    Petugas POP:{' '}
-                                    {actors[proof.staff_id] ??
-                                        `Pengguna #${proof.staff_id}`}
-                                </p>
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Kategori</TableHead>
-                                            <TableHead>POP Asli</TableHead>
-                                            <TableHead>POP Efektif</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {categories.map(([key, label]) => (
-                                            <TableRow key={key}>
-                                                <TableCell>{label}</TableCell>
-                                                <TableCell>
-                                                    {proof.original?.[key] ??
-                                                        '—'}
-                                                </TableCell>
-                                                <TableCell>
-                                                    {proof[key]}
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                        <TableRow>
-                                            <TableCell>Total paket</TableCell>
-                                            <TableCell>
-                                                {categories.reduce(
-                                                    (sum, [key]) =>
-                                                        sum +
-                                                        Number(
-                                                            proof.original?.[
-                                                                key
-                                                            ] ?? 0,
-                                                        ),
-                                                    0,
-                                                )}
-                                            </TableCell>
-                                            <TableCell>{proof.total}</TableCell>
-                                        </TableRow>
-                                    </TableBody>
-                                </Table>
-                                <p className="mt-4 text-sm">
-                                    Catatan: {proof.notes ?? '—'}
-                                </p>
-                            </div>
-                            <div className="rounded-xl border bg-card p-5">
-                                <h2 className="mb-4 font-semibold">
-                                    Foto dan tanda tangan
-                                </h2>
-                                <div className="grid gap-4 sm:grid-cols-3">
-                                    {proof.attachments.map((file) => (
-                                        <button
-                                            key={file.id}
-                                            className="space-y-2 rounded-lg border p-2 text-sm"
-                                            onClick={() => setPreview(file)}
-                                        >
-                                            <img
-                                                className="h-40 w-full bg-white object-contain"
-                                                src={file.url}
-                                                alt={
-                                                    file.kind === 'signature'
-                                                        ? 'Tanda tangan customer'
-                                                        : 'Foto bukti pickup'
-                                                }
-                                                loading="lazy"
-                                            />
-                                            <span>
-                                                {file.kind === 'signature'
-                                                    ? 'Tanda tangan customer'
-                                                    : 'Foto bukti pickup'}{' '}
-                                                · Perbesar
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                                {proof.attachments.length === 0 && (
-                                    <p className="text-sm text-muted-foreground">
-                                        Tidak ada lampiran tersimpan.
-                                    </p>
-                                )}
-                            </div>
-                            <div className="space-y-3 rounded-xl border bg-card p-5">
-                                <h2 className="font-semibold">
-                                    Riwayat revisi POP
-                                </h2>
-                                <Disclosure>
-                                    <DisclosureSummary>
-                                        POP asli
-                                    </DisclosureSummary>
-                                    <RecordedValues values={proof.original} />
-                                </Disclosure>
-                                {proof.revisions?.map((revision) => (
-                                    <Disclosure key={revision.revision}>
-                                        <DisclosureSummary>
-                                            Revisi #{revision.revision} ·{' '}
-                                            {actors[revision.actor_id] ??
-                                                `Pengguna #${revision.actor_id}`}{' '}
-                                            ·{' '}
+                                    <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 text-sm">
+                                        <dt>Customer</dt>
+                                        <dd>{result.customer_name}</dd>
+                                        <dt>Alamat</dt>
+                                        <dd className="break-words">
+                                            {task.pickup_address}
+                                        </dd>
+                                        <dt>Kontak</dt>
+                                        <dd>{task.contact}</dd>
+                                        <dt>Petugas</dt>
+                                        <dd>
+                                            {result.staff_name ??
+                                                'Belum ditugaskan'}
+                                        </dd>
+                                        <dt>Jadwal</dt>
+                                        <dd>
                                             {resultDate(
-                                                revision.created_at,
+                                                result.scheduled_at,
                                                 timezone,
                                             )}
-                                        </DisclosureSummary>
-                                        <p className="mt-2 text-sm">
-                                            Alasan: {revision.reason}
-                                        </p>
-                                        <RecordedValues
-                                            values={revision.values}
-                                        />
-                                    </Disclosure>
-                                ))}
-                                {!proof.revisions?.length && (
-                                    <p className="text-sm text-muted-foreground">
-                                        Belum ada koreksi POP.
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-                    ) : (
-                        <EmptyState
-                            title="POP belum tersedia"
-                            description="Bukti baru tersedia setelah finalisasi. Sistem tidak menyimpan draft POP sebagai transaksi terpisah."
-                        />
-                    ))}
-                {tab === 'handover' &&
-                    (session && item ? (
-                        <div className="space-y-5">
-                            <div className="space-y-3 rounded-xl border bg-card p-5">
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <h2 className="font-semibold">
-                                        {session.reference}
-                                    </h2>
-                                    <Link
-                                        className="text-sm text-primary hover:underline"
-                                        href={handover(
-                                            { session: session.id },
-                                            { query: { item: item.id } },
-                                        )}
-                                    >
-                                        Lihat sesi lengkap →
-                                    </Link>
-                                </div>
-                                <div className="flex flex-wrap gap-3">
-                                    <StatusBadge status={session.status} />
-                                    <ResultStatus
-                                        result={result}
-                                        dimension="verification"
-                                    />
-                                </div>
-                                <p className="text-sm">
-                                    Dibuat {session.creator?.name ?? '—'} ·{' '}
-                                    {resultDate(session.created_at, timezone)}
-                                </p>
-                                <p className="text-sm">
-                                    Pemeriksa:{' '}
-                                    {item.verified_by
-                                        ? (actors[item.verified_by] ??
-                                          `Pengguna #${item.verified_by}`)
-                                        : 'Belum diperiksa'}{' '}
-                                    · {resultDate(item.verified_at, timezone)}
-                                </p>
-                                <p className="text-sm">
-                                    Penutupan:{' '}
-                                    {resultDate(session.closed_at, timezone)} ·{' '}
-                                    {session.closed_by
-                                        ? (actors[session.closed_by] ??
-                                          `Pengguna #${session.closed_by}`)
-                                        : '—'}
-                                </p>
-                                <p className="text-sm">
-                                    Progres sesi: {session.verified_count ?? 0}{' '}
-                                    / {session.items?.length ?? 0} pickup
-                                    diverifikasi atas POP terkini.
-                                </p>
-                            </div>
-                            <div className="rounded-xl border bg-card p-5">
-                                <h2 className="font-semibold">
-                                    Penerimaan fisik pickup ini
-                                </h2>
-                                <p className="my-2 text-sm text-muted-foreground">
-                                    Revisi POP yang diperiksa:{' '}
-                                    {item.verified_pickup_revision ??
-                                        (item.status === 'PENDING'
-                                            ? 'Belum diperiksa'
-                                            : 'Tidak tercatat pada histori lama')}
-                                    . Selisih = aktual diterima − POP yang
-                                    diperiksa.
-                                </p>
-                                {item.needs_review && (
-                                    <p
-                                        role="alert"
-                                        className="mb-3 text-sm text-amber-800 dark:text-amber-300"
-                                    >
-                                        POP terkini berubah. Hasil sebelumnya
-                                        tetap disimpan dan memerlukan tinjau
-                                        ulang.
-                                    </p>
-                                )}
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            {[
-                                                'Kategori',
-                                                'POP diperiksa',
-                                                'POP terkini',
-                                                'Aktual diterima',
-                                                'Selisih',
-                                            ].map((label) => (
-                                                <TableHead key={label}>
-                                                    {label}
-                                                </TableHead>
-                                            ))}
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {categories.map(([key, label]) => {
-                                            const difference =
-                                                item.verified_differences?.[
-                                                    key
-                                                ];
-                                            return (
-                                                <TableRow key={key}>
-                                                    <TableCell>
-                                                        {label}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {item.verified_pickup?.[
-                                                            key
-                                                        ] ?? '—'}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {item.pickup[key]}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        {item.status ===
-                                                        'PENDING'
-                                                            ? '—'
-                                                            : item.retail[key]}
-                                                    </TableCell>
-                                                    <TableCell
-                                                        className={
-                                                            difference
-                                                                ? 'font-medium text-amber-800 dark:text-amber-300'
-                                                                : ''
-                                                        }
-                                                    >
-                                                        {difference == null
-                                                            ? '—'
-                                                            : difference === 0
-                                                              ? '0 · SESUAI'
-                                                              : `${difference > 0 ? '+' : ''}${difference} · ${difference > 0 ? 'LEBIH' : 'KURANG'}`}
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
-                                        })}
-                                    </TableBody>
-                                </Table>
-                                <p className="mt-4 text-sm">
-                                    Catatan selisih:{' '}
-                                    {item.discrepancy_notes ?? '—'}
-                                </p>
-                                <Disclosure className="mt-4">
-                                    <DisclosureSummary>
-                                        Verifikasi awal dan koreksi (
-                                        {item.revisions.length})
-                                    </DisclosureSummary>
-                                    <RecordedValues
-                                        values={item.original_retail}
-                                    />
-                                    {item.revisions.map((revision) => (
+                                        </dd>
+                                        <dt>Mulai kunjungan</dt>
+                                        <dd>
+                                            {resultDate(
+                                                result.visit_started_at,
+                                                timezone,
+                                            )}
+                                        </dd>
+                                        <dt>Hasil dicatat</dt>
+                                        <dd>
+                                            {resultDate(
+                                                result.visit_recorded_at,
+                                                timezone,
+                                            )}
+                                        </dd>
+                                        <dt>Status tugas</dt>
+                                        <dd>
+                                            <StatusBadge
+                                                status={result.task_status}
+                                            />
+                                        </dd>
+                                    </dl>
+                                    {task.notes && (
+                                        <p className="text-sm">{task.notes}</p>
+                                    )}
+                                </CardContent>
+                            </Card>
+                            <Card className="gap-0 space-y-4 rounded-xl border bg-card p-5 py-0">
+                                <CardHeader className="p-0">
+                                    <CardTitle>
+                                        <h2 className="font-semibold">
+                                            Tahapan Operasional
+                                        </h2>
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                                    {(
+                                        [
+                                            'visit',
+                                            'pop',
+                                            'handover',
+                                            'verification',
+                                            'discrepancy',
+                                        ] as const
+                                    ).map((dimension, index) => (
                                         <div
-                                            key={revision.revision}
-                                            className="mt-4 border-t pt-3"
+                                            key={dimension}
+                                            className="flex flex-wrap items-center justify-between gap-2 text-sm"
                                         >
-                                            <p>
-                                                Revisi #{revision.revision} ·{' '}
-                                                {actors[revision.actor_id] ??
-                                                    `Pengguna #${revision.actor_id}`}{' '}
-                                                ·{' '}
-                                                {resultDate(
-                                                    revision.created_at,
-                                                    timezone,
-                                                )}
-                                            </p>
-                                            <p>Alasan: {revision.reason}</p>
-                                            <RecordedValues
-                                                values={revision.values}
+                                            <span>
+                                                {
+                                                    [
+                                                        'Kunjungan',
+                                                        'Bukti POP',
+                                                        'Handover',
+                                                        'Verifikasi Retail',
+                                                        'Hasil hitung fisik',
+                                                    ][index]
+                                                }
+                                            </span>
+                                            <ResultStatus
+                                                result={result}
+                                                dimension={dimension}
                                             />
                                         </div>
                                     ))}
-                                </Disclosure>
-                            </div>
-                        </div>
-                    ) : (
-                        <EmptyState
-                            title="Belum ada sesi handover"
-                            description={
-                                proof
-                                    ? 'POP sudah final dan menunggu dimasukkan ke sesi handover.'
-                                    : 'Finalisasi POP diperlukan sebelum pickup dapat diserahkan.'
-                            }
-                        />
-                    ))}
-                {tab === 'activity' && (
-                    <div className="space-y-4">
-                        {timeline.length === 0 ? (
-                            <EmptyState title="Belum ada aktivitas tersimpan" />
-                        ) : (
-                            timeline.map((event) => (
-                                <article
-                                    key={`${event.source}-${event.id}`}
-                                    className="space-y-2 rounded-xl border bg-card p-4"
-                                >
-                                    <div className="flex flex-wrap justify-between gap-2">
-                                        <h3 className="text-sm font-semibold">
-                                            {event.source === 'handover' &&
-                                            event.action === 'created'
-                                                ? 'Sesi handover dibuat'
-                                                : (actionLabels[event.action] ??
-                                                  event.action)}
-                                        </h3>
-                                        <time className="text-xs text-muted-foreground">
-                                            {resultDate(event.at, timezone)}
-                                        </time>
-                                    </div>
-                                    <p className="text-sm">
-                                        {event.actor_name ??
-                                            `Pengguna #${event.actor_id}`}
-                                        {event.reason
-                                            ? ` · ${event.reason}`
-                                            : ''}
+                                    <p className="text-xs text-muted-foreground">
+                                        POP final, verifikasi, dan penutupan
+                                        sesi adalah tahapan berbeda. Hasil
+                                        terverifikasi dapat memiliki selisih.
                                     </p>
-                                    {(event.before || event.after) && (
+                                </CardContent>
+                            </Card>
+                        </div>
+                    )}
+                    {tab === 'proof' &&
+                        (proof ? (
+                            <div className="space-y-5">
+                                <Card className="gap-0 rounded-xl border bg-card p-5 py-0">
+                                    <CardHeader className="p-0">
+                                        <CardTitle>
+                                            <h2 className="font-semibold">
+                                                POP asli dan revisi efektif #
+                                                {proof.revision ?? 0}
+                                            </h2>
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            Finalisasi:{' '}
+                                            {resultDate(
+                                                proof.finalized_at,
+                                                timezone,
+                                            )}{' '}
+                                            · Petugas POP:{' '}
+                                            {actors[proof.staff_id] ??
+                                                `Pengguna #${proof.staff_id}`}
+                                        </p>
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>
+                                                        Kategori
+                                                    </TableHead>
+                                                    <TableHead>
+                                                        POP Asli
+                                                    </TableHead>
+                                                    <TableHead>
+                                                        POP Efektif
+                                                    </TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {categories.map(
+                                                    ([key, label]) => (
+                                                        <TableRow key={key}>
+                                                            <TableCell>
+                                                                {label}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {proof
+                                                                    .original?.[
+                                                                    key
+                                                                ] ?? '—'}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                {proof[key]}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ),
+                                                )}
+                                                <TableRow>
+                                                    <TableCell>
+                                                        Total paket
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {categories.reduce(
+                                                            (sum, [key]) =>
+                                                                sum +
+                                                                Number(
+                                                                    proof
+                                                                        .original?.[
+                                                                        key
+                                                                    ] ?? 0,
+                                                                ),
+                                                            0,
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {proof.total}
+                                                    </TableCell>
+                                                </TableRow>
+                                            </TableBody>
+                                        </Table>
+                                        <p className="mt-4 text-sm">
+                                            Catatan: {proof.notes ?? '—'}
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                <Card className="gap-0 rounded-xl border bg-card p-5 py-0">
+                                    <CardHeader className="p-0">
+                                        <CardTitle>
+                                            <h2 className="mb-4 font-semibold">
+                                                Foto dan tanda tangan
+                                            </h2>
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                                        <div className="grid gap-4 sm:grid-cols-3">
+                                            {proof.attachments.map((file) => (
+                                                <Button
+                                                    variant="ghost"
+                                                    key={file.id}
+                                                    className={cn(
+                                                        'h-auto min-h-11 justify-start whitespace-normal',
+                                                        'space-y-2 rounded-lg border p-2 text-sm',
+                                                    )}
+                                                    onClick={() =>
+                                                        setPreview(file)
+                                                    }
+                                                >
+                                                    <img
+                                                        className="h-40 w-full bg-white object-contain"
+                                                        src={file.url}
+                                                        alt={
+                                                            file.kind ===
+                                                            'signature'
+                                                                ? 'Tanda tangan customer'
+                                                                : 'Foto bukti pickup'
+                                                        }
+                                                        loading="lazy"
+                                                    />
+                                                    <span>
+                                                        {file.kind ===
+                                                        'signature'
+                                                            ? 'Tanda tangan customer'
+                                                            : 'Foto bukti pickup'}{' '}
+                                                        · Perbesar
+                                                    </span>
+                                                </Button>
+                                            ))}
+                                        </div>
+                                        {proof.attachments.length === 0 && (
+                                            <p className="text-sm text-muted-foreground">
+                                                Tidak ada lampiran tersimpan.
+                                            </p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                                <Card className="gap-0 space-y-3 rounded-xl border bg-card p-5 py-0">
+                                    <CardHeader className="p-0">
+                                        <CardTitle>
+                                            <h2 className="font-semibold">
+                                                Riwayat revisi POP
+                                            </h2>
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="flex min-w-0 flex-col gap-3 p-0">
                                         <Disclosure>
                                             <DisclosureSummary>
-                                                Nilai yang tercatat
+                                                POP asli
                                             </DisclosureSummary>
-                                            <div className="mt-3 grid gap-3 md:grid-cols-2">
-                                                {(
-                                                    [
-                                                        [
-                                                            'Sebelum',
-                                                            event.before,
-                                                        ],
-                                                        [
-                                                            'Sesudah / data tercatat',
-                                                            event.after,
-                                                        ],
-                                                    ] as const
-                                                ).map(([label, values]) =>
-                                                    values ? (
-                                                        <div
-                                                            key={String(label)}
-                                                        >
-                                                            <p className="font-semibold">
-                                                                {String(label)}
-                                                            </p>
-                                                            <pre className="mt-2 overflow-auto rounded-md bg-muted p-3 break-words whitespace-pre-wrap">
-                                                                {JSON.stringify(
-                                                                    values,
-                                                                    null,
-                                                                    2,
-                                                                )}
-                                                            </pre>
-                                                        </div>
-                                                    ) : null,
-                                                )}
-                                            </div>
+                                            <RecordedValues
+                                                values={proof.original}
+                                            />
                                         </Disclosure>
-                                    )}
-                                </article>
-                            ))
-                        )}
-                    </div>
-                )}
-            </section>
+                                        {proof.revisions?.map((revision) => (
+                                            <Disclosure key={revision.revision}>
+                                                <DisclosureSummary>
+                                                    Revisi #{revision.revision}{' '}
+                                                    ·{' '}
+                                                    {actors[
+                                                        revision.actor_id
+                                                    ] ??
+                                                        `Pengguna #${revision.actor_id}`}{' '}
+                                                    ·{' '}
+                                                    {resultDate(
+                                                        revision.created_at,
+                                                        timezone,
+                                                    )}
+                                                </DisclosureSummary>
+                                                <p className="mt-2 text-sm">
+                                                    Alasan: {revision.reason}
+                                                </p>
+                                                <RecordedValues
+                                                    values={revision.values}
+                                                />
+                                            </Disclosure>
+                                        ))}
+                                        {!proof.revisions?.length && (
+                                            <p className="text-sm text-muted-foreground">
+                                                Belum ada koreksi POP.
+                                            </p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        ) : (
+                            <EmptyState
+                                title="POP belum tersedia"
+                                description="Bukti baru tersedia setelah finalisasi. Sistem tidak menyimpan draft POP sebagai transaksi terpisah."
+                            />
+                        ))}
+                    {tab === 'handover' &&
+                        (session && item ? (
+                            <div className="space-y-5">
+                                <Card className="gap-0 space-y-3 rounded-xl border bg-card p-5 py-0">
+                                    <CardHeader className="p-0">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <CardTitle>
+                                                <h2 className="font-semibold">
+                                                    {session.reference}
+                                                </h2>
+                                            </CardTitle>
+                                            <Link
+                                                className="text-sm text-primary hover:underline"
+                                                href={handover(
+                                                    { session: session.id },
+                                                    {
+                                                        query: {
+                                                            item: item.id,
+                                                        },
+                                                    },
+                                                )}
+                                            >
+                                                Lihat sesi lengkap →
+                                            </Link>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent className="flex min-w-0 flex-col gap-3 p-0">
+                                        <div className="flex flex-wrap gap-3">
+                                            <StatusBadge
+                                                status={session.status}
+                                            />
+                                            <ResultStatus
+                                                result={result}
+                                                dimension="verification"
+                                            />
+                                        </div>
+                                        <p className="text-sm">
+                                            Dibuat{' '}
+                                            {session.creator?.name ?? '—'} ·{' '}
+                                            {resultDate(
+                                                session.created_at,
+                                                timezone,
+                                            )}
+                                        </p>
+                                        <p className="text-sm">
+                                            Pemeriksa:{' '}
+                                            {item.verified_by
+                                                ? (actors[item.verified_by] ??
+                                                  `Pengguna #${item.verified_by}`)
+                                                : 'Belum diperiksa'}{' '}
+                                            ·{' '}
+                                            {resultDate(
+                                                item.verified_at,
+                                                timezone,
+                                            )}
+                                        </p>
+                                        <p className="text-sm">
+                                            Penutupan:{' '}
+                                            {resultDate(
+                                                session.closed_at,
+                                                timezone,
+                                            )}{' '}
+                                            ·{' '}
+                                            {session.closed_by
+                                                ? (actors[session.closed_by] ??
+                                                  `Pengguna #${session.closed_by}`)
+                                                : '—'}
+                                        </p>
+                                        <p className="text-sm">
+                                            Progres sesi:{' '}
+                                            {session.verified_count ?? 0} /{' '}
+                                            {session.items?.length ?? 0} pickup
+                                            diverifikasi atas POP terkini.
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                <Card className="gap-0 rounded-xl border bg-card p-5 py-0">
+                                    <CardHeader className="p-0">
+                                        <CardTitle>
+                                            <h2 className="font-semibold">
+                                                Penerimaan fisik pickup ini
+                                            </h2>
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                                        <p className="my-2 text-sm text-muted-foreground">
+                                            Revisi POP yang diperiksa:{' '}
+                                            {item.verified_pickup_revision ??
+                                                (item.status === 'PENDING'
+                                                    ? 'Belum diperiksa'
+                                                    : 'Tidak tercatat pada histori lama')}
+                                            . Selisih = aktual diterima − POP
+                                            yang diperiksa.
+                                        </p>
+                                        {item.needs_review && (
+                                            <p
+                                                role="alert"
+                                                className="mb-3 text-sm text-warning"
+                                            >
+                                                POP terkini berubah. Hasil
+                                                sebelumnya tetap disimpan dan
+                                                memerlukan tinjau ulang.
+                                            </p>
+                                        )}
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    {[
+                                                        'Kategori',
+                                                        'POP diperiksa',
+                                                        'POP terkini',
+                                                        'Aktual diterima',
+                                                        'Selisih',
+                                                    ].map((label) => (
+                                                        <TableHead key={label}>
+                                                            {label}
+                                                        </TableHead>
+                                                    ))}
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {categories.map(
+                                                    ([key, label]) => {
+                                                        const difference =
+                                                            item
+                                                                .verified_differences?.[
+                                                                key
+                                                            ];
+                                                        return (
+                                                            <TableRow key={key}>
+                                                                <TableCell>
+                                                                    {label}
+                                                                </TableCell>
+                                                                <TableCell>
+                                                                    {item
+                                                                        .verified_pickup?.[
+                                                                        key
+                                                                    ] ?? '—'}
+                                                                </TableCell>
+                                                                <TableCell>
+                                                                    {
+                                                                        item
+                                                                            .pickup[
+                                                                            key
+                                                                        ]
+                                                                    }
+                                                                </TableCell>
+                                                                <TableCell>
+                                                                    {item.status ===
+                                                                    'PENDING'
+                                                                        ? '—'
+                                                                        : item
+                                                                              .retail[
+                                                                              key
+                                                                          ]}
+                                                                </TableCell>
+                                                                <TableCell
+                                                                    className={
+                                                                        difference
+                                                                            ? 'font-medium text-warning'
+                                                                            : ''
+                                                                    }
+                                                                >
+                                                                    {difference ==
+                                                                    null
+                                                                        ? '—'
+                                                                        : difference ===
+                                                                            0
+                                                                          ? '0 · SESUAI'
+                                                                          : `${difference > 0 ? '+' : ''}${difference} · ${difference > 0 ? 'LEBIH' : 'KURANG'}`}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        );
+                                                    },
+                                                )}
+                                            </TableBody>
+                                        </Table>
+                                        <p className="mt-4 text-sm">
+                                            Catatan selisih:{' '}
+                                            {item.discrepancy_notes ?? '—'}
+                                        </p>
+                                        <Disclosure className="mt-4">
+                                            <DisclosureSummary>
+                                                Verifikasi awal dan koreksi (
+                                                {item.revisions.length})
+                                            </DisclosureSummary>
+                                            <RecordedValues
+                                                values={item.original_retail}
+                                            />
+                                            {item.revisions.map((revision) => (
+                                                <div
+                                                    key={revision.revision}
+                                                    className="mt-4 border-t pt-3"
+                                                >
+                                                    <p>
+                                                        Revisi #
+                                                        {revision.revision} ·{' '}
+                                                        {actors[
+                                                            revision.actor_id
+                                                        ] ??
+                                                            `Pengguna #${revision.actor_id}`}{' '}
+                                                        ·{' '}
+                                                        {resultDate(
+                                                            revision.created_at,
+                                                            timezone,
+                                                        )}
+                                                    </p>
+                                                    <p>
+                                                        Alasan:{' '}
+                                                        {revision.reason}
+                                                    </p>
+                                                    <RecordedValues
+                                                        values={revision.values}
+                                                    />
+                                                </div>
+                                            ))}
+                                        </Disclosure>
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        ) : (
+                            <EmptyState
+                                title="Belum ada sesi handover"
+                                description={
+                                    proof
+                                        ? 'POP sudah final dan menunggu dimasukkan ke sesi handover.'
+                                        : 'Finalisasi POP diperlukan sebelum pickup dapat diserahkan.'
+                                }
+                            />
+                        ))}
+                    {tab === 'activity' && (
+                        <div className="space-y-4">
+                            {timeline.length === 0 ? (
+                                <EmptyState title="Belum ada aktivitas tersimpan" />
+                            ) : (
+                                timeline.map((event) => (
+                                    <article
+                                        key={`${event.source}-${event.id}`}
+                                        className="space-y-2 rounded-xl border bg-card p-4"
+                                    >
+                                        <div className="flex flex-wrap justify-between gap-2">
+                                            <h3 className="text-sm font-semibold">
+                                                {event.source === 'handover' &&
+                                                event.action === 'created'
+                                                    ? 'Sesi handover dibuat'
+                                                    : (actionLabels[
+                                                          event.action
+                                                      ] ?? event.action)}
+                                            </h3>
+                                            <time className="text-xs text-muted-foreground">
+                                                {resultDate(event.at, timezone)}
+                                            </time>
+                                        </div>
+                                        <p className="text-sm">
+                                            {event.actor_name ??
+                                                `Pengguna #${event.actor_id}`}
+                                            {event.reason
+                                                ? ` · ${event.reason}`
+                                                : ''}
+                                        </p>
+                                        {(event.before || event.after) && (
+                                            <Disclosure>
+                                                <DisclosureSummary>
+                                                    Nilai yang tercatat
+                                                </DisclosureSummary>
+                                                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                                                    {(
+                                                        [
+                                                            [
+                                                                'Sebelum',
+                                                                event.before,
+                                                            ],
+                                                            [
+                                                                'Sesudah / data tercatat',
+                                                                event.after,
+                                                            ],
+                                                        ] as const
+                                                    ).map(([label, values]) =>
+                                                        values ? (
+                                                            <div
+                                                                key={String(
+                                                                    label,
+                                                                )}
+                                                            >
+                                                                <p className="font-semibold">
+                                                                    {String(
+                                                                        label,
+                                                                    )}
+                                                                </p>
+                                                                <pre className="mt-2 overflow-auto rounded-md bg-muted p-3 break-words whitespace-pre-wrap">
+                                                                    {JSON.stringify(
+                                                                        values,
+                                                                        null,
+                                                                        2,
+                                                                    )}
+                                                                </pre>
+                                                            </div>
+                                                        ) : null,
+                                                    )}
+                                                </div>
+                                            </Disclosure>
+                                        )}
+                                    </article>
+                                ))
+                            )}
+                        </div>
+                    )}
+                </TabsContent>
+            </Tabs>
             <Dialog
                 open={!!preview}
                 onOpenChange={(open) => !open && setPreview(null)}

@@ -1187,21 +1187,45 @@ export class ApexClient {
             await validateCsv(filePath, maxBytes);
             if (job?.report_mode === 'P') {
                 const scope = (entry) => {
-                    const normalizeDate = (value, requested) => value && ['DD-MON-YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY']
-                        .some((format) => String(value).trim().toUpperCase() === formatDate(requested, format)) ? requested : null;
+                    const normalizeDate = (value, requested) =>
+                        value &&
+                        ['DD-MON-YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY'].some(
+                            (format) =>
+                                String(value).trim().toUpperCase() ===
+                                formatDate(requested, format),
+                        )
+                            ? requested
+                            : null;
                     return {
                         history_id: entry?.id ?? null,
-                        date_from: normalizeDate(entry?.columns.DATEFROM, job.date_from),
-                        date_thru: normalizeDate(entry?.columns.DATETHRU, job.date_thru),
-                        scope: entry?.columns.IDACCOUNT || entry?.columns.CUSTOMERACCOUNT || entry?.columns.CUST || null,
+                        date_from: normalizeDate(
+                            entry?.columns.DATEFROM,
+                            job.date_from,
+                        ),
+                        date_thru: normalizeDate(
+                            entry?.columns.DATETHRU,
+                            job.date_thru,
+                        ),
+                        scope:
+                            entry?.columns.IDACCOUNT ||
+                            entry?.columns.CUSTOMERACCOUNT ||
+                            entry?.columns.CUST ||
+                            null,
                         total_label: entry?.columns.TOTALROWS ?? null,
-                        filters_clear: !!entry && csvReady(entry) && !entry.error,
+                        filters_clear:
+                            !!entry && csvReady(entry) && !entry.error,
                     };
                 };
-                const after = (await readHistory(this.page)).filter((entry) => entry.id === current.id);
+                const after = (await readHistory(this.page)).filter(
+                    (entry) => entry.id === current.id,
+                );
                 this.collectionEvidence = {
-                    version: 1, protocol: 'apex_history_total_v1', origin: destination.origin,
-                    before: scope(current), after: scope(after.length === 1 ? after[0] : null), synthesized: false,
+                    version: 1,
+                    protocol: 'apex_history_total_v1',
+                    origin: destination.origin,
+                    before: scope(current),
+                    after: scope(after.length === 1 ? after[0] : null),
+                    synthesized: false,
                 };
             }
             return filePath;

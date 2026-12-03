@@ -7,6 +7,7 @@ import {
     LoaderCircle,
     Minus,
 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import type { JneRun } from '@/components/jne-run-list';
 import { Button } from '@/components/ui/button';
@@ -16,13 +17,20 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { jneTimestamp } from '@/lib/jne-monitoring';
-import { reportLabel, sourceLabel, runStatusLabel } from '@/lib/scraping';
+import {
+    reportLabel,
+    sourceLabel,
+    runStatusLabel,
+    type ReportResultKind,
+} from '@/lib/scraping';
+import { cn } from '@/lib/utils';
 
 type State = {
     status: string;
     report_type?: string;
     workflow_stage?: string;
     reviewed_at?: string | null;
+    result_kind?: ReportResultKind;
     sources?: { status: string; cycle_attempt?: number }[];
 };
 
@@ -49,40 +57,117 @@ export function JneRunState({ run }: { run: State }) {
         run.workflow_stage === 'ATTENTION' ||
         ['FAILED', 'NEEDS_ATTENTION'].includes(run.status);
     const ready = run.workflow_stage === 'READY';
-    const label = attention
-        ? run.reviewed_at
-            ? 'Kegagalan ditinjau'
-            : 'Perlu diperiksa'
-        : ready
-          ? 'Siap dimonitor'
-          : recovering
-            ? 'Pemulihan otomatis'
-            : waitingForSources(run)
-              ? 'Menunggu giliran'
-              : run.status === 'COMPLETED'
-                ? run.workflow_stage === 'PROCESSING'
-                    ? 'Memproses CSV APEX'
-                    : 'CSV tersimpan'
-                : runStatusLabel(run.status, run.report_type);
-    const Icon = attention
-        ? CircleAlert
-        : ready
-          ? CircleCheck
-          : run.status === 'QUEUED' || waitingForSources(run)
-            ? Clock3
-            : run.status === 'NO_DATA'
-              ? Minus
-              : run.status === 'COMPLETED' || run.status === 'DOWNLOADING'
-                ? Download
-                : LoaderCircle;
+    const empty =
+        run.result_kind === 'EMPTY' || (run.status === 'NO_DATA' && !attention);
+    const incomplete = run.result_kind === 'INCOMPLETE';
+    const label = incomplete
+        ? 'Hasil belum lengkap'
+        : empty
+          ? runStatusLabel('NO_DATA', run.report_type)
+          : attention
+            ? run.reviewed_at
+                ? 'Kegagalan ditinjau'
+                : run.status === 'COMPLETED'
+                  ? 'Pemrosesan CSV gagal'
+                  : 'Gagal teknis'
+            : ready
+              ? 'Siap dimonitor'
+              : recovering
+                ? 'Pemulihan otomatis'
+                : waitingForSources(run)
+                  ? 'Menunggu giliran'
+                  : run.status === 'COMPLETED'
+                    ? run.workflow_stage === 'PROCESSING'
+                        ? 'Memproses CSV APEX'
+                        : 'CSV tersimpan'
+                    : runStatusLabel(run.status, run.report_type);
+    const Icon = empty
+        ? Minus
+        : incomplete
+          ? CircleAlert
+          : attention
+            ? CircleAlert
+            : ready
+              ? CircleCheck
+              : run.status === 'QUEUED' || waitingForSources(run)
+                ? Clock3
+                : run.status === 'NO_DATA'
+                  ? Minus
+                  : run.status === 'COMPLETED' || run.status === 'DOWNLOADING'
+                    ? Download
+                    : LoaderCircle;
     return (
         <Badge
             variant="outline"
-            className={`max-w-full text-left whitespace-normal ${attention ? 'border-destructive/30 bg-destructive/5 text-destructive' : ready ? 'border-emerald-600/20 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300' : ''}`}
+            className={cn(
+                'max-w-full text-left whitespace-normal',
+                attention &&
+                    !incomplete &&
+                    'border-destructive/30 bg-destructive/5 text-destructive',
+                ready && 'border-success/20 bg-success/10 text-success',
+            )}
         >
             <Icon aria-hidden="true" />
             {label}
         </Badge>
+    );
+}
+
+export function JneRunResult({
+    run,
+}: {
+    run: State & {
+        error_message?: string | null;
+        import_error?: string | null;
+        projection_error?: string | null;
+    };
+}) {
+    const problem =
+        run.import_error || run.projection_error || run.error_message;
+    const incomplete = run.result_kind === 'INCOMPLETE';
+    const empty =
+        run.result_kind === 'EMPTY' ||
+        (run.status === 'NO_DATA' && run.workflow_stage !== 'ATTENTION');
+    if (!empty && !problem) return null;
+
+    return (
+        <Alert role={empty || incomplete ? 'status' : 'alert'}>
+            {empty ? (
+                <Minus aria-hidden="true" />
+            ) : (
+                <CircleAlert aria-hidden="true" />
+            )}
+            <AlertTitle>
+                {empty
+                    ? runStatusLabel('NO_DATA', run.report_type)
+                    : incomplete
+                      ? 'Hasil belum lengkap'
+                      : run.status === 'RETRY_WAIT'
+                        ? 'Kegagalan sementara · retry dijadwalkan'
+                        : 'Kegagalan yang perlu diperiksa'}
+            </AlertTitle>
+            <AlertDescription className="break-words">
+                {empty ? (
+                    <p>
+                        {run.report_type === 'unresolved'
+                            ? 'Tidak ada AWB aktif yang memenuhi syarat pembaruan pada siklus ini. Tidak memerlukan retry.'
+                            : 'Penarikan selesai. Sumber mengonfirmasi tidak ada data untuk account dan periode ini. Tidak memerlukan retry.'}
+                    </p>
+                ) : (
+                    <>
+                        {incomplete && (
+                            <p>
+                                Respons kosong hanya mencakup sebagian periode.
+                                Seluruh periode belum dapat dinyatakan kosong.
+                                Periksa History report yang sama; sistem tidak
+                                mengirim ulang Process otomatis.
+                            </p>
+                        )}
+                        <p>{problem}</p>
+                    </>
+                )}
+            </AlertDescription>
+        </Alert>
     );
 }
 
@@ -131,14 +216,19 @@ export function JneHybridSources({
                             </span>
                         </div>
                         <p>
-                            {source.status === 'RETRY_WAIT'
-                                ? 'Pemulihan otomatis'
-                                : runStatusLabel(
-                                      source.status,
-                                      source.report_type,
-                                  )}
-                            {source.status === 'SOURCE_SAVED'
-                                ? ` · ${source.awb_count ?? 0} AWB tersimpan`
+                            {source.result_kind === 'EMPTY'
+                                ? 'Kosong terkonfirmasi · 0 AWB'
+                                : source.status === 'RETRY_WAIT'
+                                  ? 'Pemulihan otomatis'
+                                  : runStatusLabel(
+                                        source.status,
+                                        source.report_type,
+                                    )}
+                            {source.status === 'SOURCE_SAVED' &&
+                            source.result_kind !== 'EMPTY'
+                                ? source.awb_count === null
+                                    ? ' · jumlah AWB belum tersedia'
+                                    : ` · ${source.awb_count} AWB tersimpan`
                                 : ''}
                         </p>
                         {source.status === 'RETRY_WAIT' &&
@@ -157,7 +247,7 @@ export function JneHybridSources({
                         ) &&
                             source.error_message && (
                                 <p className="text-sm break-words text-destructive">
-                                    {source.error_message}
+                                    Gagal teknis: {source.error_message}
                                 </p>
                             )}
                         {!!source.events?.length && (
@@ -212,6 +302,7 @@ export function JneHybridSources({
 }
 
 export function JneRunProgress({ run }: { run: State }) {
+    if (run.result_kind === 'EMPTY' || run.status === 'NO_DATA') return null;
     const attention =
         run.workflow_stage === 'ATTENTION' ||
         ['FAILED', 'NEEDS_ATTENTION'].includes(run.status);

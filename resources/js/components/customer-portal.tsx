@@ -1,3 +1,12 @@
+import { CalendarDays } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { id as indonesianLocale } from 'date-fns/locale';
+import { Calendar } from '@/components/ui/calendar';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -9,12 +18,19 @@ import {
     Search,
     CheckCircle2,
     Truck,
+    Info,
 } from 'lucide-react';
 import CustomerPicker from '@/components/customer-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
@@ -69,10 +85,6 @@ const categories: Record<string, string> = {
 const statuses: Record<string, string> = {
     DELIVERED: 'Terkirim',
     IN_TRANSIT: 'Dalam proses',
-    EXCEPTION: 'Bermasalah',
-    CANCELLED: 'Dibatalkan',
-    RETURNED: 'Dikembalikan',
-    UNKNOWN: 'Belum diketahui',
 };
 const titles = {
     dashboard: 'Dashboard',
@@ -82,17 +94,74 @@ const titles = {
 
 function ShipmentStatus({ status }: { status: string }) {
     return (
-        <Badge
-            variant={
-                status === 'DELIVERED'
-                    ? 'success'
-                    : status === 'EXCEPTION' || status === 'RETURNED'
-                      ? 'warning'
-                      : 'outline'
-            }
-        >
-            {statuses[status] ?? statuses.UNKNOWN}
+        <Badge variant={status === 'DELIVERED' ? 'success' : 'outline'}>
+            {status === 'DELIVERED' ? statuses.DELIVERED : statuses.IN_TRANSIT}
         </Badge>
+    );
+}
+
+function ShipmentSla({ status, sla }: { status: string; sla?: string }) {
+    if (status === 'DELIVERED') return null;
+    if (sla !== 'ON_TIME' && sla !== 'OVER_SLA') {
+        return (
+            <span className="text-xs text-muted-foreground">
+                SLA belum tersedia
+            </span>
+        );
+    }
+    return (
+        <Badge variant={sla === 'OVER_SLA' ? 'warning' : 'success'}>
+            {sla === 'OVER_SLA' ? 'OVER SLA' : 'ON SLA'}
+        </Badge>
+    );
+}
+
+function EstimateHeading() {
+    const [open, setOpen] = useState(false);
+    return (
+        <TooltipProvider>
+            <Tooltip open={open} onOpenChange={setOpen}>
+                <TooltipTrigger asChild>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-11 gap-1 px-0"
+                        aria-label="Tentang estimasi hari kerja"
+                        onClick={(event) => {
+                            event.preventDefault();
+                            setOpen((value) => !value);
+                        }}
+                    >
+                        Estimasi{' '}
+                        <Info aria-hidden="true" data-icon="inline-end" />
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    Estimasi pengiriman dihitung dalam hari kerja sesuai layanan
+                    dan tujuan. Layanan seperti YES mengikuti ketentuan
+                    pengantaran khusus. Nilai mengikuti estimasi pada data
+                    kiriman, bukan tanggal tiba yang dijamin.
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+    );
+}
+
+function ShipmentEstimate({
+    days,
+    service,
+}: {
+    days?: number | null;
+    service?: string | null;
+}) {
+    if (days == null)
+        return <span className="text-muted-foreground">Belum tersedia</span>;
+    return (
+        <span>
+            {new Intl.NumberFormat('id-ID').format(days)}{' '}
+            {service?.toUpperCase().startsWith('YES') ? 'hari' : 'hari kerja'}
+        </span>
     );
 }
 
@@ -232,7 +301,7 @@ function PortalDashboard({
             : 0;
     return (
         <>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid gap-3 sm:grid-cols-3">
                 {[
                     { label: 'Total AWB', value: summary.total, status: '' },
                     {
@@ -260,6 +329,7 @@ function PortalDashboard({
                                         ...selection,
                                         ...filters,
                                         status: metric.status,
+                                        sla: '',
                                     },
                                 })}
                             >
@@ -267,6 +337,50 @@ function PortalDashboard({
                                     metric.value,
                                 )}
                             </Link>
+                            {metric.status === 'IN_TRANSIT' && (
+                                <div className="flex flex-col gap-1">
+                                    <div className="flex flex-wrap gap-3">
+                                        {[
+                                            {
+                                                label: 'ON SLA',
+                                                value: summary.active_sla
+                                                    .on_sla,
+                                                sla: 'ON_TIME',
+                                            },
+                                            {
+                                                label: 'OVER SLA',
+                                                value: summary.active_sla
+                                                    .over_sla,
+                                                sla: 'OVER_SLA',
+                                            },
+                                        ].map((item) => (
+                                            <Link
+                                                key={item.sla}
+                                                className="inline-flex min-h-11 items-center gap-2 text-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                                                href={portal.monitoring({
+                                                    query: {
+                                                        ...selection,
+                                                        ...filters,
+                                                        status: 'IN_TRANSIT',
+                                                        sla: item.sla,
+                                                    },
+                                                })}
+                                            >
+                                                {item.label}{' '}
+                                                <strong className="tabular-nums">
+                                                    {item.value}
+                                                </strong>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                    {summary.active_sla.unknown > 0 && (
+                                        <p className="text-xs text-muted-foreground">
+                                            {summary.active_sla.unknown} resi
+                                            belum dapat dinilai SLA-nya.
+                                        </p>
+                                    )}
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 ))}
@@ -293,29 +407,25 @@ function PortalDashboard({
                             value={deliveredPercent}
                         />
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                            {summary.by_status
-                                .filter((row) => row.status !== 'EXCEPTION')
-                                .map((row) => (
-                                    <Link
-                                        key={row.status}
-                                        className="flex min-h-11 items-center justify-between gap-2 rounded-md px-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-                                        href={portal.monitoring({
-                                            query: {
-                                                ...selection,
-                                                ...filters,
-                                                status: row.status,
-                                            },
-                                        })}
-                                    >
-                                        <span>
-                                            {statuses[row.status] ??
-                                                statuses.UNKNOWN}
-                                        </span>
-                                        <strong className="tabular-nums">
-                                            {row.total}
-                                        </strong>
-                                    </Link>
-                                ))}
+                            {summary.by_status.map((row) => (
+                                <Link
+                                    key={row.status}
+                                    className="flex min-h-11 items-center justify-between gap-2 rounded-md px-2 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                                    href={portal.monitoring({
+                                        query: {
+                                            ...selection,
+                                            ...filters,
+                                            status: row.status,
+                                            sla: '',
+                                        },
+                                    })}
+                                >
+                                    <span>{statuses[row.status]}</span>
+                                    <strong className="tabular-nums">
+                                        {row.total}
+                                    </strong>
+                                </Link>
+                            ))}
                         </div>
                     </CardContent>
                 </Card>
@@ -364,34 +474,42 @@ function PortalDashboard({
                     </CardContent>
                 </Card>
             </div>
-            <section className="min-w-0 overflow-hidden rounded-lg border bg-card">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
-                    <div>
-                        <h2 className="font-semibold">Pickup terbaru</h2>
-                        <p className="text-sm text-muted-foreground">
-                            {summary.pickups} pickup pada periode ini
-                        </p>
+            <Card className="min-w-0 gap-0 overflow-hidden rounded-lg border bg-card py-0">
+                <CardHeader className="p-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
+                        <div>
+                            <CardTitle>
+                                <h2 className="font-semibold">
+                                    Pickup terbaru
+                                </h2>
+                            </CardTitle>
+                            <p className="text-sm text-muted-foreground">
+                                {summary.pickups} pickup pada periode ini
+                            </p>
+                        </div>
+                        <Button variant="outline" asChild>
+                            <Link
+                                href={portal.history({
+                                    query: {
+                                        ...selection,
+                                        date_from: filters.date_from,
+                                        date_to: filters.date_to,
+                                    },
+                                })}
+                            >
+                                Semua pickup
+                            </Link>
+                        </Button>
                     </div>
-                    <Button variant="outline" asChild>
-                        <Link
-                            href={portal.history({
-                                query: {
-                                    ...selection,
-                                    date_from: filters.date_from,
-                                    date_to: filters.date_to,
-                                },
-                            })}
-                        >
-                            Semua pickup
-                        </Link>
-                    </Button>
-                </div>
-                <PickupRows
-                    rows={summary.recent_pickups}
-                    onPickup={onPickup}
-                    groupCategories
-                />
-            </section>
+                </CardHeader>
+                <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                    <PickupRows
+                        rows={summary.recent_pickups}
+                        onPickup={onPickup}
+                        groupCategories
+                    />
+                </CardContent>
+            </Card>
             <p className="text-xs text-muted-foreground">
                 Data JNE terakhir: {portalDate(summary.updated_at)} WIB
             </p>
@@ -409,7 +527,20 @@ export function PortalShipmentInformation({
     return (
         <>
             <div className="flex flex-col gap-2 rounded-lg border p-4">
-                <ShipmentStatus status={shipment.status} />
+                <div className="flex flex-wrap gap-2">
+                    <ShipmentStatus status={shipment.status} />
+                    <ShipmentSla
+                        status={shipment.status}
+                        sla={shipment.sla_status}
+                    />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <EstimateHeading />
+                    <ShipmentEstimate
+                        days={shipment.etd_days}
+                        service={shipment.service}
+                    />
+                </div>
                 <p className="text-sm break-words">
                     {shipment.status_text || 'Rincian status belum tersedia.'}
                 </p>
@@ -674,6 +805,9 @@ function ShipmentRows({
                         Tanggal pickup (WIB)
                     </TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="hidden sm:table-cell">
+                        <EstimateHeading />
+                    </TableHead>
                     <TableHead className="hidden md:table-cell">
                         <span className="sr-only">Detail</span>
                     </TableHead>
@@ -683,7 +817,7 @@ function ShipmentRows({
                 {rows.length === 0 && (
                     <TableRow>
                         <TableCell
-                            colSpan={5}
+                            colSpan={6}
                             className="h-28 text-center text-muted-foreground"
                         >
                             Tidak ada resi sesuai filter.
@@ -708,6 +842,13 @@ function ShipmentRows({
                                 {categories[row.category ?? ''] ??
                                     'Kategori belum diketahui'}
                             </span>
+                            <p className="text-xs text-muted-foreground sm:hidden">
+                                Estimasi:{' '}
+                                <ShipmentEstimate
+                                    days={row.etd_days}
+                                    service={row.service}
+                                />
+                            </p>
                         </TableCell>
                         <TableCell className="hidden max-w-56 truncate md:table-cell">
                             {row.shipper_name ?? '—'}
@@ -716,18 +857,19 @@ function ShipmentRows({
                             {portalDate(row.picked_up_at)}
                         </TableCell>
                         <TableCell>
-                            <Badge
-                                variant={
-                                    row.tracking_status === 'DELIVERED'
-                                        ? 'success'
-                                        : row.tracking_status === 'EXCEPTION'
-                                          ? 'warning'
-                                          : 'outline'
-                                }
-                            >
-                                {statuses[row.tracking_status] ??
-                                    'Belum diketahui'}
-                            </Badge>
+                            <div className="flex flex-col items-start gap-1">
+                                <ShipmentStatus status={row.tracking_status} />
+                                <ShipmentSla
+                                    status={row.tracking_status}
+                                    sla={row.sla_status}
+                                />
+                            </div>
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                            <ShipmentEstimate
+                                days={row.etd_days}
+                                service={row.service}
+                            />
                         </TableCell>
                         <TableCell className="hidden md:table-cell">
                             <Button
@@ -880,6 +1022,61 @@ export default function CustomerPortal(props: PortalProps) {
                         onSubmit={submit}
                         className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3"
                     >
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant="outline"
+                                    type="button"
+                                    className="min-h-11"
+                                    disabled={busy}
+                                >
+                                    <CalendarDays aria-hidden="true" />
+                                    Periode pickup
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                                align="start"
+                                className="w-auto p-0"
+                                aria-label="Pilih periode pickup"
+                            >
+                                <Calendar
+                                    mode="range"
+                                    locale={indonesianLocale}
+                                    defaultMonth={
+                                        values.date_from
+                                            ? parseISO(values.date_from)
+                                            : undefined
+                                    }
+                                    selected={{
+                                        from: values.date_from
+                                            ? parseISO(values.date_from)
+                                            : undefined,
+                                        to: values.date_to
+                                            ? parseISO(values.date_to)
+                                            : undefined,
+                                    }}
+                                    onSelect={(range) =>
+                                        setValues({
+                                            ...values,
+                                            date_from: range?.from
+                                                ? format(
+                                                      range.from,
+                                                      'yyyy-MM-dd',
+                                                  )
+                                                : '',
+                                            date_to: range?.to
+                                                ? format(range.to, 'yyyy-MM-dd')
+                                                : '',
+                                        })
+                                    }
+                                    labels={{
+                                        labelPrevious: () => 'Bulan sebelumnya',
+                                        labelNext: () => 'Bulan berikutnya',
+                                        labelNav: () => 'Navigasi kalender',
+                                    }}
+                                />
+                            </PopoverContent>
+                        </Popover>
                         <div className="flex min-w-0 flex-[1_1_140px] flex-col gap-1 sm:flex-none">
                             <Label htmlFor="portal-from">Pickup mulai</Label>
                             <Input
@@ -950,6 +1147,11 @@ export default function CustomerPortal(props: PortalProps) {
                                             setValues({
                                                 ...values,
                                                 status: e.target.value,
+                                                sla:
+                                                    e.target.value ===
+                                                    'DELIVERED'
+                                                        ? ''
+                                                        : values.sla,
                                             })
                                         }
                                     >
@@ -961,6 +1163,34 @@ export default function CustomerPortal(props: PortalProps) {
                                                 </option>
                                             ),
                                         )}
+                                    </NativeSelect>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="portal-sla">
+                                        SLA dalam proses
+                                    </Label>
+                                    <NativeSelect
+                                        id="portal-sla"
+                                        name="sla"
+                                        value={values.sla ?? ''}
+                                        onChange={(event) =>
+                                            setValues({
+                                                ...values,
+                                                sla: event.target.value,
+                                                status: event.target.value
+                                                    ? 'IN_TRANSIT'
+                                                    : values.status,
+                                            })
+                                        }
+                                    >
+                                        <option value="">Semua SLA</option>
+                                        <option value="ON_TIME">ON SLA</option>
+                                        <option value="OVER_SLA">
+                                            OVER SLA
+                                        </option>
+                                        <option value="UNKNOWN">
+                                            Belum tersedia
+                                        </option>
                                     </NativeSelect>
                                 </div>
                                 <div className="flex flex-col gap-1">

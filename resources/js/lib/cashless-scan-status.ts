@@ -39,6 +39,7 @@ export function cashlessScanStatus(entry: ScannedCashlessEntry | null): {
         IN_FLIGHT: 'Sedang diproses',
         PREVIOUSLY_ENTERED: 'Sudah pernah diproses',
         ORION_REJECTED: 'Ditolak Orion',
+        MARKETPLACE_CANCELLED: 'Dibatalkan marketplace',
         NOT_FOUND: 'Resi tidak ditemukan',
         NEEDS_DATA: 'Lengkapi data',
         INVALID: 'Resi tidak valid',
@@ -52,9 +53,12 @@ export function cashlessScanStatus(entry: ScannedCashlessEntry | null): {
         label: interrupted
             ? 'Perlu diperiksa'
             : (labels[entry.status] ?? 'Perlu diperiksa'),
-        variant: ['ORION_REJECTED', 'NOT_FOUND', 'INVALID'].includes(
-            entry.status,
-        )
+        variant: [
+            'ORION_REJECTED',
+            'MARKETPLACE_CANCELLED',
+            'NOT_FOUND',
+            'INVALID',
+        ].includes(entry.status)
             ? 'destructive'
             : 'outline',
         complete: false,

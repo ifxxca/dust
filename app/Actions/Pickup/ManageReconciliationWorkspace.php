@@ -34,9 +34,9 @@ class ManageReconciliationWorkspace
             $customerIds = PickupTask::whereIn('id', $sourceTaskIds)->pluck('customer_id')->push($origin->customer_id)->unique()->sort()->values();
             $customers = Customer::whereIn('id', $customerIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $targetCustomer = $customers->get($origin->customer_id);
-            abort_unless($targetCustomer, 404);
+            abort_unless($targetCustomer !== null, 404);
             $group = $this->query->group($origin);
-            abort_unless($group, 409, 'Antrekan validasi sebelum memilih resi.');
+            abort_unless($group !== null, 409, 'Antrekan validasi sebelum memilih resi.');
             $group = PickupCustomerReconciliation::whereKey($group->id)->lockForUpdate()->firstOrFail();
             abort_unless($group->revision === (int) $data['expected_revision'], 409, 'Revisi rekonsiliasi berubah. Muat ulang preview.');
             abort_if($group->approval_snapshot !== null, 409, 'Snapshot terkunci. Buka review resmi terlebih dahulu.');
@@ -150,7 +150,7 @@ class ManageReconciliationWorkspace
         return DB::transaction(function () use ($actor, $task, $data, $automatic): array {
             $exception = ! $automatic && $data['action'] === 'CLOSE_WITH_EXCEPTION';
             if (! $automatic) {
-                abort_unless($actor, 403);
+                abort_unless($actor !== null, 403);
                 if ($exception) {
                     abort_unless(User::whereKey($actor->id)->whereIn('role', ['retail_staff', 'admin_supervisor'])->where('is_active', true)->lockForUpdate()->exists(), 403);
                     abort_unless(isset(self::CLOSURE_REASONS[$data['reason_code'] ?? '']) && mb_strlen(trim($data['reason'] ?? '')) >= 5, 422, 'Pilih alasan dan jelaskan selisihnya.');
@@ -161,7 +161,7 @@ class ManageReconciliationWorkspace
             $customer = Customer::whereKey($task->customer_id)->lockForUpdate()->firstOrFail();
             abort_if($exception && ! $customer->is_active, 409, 'Customer tidak aktif; periksa master customer sebelum menutup buku.');
             $group = $this->query->group($task);
-            abort_unless($group, 409, 'Rekonsiliasi belum dihitung.');
+            abort_unless($group !== null, 409, 'Rekonsiliasi belum dihitung.');
             $group = PickupCustomerReconciliation::whereKey($group->id)->lockForUpdate()->firstOrFail();
             if ($automatic && $group->approval_snapshot !== null) {
                 return ['action' => 'ALREADY_LOCKED', 'revision' => $group->revision];
@@ -172,7 +172,7 @@ class ManageReconciliationWorkspace
             }
             abort_unless($group->revision === (int) $data['expected_revision'], 409, 'Revisi berubah. Muat ulang sebelum keputusan.');
             $members = $this->query->members($task);
-            $ids = $members->modelKeys();
+            $ids = array_values($members->map(fn (PickupTask $member): int => $member->id)->all());
             PickupTask::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             PickupProcessingReconciliation::whereIn('pickup_task_id', $ids)->orderBy('pickup_task_id')->lockForUpdate()->get();
             $rows = $this->query->scope($task, $ids)->orderBy('id')->lockForUpdate()->with(['latestSource.reportJob', 'cashlessClaim'])->get();
@@ -182,6 +182,7 @@ class ManageReconciliationWorkspace
                 return ['action' => 'PENDING_DELIVERY'];
             }
             abort_if($deliveryUncertain, 409, 'Pengiriman sedang berlangsung atau belum pasti.');
+            $included = $rows;
             if ($data['action'] === 'REOPEN') {
                 abort_unless($group->approval_snapshot !== null, 409, 'Belum ada persetujuan yang terkunci.');
                 $snapshot = ['event' => 'REOPEN', 'previous_approval' => $group->approval_snapshot, 'reviewer' => $actor->only(['id', 'name']), 'reason' => $data['reason']];
@@ -240,9 +241,9 @@ class ManageReconciliationWorkspace
                         $workspace['categories'][$category] = [...$workspace['categories'][$category], ...$counts[$category]];
                     }
                     $group->categories = $counts;
-                    $group->evidence = [...$group->evidence, 'shipments' => $rows->map->only(QueryReconciliationWorkspace::MATERIAL_FIELDS)->all()];
+                    $group->evidence = [...$group->evidence, 'shipments' => array_values($rows->map->only(QueryReconciliationWorkspace::MATERIAL_FIELDS)->all())];
                 }
-                $materialFingerprint = QueryReconciliationWorkspace::materialFingerprint($group->categories ?? [], $ids, $rows->map->only(QueryReconciliationWorkspace::MATERIAL_FIELDS)->all());
+                $materialFingerprint = QueryReconciliationWorkspace::materialFingerprint($group->categories ?? [], $ids, array_values($rows->map->only(QueryReconciliationWorkspace::MATERIAL_FIELDS)->all()));
                 $snapshot = ['event' => $exception ? 'CLOSE_WITH_EXCEPTION' : ($automatic ? 'AUTO_LOCK' : 'LOCK'), 'mode' => $exception ? 'EXCEPTION' : ($automatic ? 'AUTOMATIC' : 'MANUAL'), 'lock_basis' => $exception ? 'PIC_EXPLAINED_DISCREPANCY' : 'MATCHED_OPERATIONAL_AWBS', 'version' => $group->revision + 1, 'reviewer' => $actor?->only(['id', 'name']) ?? ['id' => null, 'name' => 'Sistem'], 'reason' => $automatic ? 'POP, verifikasi gudang, atribusi resi dan jumlah setiap kategori cocok.' : $data['reason'], 'locked_at' => now()->toIso8601String(),
                     'fingerprint' => $workspace['fingerprint'], 'review_token' => $workspace['review_token'], 'customer' => $workspace['header']['customer'], 'business_date' => $workspace['header']['business_date'],
                     'material_fingerprint' => $materialFingerprint,

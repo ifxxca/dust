@@ -4,6 +4,7 @@ import type { HTMLAttributes } from 'react';
 import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export default function AppearanceToggleTab({
     className = '',
@@ -18,32 +19,33 @@ export default function AppearanceToggleTab({
     ];
 
     return (
-        <div
-            role="group"
-            aria-label="Tema tampilan"
-            className={cn(
-                'inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800',
-                className,
-            )}
-            {...props}
-        >
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    type="button"
-                    key={value}
-                    aria-pressed={appearance === value}
-                    onClick={() => updateAppearance(value)}
-                    className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                        appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                    )}
-                >
-                    <Icon aria-hidden="true" className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
-                </button>
-            ))}
+        <div className={cn('w-fit max-w-full', className)} {...props}>
+            <ToggleGroup
+                type="single"
+                value={appearance}
+                variant="outline"
+                aria-label="Tema tampilan"
+                onValueChange={(value) => {
+                    if (
+                        value === 'light' ||
+                        value === 'dark' ||
+                        value === 'system'
+                    )
+                        updateAppearance(value);
+                }}
+                className="flex-wrap"
+            >
+                {tabs.map(({ value, icon: Icon, label }) => (
+                    <ToggleGroupItem
+                        value={value}
+                        key={value}
+                        className="min-h-11 gap-2 px-3"
+                    >
+                        <Icon aria-hidden="true" />
+                        {label}
+                    </ToggleGroupItem>
+                ))}
+            </ToggleGroup>
         </div>
     );
 }

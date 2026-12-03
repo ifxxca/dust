@@ -6,11 +6,11 @@ The user's later instruction explicitly removes **ERP and Batch Time** from the 
 
 ## Reference inventory
 
-| Requested presentation | Verified location | Inventory | Result |
-| --- | --- | --- | --- |
-| RETAIL 29 JULY 2026.pptx | `C:/Users/copol/Downloads/RETAIL 29 JULY 2026.pptx` | 10 slides; seven embedded EMF table images, two PNG images, native return table and follow-up text | Inspected native XML and every embedded analytical image |
-| WEEK 4 REPORT.pptx | `C:/Users/copol/Downloads/WEEK 4 REPORT.pptx` | **Six** slides; six embedded EMF tables | Inspected native XML and every embedded table |
-| WEEK 4 REPORT(1).pptx | Not found in repository, Downloads, or Codex attachments | No file available | Missing; not assumed to be identical to WEEK 4 REPORT |
+| Requested presentation   | Verified location                                        | Inventory                                                                                          | Result                                                   |
+| ------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| RETAIL 29 JULY 2026.pptx | `C:/Users/copol/Downloads/RETAIL 29 JULY 2026.pptx`      | 10 slides; seven embedded EMF table images, two PNG images, native return table and follow-up text | Inspected native XML and every embedded analytical image |
+| WEEK 4 REPORT.pptx       | `C:/Users/copol/Downloads/WEEK 4 REPORT.pptx`            | **Six** slides; six embedded EMF tables                                                            | Inspected native XML and every embedded table            |
+| WEEK 4 REPORT(1).pptx    | Not found in repository, Downloads, or Codex attachments | No file available                                                                                  | Missing; not assumed to be identical to WEEK 4 REPORT    |
 
 SHA-256: July `6c9f25f10e57ad7dc127eb923b17a951b87bc4ba36856fcbd66e2dbeeb473875`; WEEK `1bde274cdeca66b6ca50c7be8ffdb7bd82c818ea91e938ea75be6041e993804c`.
 
@@ -18,21 +18,21 @@ Extraction inventories and rendered EMF evidence remain in `output/unified-opera
 
 ### Slide-to-dashboard mapping
 
-| Reference / slide | Inspected content | Destination / qualification |
-| --- | --- | --- |
-| July 1, 10 | Cover and closing | No operational metric |
-| July 2 | Customer AWB and weight comparisons, June/July MTD 1–26; TOP 15 headings with ten visible rows | Customer counts supported. Weight/revenue comparison remains in the existing customer dashboard; its calendar-day definition is not silently reused here |
-| July 3 | Customer shipping amount comparison | Existing customer dashboard; not an invented ERP metric |
-| July 4 | Walk-in PM/PSG volume, weight, amount | Source outlet labels supported; no inferred walk-in/customer mapping |
-| July 5 | Shipment success, active/undelivered SLA and AWB follow-up | Overview, customer table and read-only attention preview. Manual follow-up text is reference evidence only |
-| July 6 | SLA On Time Success among successful deliveries | SLA section: unavailable rate until per-AWB evaluation is verified |
-| July 7–8 | Unilever/sub-brand volume, SLA and amount comparisons, MTD 1–25 | Customer attribution uses verified registry ownership, not common accounts or inferred sub-brand ownership |
-| July 9 | Eight return reason groups, total 42 | Return source-code/description grouping. The reference total/categories are **not** operational seed data |
-| WEEK 1 | Week 4 October cover, SLA/UNRCC/ERP/Batch Time subtitle | Page scope; no ERP/Batch Time slides in this actual file |
-| WEEK 2 | All Service | Service population, original service codes, outlet counts; rate unavailable |
-| WEEK 3 | NON YES | Group requires verified service mapping |
-| WEEK 4–5 | YES <19:00 and YES >19:00 | Neither source timestamp nor treatment of exactly 19:00 is specified; counts and rates unavailable |
-| WEEK 6 | UNRCC category summary and AWB detail | UNRCC unavailable; existing tracking exceptions presented separately |
+| Reference / slide | Inspected content                                                                              | Destination / qualification                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| July 1, 10        | Cover and closing                                                                              | No operational metric                                                                                                                                    |
+| July 2            | Customer AWB and weight comparisons, June/July MTD 1–26; TOP 15 headings with ten visible rows | Customer counts supported. Weight/revenue comparison remains in the existing customer dashboard; its calendar-day definition is not silently reused here |
+| July 3            | Customer shipping amount comparison                                                            | Existing customer dashboard; not an invented ERP metric                                                                                                  |
+| July 4            | Walk-in PM/PSG volume, weight, amount                                                          | Source outlet labels supported; no inferred walk-in/customer mapping                                                                                     |
+| July 5            | Shipment success, active/undelivered SLA and AWB follow-up                                     | Overview, customer table and read-only attention preview. Manual follow-up text is reference evidence only                                               |
+| July 6            | SLA On Time Success among successful deliveries                                                | SLA section: unavailable rate until per-AWB evaluation is verified                                                                                       |
+| July 7–8          | Unilever/sub-brand volume, SLA and amount comparisons, MTD 1–25                                | Customer attribution uses verified registry ownership, not common accounts or inferred sub-brand ownership                                               |
+| July 9            | Eight return reason groups, total 42                                                           | Return source-code/description grouping. The reference total/categories are **not** operational seed data                                                |
+| WEEK 1            | Week 4 October cover, SLA/UNRCC/ERP/Batch Time subtitle                                        | Page scope; no ERP/Batch Time slides in this actual file                                                                                                 |
+| WEEK 2            | All Service                                                                                    | Service population, original service codes, outlet counts; rate unavailable                                                                              |
+| WEEK 3            | NON YES                                                                                        | Group requires verified service mapping                                                                                                                  |
+| WEEK 4–5          | YES <19:00 and YES >19:00                                                                      | Neither source timestamp nor treatment of exactly 19:00 is specified; counts and rates unavailable                                                       |
+| WEEK 6            | UNRCC category summary and AWB detail                                                          | UNRCC unavailable; existing tracking exceptions presented separately                                                                                     |
 
 Reference inconsistencies matter:
 
@@ -61,26 +61,26 @@ Relevant existing implementation:
 
 ## Source-to-metric feasibility matrix
 
-| Metric | Classification | Verified source / formula | Implementation |
-| --- | --- | --- | --- |
-| Total AWB | READY | Count unique registry rows in selected entry cohort | KPI, daily, service, outlet and customer aggregates |
-| Delivered | READY | Current projected tracking status DELIVERED | Counts and exact drill-down |
-| Active / non-terminal | READY | Status not in Monitoring Resi terminal set: DELIVERED, CANCELLED | Includes RETURNED conservatively, explicitly explained; overlaps return count |
-| Return count | READY | Current projected status RETURNED | Count, customer/outlet comparison and AWB drill-down |
-| Return reason analysis | PARTIAL | Raw IREG_CODE, RECEIVED/REASON, STATUS_WEB, STATUS_POD on RETURNED population | Source-preserving grouped counts; blank reasons not inferred |
-| Tracking exceptions | READY | Current projected status EXCEPTION | Count, grouped source descriptions and exact drill-down |
-| UNRCC | BLOCKED | No verified category source or mapping | Explicit unavailable state; never equated with EXCEPTION or cancellation |
-| Customer performance | PARTIAL | MATCHED customer ID; unresolved ownership grouped separately | Counts, returns, attention and pagination; SLA unavailable |
-| Outlet performance | PARTIAL | Exact source ZONE_USER_ENTRI label | Filters and counts; no master reconciliation, invented outlet, or SLA rate |
-| All Service | READY for volume | All rows of filtered current cohort | Verified total only |
-| NON YES / YES groups | BLOCKED | Codes such as REG23, CTC23, YES23, CTCYES23, YES* exist, but no approved group map | Original service counts shown; unknown codes never assigned to NON YES |
-| ON SLA / OVER SLA | BLOCKED | No per-AWB verified evaluation or deadline | Null payload and dash in UI |
-| SLA On Time Success | BLOCKED | July rate structure exists, but live SLA evaluations absent | Null payload and dash, including empty populations |
-| Daily SLA trend | BLOCKED | No verified daily SLA numerator/denominator | Clearly labelled daily AWB volume/current-delivered chart instead |
-| AWBs needing review | READY | Existing Monitoring Resi attention predicate, counted once | Operational KPI and bounded preview |
-| Manual follow-up | BLOCKED for persistence / PARTIAL read-only | No note/state/owner/audit model or approved transition rights | Read-only candidate worklist and existing AWB details |
-| ERP | BLOCKED in original audit; OUT OF SCOPE after user correction | No verified source or definition | Omitted entirely |
-| Batch Time | BLOCKED in original audit; OUT OF SCOPE after user correction | No verified report time-window/package timestamp semantics | Omitted entirely |
+| Metric                 | Classification                                                | Verified source / formula                                                          | Implementation                                                                |
+| ---------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Total AWB              | READY                                                         | Count unique registry rows in selected entry cohort                                | KPI, daily, service, outlet and customer aggregates                           |
+| Delivered              | READY                                                         | Current projected tracking status DELIVERED                                        | Counts and exact drill-down                                                   |
+| Active / non-terminal  | READY                                                         | Status not in Monitoring Resi terminal set: DELIVERED, CANCELLED                   | Includes RETURNED conservatively, explicitly explained; overlaps return count |
+| Return count           | READY                                                         | Current projected status RETURNED                                                  | Count, customer/outlet comparison and AWB drill-down                          |
+| Return reason analysis | PARTIAL                                                       | Raw IREG_CODE, RECEIVED/REASON, STATUS_WEB, STATUS_POD on RETURNED population      | Source-preserving grouped counts; blank reasons not inferred                  |
+| Tracking exceptions    | READY                                                         | Current projected status EXCEPTION                                                 | Count, grouped source descriptions and exact drill-down                       |
+| UNRCC                  | BLOCKED                                                       | No verified category source or mapping                                             | Explicit unavailable state; never equated with EXCEPTION or cancellation      |
+| Customer performance   | PARTIAL                                                       | MATCHED customer ID; unresolved ownership grouped separately                       | Counts, returns, attention and pagination; SLA unavailable                    |
+| Outlet performance     | PARTIAL                                                       | Exact source ZONE_USER_ENTRI label                                                 | Filters and counts; no master reconciliation, invented outlet, or SLA rate    |
+| All Service            | READY for volume                                              | All rows of filtered current cohort                                                | Verified total only                                                           |
+| NON YES / YES groups   | BLOCKED                                                       | Codes such as REG23, CTC23, YES23, CTCYES23, YES* exist, but no approved group map | Original service counts shown; unknown codes never assigned to NON YES        |
+| ON SLA / OVER SLA      | BLOCKED                                                       | No per-AWB verified evaluation or deadline                                         | Null payload and dash in UI                                                   |
+| SLA On Time Success    | BLOCKED                                                       | July rate structure exists, but live SLA evaluations absent                        | Null payload and dash, including empty populations                            |
+| Daily SLA trend        | BLOCKED                                                       | No verified daily SLA numerator/denominator                                        | Clearly labelled daily AWB volume/current-delivered chart instead             |
+| AWBs needing review    | READY                                                         | Existing Monitoring Resi attention predicate, counted once                         | Operational KPI and bounded preview                                           |
+| Manual follow-up       | BLOCKED for persistence / PARTIAL read-only                   | No note/state/owner/audit model or approved transition rights                      | Read-only candidate worklist and existing AWB details                         |
+| ERP                    | BLOCKED in original audit; OUT OF SCOPE after user correction | No verified source or definition                                                   | Omitted entirely                                                              |
+| Batch Time             | BLOCKED in original audit; OUT OF SCOPE after user correction | No verified report time-window/package timestamp semantics                         | Omitted entirely                                                              |
 
 ## Formulas and population contract
 
@@ -120,10 +120,10 @@ Relevant existing indexes include unique registry AWB, `jne_dashboard_shipment_m
 
 Native fixtures use their own MySQL process on **127.0.0.1:54185**, a guarded temporary `dust-performance-mysql-*` data directory, and `performance_unified_20261103`. They contain 30,000 unique AWBs, 60,000 source rows, 60,000 observations, 12 customers, four outlets and 128 extra synthetic source fields per raw payload. They do not copy operational records. The first small-payload measurement understated JSON cost. Wider payloads exposed repeated parsing at roughly 10–15 seconds and motivated the shared CTE. Final exact measurements are in the evidence JSON; multi-second latency on this wide fixture remains a release-performance concern. These are sequential single-request measurements, not a 20-user load test, and SQLite timing is not used to claim production MySQL capacity.
 
-| Final wide-payload measurement | HTTP | SQL | Queries |
-| --- | ---: | ---: | ---: |
+| Final wide-payload measurement         |        HTTP |         SQL |                                    Queries |
+| -------------------------------------- | ----------: | ----------: | -----------------------------------------: |
 | Customer + outlet, 2,500 matching AWBs | 5,817.02 ms | 5,728.21 ms | 4, including customer validation/selection |
-| All 30,000 AWBs | 5,597.42 ms | 5,585.17 ms | 2 |
+| All 30,000 AWBs                        | 5,597.42 ms | 5,585.17 ms |                                          2 |
 
 The undated counter accounts for approximately 1.68–2.21 seconds in this run; the shared aggregate takes approximately 3.37–4.04 seconds. Investigate these costs and production hardware/cold-cache behavior before a performance release claim. [Measured plans and timings](evidence/unified-operational-performance/query-performance.json).
 
@@ -176,32 +176,32 @@ Guidance used: Laravel best practices, Inertia React, Wayfinder, Tailwind, testi
 
 Verification commands use the existing dependencies. On this host the default PHP CLI lacks enabled SQLite extensions, so SQLite runs explicitly enable `pdo_sqlite` and `sqlite3`; this changes only the command, not the operational PHP configuration. Full-suite diagnostics disable compact PAO rendering to retain individual failure messages.
 
-| Requested coverage | Actual coverage / limitation |
-| --- | --- |
-| Period, outlet, customer | Operational 05:00 boundaries, preset dates before cutoff, custom bounds, intersected global filters, unresolved ownership |
+| Requested coverage                              | Actual coverage / limitation                                                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Period, outlet, customer                        | Operational 05:00 boundaries, preset dates before cutoff, custom bounds, intersected global filters, unresolved ownership                                                   |
 | SLA correctness, YES boundary, zero denominator | Null/unavailable contract tested with numeric source SLA, ETD/delivery data, 18:59:59 / 19:00:00 / 19:00:01 Jakarta and empty populations. Live SLA formulas remain blocked |
-| Unknown services and missing timestamps | Raw unknown/missing service counts, missing entry exclusion, no import fallback |
-| Duplicate observations | One latest projected AWB despite duplicate/late source evidence |
-| UNRCC categorization | Unavailable UNRCC stays distinct from tracking exceptions; no unsupported category results invented |
-| Return grouping | Exact codes/descriptions, missing reason, code 0, FAILED excluded, source-group drill-down |
-| ERP and Batch Time | Excluded following the user's explicit scope correction |
-| Follow-up state/audit | No persistence implemented. Read-only fields stay null and no automatic tracking-based closure is inferred |
-| Drill-down and authorization | Exact global/source filters, client retention/removal, existing active-admin permissions, guest/inactive rejection |
-| Responsive and states | Three target viewports, mobile summaries, loading, empty, unavailable, invalid-date focus, recoverable 503 and keyboard focus return |
-| Non-mutation and scale | POP/handover/current-state/history snapshots unchanged, no queued jobs/outbound HTTP, bounded previews, paginated facets and native MySQL measurement |
+| Unknown services and missing timestamps         | Raw unknown/missing service counts, missing entry exclusion, no import fallback                                                                                             |
+| Duplicate observations                          | One latest projected AWB despite duplicate/late source evidence                                                                                                             |
+| UNRCC categorization                            | Unavailable UNRCC stays distinct from tracking exceptions; no unsupported category results invented                                                                         |
+| Return grouping                                 | Exact codes/descriptions, missing reason, code 0, FAILED excluded, source-group drill-down                                                                                  |
+| ERP and Batch Time                              | Excluded following the user's explicit scope correction                                                                                                                     |
+| Follow-up state/audit                           | No persistence implemented. Read-only fields stay null and no automatic tracking-based closure is inferred                                                                  |
+| Drill-down and authorization                    | Exact global/source filters, client retention/removal, existing active-admin permissions, guest/inactive rejection                                                          |
+| Responsive and states                           | Three target viewports, mobile summaries, loading, empty, unavailable, invalid-date focus, recoverable 503 and keyboard focus return                                        |
+| Non-mutation and scale                          | POP/handover/current-state/history snapshots unchanged, no queued jobs/outbound HTTP, bounded previews, paginated facets and native MySQL measurement                       |
 
 Raw logs are under `output/unified-operational-performance`; the final evidence summary below distinguishes scoped success from full-suite failures.
 
 ### Final verification results
 
-| Check | PASS | FAIL | SKIP | Result |
-| --- | ---: | ---: | ---: | --- |
-| Final dashboard + existing Monitoring Resi feature tests, isolated SQLite | 69 | 0 | 1 | PASS; 927 assertions, 12.147 s. Native-only performance case skipped here |
-| Final dashboard functional tests, isolated native MySQL | 26 | 0 | 0 | PASS; 297 assertions, 13.447 s; performance case explicitly excluded from this functional run |
-| Final wide-payload native MySQL measurement | 1 | 0 | 0 | PASS; 37 assertions, 98.766 s including fixture construction |
-| Full backend suite | 1,202 | 16 | 32 | **FAIL**; 10,659 assertions, 713.17 s; 3 assertion failures and 13 errors |
-| Frontend source suite | 193 | 0 | 0 | PASS; 26 test files |
-| Dashboard browser acceptance after UI refinement | 23 | 0 | 0 | PASS; zero page exceptions |
+| Check                                                                     |  PASS | FAIL | SKIP | Result                                                                                        |
+| ------------------------------------------------------------------------- | ----: | ---: | ---: | --------------------------------------------------------------------------------------------- |
+| Final dashboard + existing Monitoring Resi feature tests, isolated SQLite |    69 |    0 |    1 | PASS; 927 assertions, 12.147 s. Native-only performance case skipped here                     |
+| Final dashboard functional tests, isolated native MySQL                   |    26 |    0 |    0 | PASS; 297 assertions, 13.447 s; performance case explicitly excluded from this functional run |
+| Final wide-payload native MySQL measurement                               |     1 |    0 |    0 | PASS; 37 assertions, 98.766 s including fixture construction                                  |
+| Full backend suite                                                        | 1,202 |   16 |   32 | **FAIL**; 10,659 assertions, 713.17 s; 3 assertion failures and 13 errors                     |
+| Frontend source suite                                                     |   193 |    0 |    0 | PASS; 26 test files                                                                           |
+| Dashboard browser acceptance after UI refinement                          |    23 |    0 |    0 | PASS; zero page exceptions                                                                    |
 
 The full run was collected before the final extra facet-pagination case was added; that case passes in both final functional runs. No failed full-suite test was deleted, skipped by a new condition, or weakened. Its failures remain release blockers:
 

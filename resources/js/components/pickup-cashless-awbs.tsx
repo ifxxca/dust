@@ -1,3 +1,4 @@
+import { DataTablePagination } from '@/components/data-table';
 import { useHttp } from '@inertiajs/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -43,7 +44,14 @@ type Evidence = {
 };
 type Page = {
     data: Evidence[];
-    meta: { current_page: number; last_page: number; total: number };
+    meta: {
+        current_page: number;
+        last_page: number;
+        total: number;
+        per_page: number;
+        from: number | null;
+        to: number | null;
+    };
     can: { record: boolean; correct: boolean };
     reconciliation: {
         expected_quantity: number | null;
@@ -89,6 +97,7 @@ export default function PickupCashlessAwbs({
     timezone: string;
 }) {
     const [page, setPage] = useState<Page | null>(null);
+    const [perPage, setPerPage] = useState(10);
     const [error, setError] = useState('');
     const [correcting, setCorrecting] = useState(false);
     const [correctionError, setCorrectionError] = useState('');
@@ -107,10 +116,12 @@ export default function PickupCashlessAwbs({
     const input = useRef<HTMLInputElement>(null);
     const formId = useId();
 
-    async function load(number = 1) {
+    async function load(number = 1, size = perPage) {
         try {
             const result = await loadRequest.get(
-                routes.index.url(taskId, { query: { page: number } }),
+                routes.index.url(taskId, {
+                    query: { page: number, per_page: size },
+                }),
             );
             setPage(result as Page);
             setError('');
@@ -383,41 +394,25 @@ export default function PickupCashlessAwbs({
                                 )}
                             </TableBody>
                         </Table>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-sm">
-                                {page.meta.total} bukti · Halaman{' '}
-                                {page.meta.current_page} / {page.meta.last_page}
-                            </p>
-                            <div className="flex gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={
-                                        page.meta.current_page <= 1 ||
-                                        loadRequest.processing
-                                    }
-                                    onClick={() =>
-                                        void load(page.meta.current_page - 1)
-                                    }
-                                >
-                                    Sebelumnya
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={
-                                        page.meta.current_page >=
-                                            page.meta.last_page ||
-                                        loadRequest.processing
-                                    }
-                                    onClick={() =>
-                                        void load(page.meta.current_page + 1)
-                                    }
-                                >
-                                    Berikutnya
-                                </Button>
-                            </div>
-                        </div>
+                        <DataTablePagination
+                            meta={page.meta}
+                            page={page.meta.current_page}
+                            perPage={perPage}
+                            pageSizes={[10, 25, 50]}
+                            loading={
+                                loadRequest.processing ||
+                                entry.processing ||
+                                correction.processing
+                            }
+                            error={error}
+                            itemLabel="resi cashless"
+                            className="px-0 sm:px-0"
+                            onPage={(number) => void load(number)}
+                            onPerPage={(size) => {
+                                setPerPage(size);
+                                void load(1, size);
+                            }}
+                        />
                     </>
                 )}
                 <Dialog

@@ -8,17 +8,17 @@ The register contains **13 findings: 11 Medium, 1 Low, 1 Informational; 2 Confir
 
 ## Results for review
 
-| Deliverable | Content |
-|---|---|
-| [Architecture inventory](architecture-inventory.md) | Verified packages, modules, runtime and boundaries |
-| [Database performance](database-performance.md) | N+1 register, live schema/index comparison, safe EXPLAIN and growth scenarios |
-| [Backend reliability](backend-reliability.md) | Locks, transactions, authorization, finalized/closed records and integrity |
-| [Jobs and integrations](jobs-integrations.md) | Hybrid/APEX/source/import/projection/reconciliation/tracking and uncertainty |
-| [Frontend and mobile](frontend-mobile.md) | Payload/polling patterns, native persistence, scanner/session lifecycle and limits |
-| [Security and testing](security-testing.md) | Access boundaries, coverage, safe executed checks and operational gaps |
-| [Findings](findings.md) | Canonical IDs, severity/confidence, code locations, reproductions and minimal fixes |
-| [Remediation roadmap](remediation-roadmap.md) | P0–P3, effort/benefit/change risk/dependencies and verification |
-| [Verification](verification.md) | Exact main commands, results, scope limitations and before/after integrity evidence |
+| Deliverable                                         | Content                                                                             |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [Architecture inventory](architecture-inventory.md) | Verified packages, modules, runtime and boundaries                                  |
+| [Database performance](database-performance.md)     | N+1 register, live schema/index comparison, safe EXPLAIN and growth scenarios       |
+| [Backend reliability](backend-reliability.md)       | Locks, transactions, authorization, finalized/closed records and integrity          |
+| [Jobs and integrations](jobs-integrations.md)       | Hybrid/APEX/source/import/projection/reconciliation/tracking and uncertainty        |
+| [Frontend and mobile](frontend-mobile.md)           | Payload/polling patterns, native persistence, scanner/session lifecycle and limits  |
+| [Security and testing](security-testing.md)         | Access boundaries, coverage, safe executed checks and operational gaps              |
+| [Findings](findings.md)                             | Canonical IDs, severity/confidence, code locations, reproductions and minimal fixes |
+| [Remediation roadmap](remediation-roadmap.md)       | P0–P3, effort/benefit/change risk/dependencies and verification                     |
+| [Verification](verification.md)                     | Exact main commands, results, scope limitations and before/after integrity evidence |
 
 After enabling already-installed SQLite drivers for test processes, selected backend checks passed **121/122** tests. Two pure Unit tests also passed. Client checks passed **245/246**; local worker integration checks passed **112/112**. Web/mobile TypeScript passed. PHPStan reported one factory typing error. The two failed assertions concern a newly materialized null database attribute and help text behind a closed editor; they do not demonstrate POP quantity mutation or overwritten manual decisions. The full suite was not run because its MySQL concurrency tests create/drop databases.
 
@@ -26,20 +26,20 @@ After enabling already-installed SQLite drivers for test processes, selected bac
 
 Scores assess reviewed engineering safeguards and local regression evidence, **not production performance or availability**. 1 = substantial demonstrated gaps, 3 = useful safeguards with material remaining verification, 5 = comprehensive evidence for the reviewed scope. Unmeasured efficiency is left unrated. These are qualitative review judgments, not benchmark-derived grades.
 
-| Dimension | Rating | Evidence and scope |
-|---|---|---|
-| Database efficiency | Not assessed | Two access plans and static workloads reviewed; no representative latency/RSS/lock profiling |
-| N+1 protection | 3/5 | Pickup-list query-growth test passes; explicit batching common; TA-02/03/04 remain |
-| Backend maintainability | 4/5 | Cohesive domain Actions, shared queries/resources, validated writes; broad invalidation/catches need attention |
-| Data integrity | 4/5 | Unique AWB/proof/membership/revision keys; snapshots, audit and replay tests; selected suite only |
-| Concurrency safety | 3/5 | Actor/task locks and optimistic versions; TA-07 lock inversion; MySQL interleavings not executed |
-| Queue reliability | 3/5 | Named queues, uniqueness/backoff, after-commit and recovery states; TA-09/10 and deployment unknowns |
-| Integration robustness | 4/5 | 112 local fixture passes for provenance, history identity, uncertainty and retry; live provider acceptance not certified |
-| Frontend efficiency | Not assessed | Good pagination/partial props/cancellation; no measured bundle/render/payload cost |
-| Mobile reliability | 3/5 | Durable scoped encrypted drafts, frozen attempts, scanner teardown tests; device kill/network/signing gates unverified |
-| Security | 3/5 | Active roles, token scopes, Admin corrections, private evidence and export escaping; no production config/advisory assessment |
-| Testing | 3/5 | Strong domain scenarios and passing isolated checks; TA-11 gate failures and client CI omission |
-| Observability | 2/5 | Durable business states and worker logs; lost Laravel exception causes; deployed alert/restore evidence absent from review |
+| Dimension               | Rating       | Evidence and scope                                                                                                            |
+| ----------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Database efficiency     | Not assessed | Two access plans and static workloads reviewed; no representative latency/RSS/lock profiling                                  |
+| N+1 protection          | 3/5          | Pickup-list query-growth test passes; explicit batching common; TA-02/03/04 remain                                            |
+| Backend maintainability | 4/5          | Cohesive domain Actions, shared queries/resources, validated writes; broad invalidation/catches need attention                |
+| Data integrity          | 4/5          | Unique AWB/proof/membership/revision keys; snapshots, audit and replay tests; selected suite only                             |
+| Concurrency safety      | 3/5          | Actor/task locks and optimistic versions; TA-07 lock inversion; MySQL interleavings not executed                              |
+| Queue reliability       | 3/5          | Named queues, uniqueness/backoff, after-commit and recovery states; TA-09/10 and deployment unknowns                          |
+| Integration robustness  | 4/5          | 112 local fixture passes for provenance, history identity, uncertainty and retry; live provider acceptance not certified      |
+| Frontend efficiency     | Not assessed | Good pagination/partial props/cancellation; no measured bundle/render/payload cost                                            |
+| Mobile reliability      | 3/5          | Durable scoped encrypted drafts, frozen attempts, scanner teardown tests; device kill/network/signing gates unverified        |
+| Security                | 3/5          | Active roles, token scopes, Admin corrections, private evidence and export escaping; no production config/advisory assessment |
+| Testing                 | 3/5          | Strong domain scenarios and passing isolated checks; TA-11 gate failures and client CI omission                               |
+| Observability           | 2/5          | Durable business states and worker logs; lost Laravel exception causes; deployed alert/restore evidence absent from review    |
 
 ## Final evaluation
 
@@ -60,4 +60,3 @@ Scores assess reviewed engineering safeguards and local regression evidence, **n
 **8. What runtime measurements remain?** Endpoint p50/p95 and query counts; real report size/history depth and peak RSS; transaction/lock/deadlock telemetry; queue age by queue and source-lane freshness; representative filtered EXPLAIN plans; payload/bundle/render cost; SMTP behavior; physical Android process-death, poor-network, scanner and logout recovery; deployed alert and isolated restore drills.
 
 No findings were implemented. Review the prioritized plan before separately authorizing any remediation.
-

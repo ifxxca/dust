@@ -23,41 +23,41 @@ Namun, konsistensi perilaku belum sebaik konsistensi visualnya. Audit menemukan 
 
 Klasifikasi temuan:
 
-| Label | Arti | Penggunaan |
-| --- | --- | --- |
-| A — Verified defect | Perilaku teramati dan sumber kode mendukung masalah yang spesifik | 10 temuan; ruang lingkup reproduksi disebutkan pada masing-masing isu |
-| B — Strong UX concern | Bukti implementasi/perilaku nyata; tingkat gangguan atau solusi terbaik masih membutuhkan validasi operasional | 4 temuan |
-| C — Subjective suggestion | Preferensi atau kemungkinan penyempurnaan, bukan defect | Dicatat terpisah di design system review |
-| D — Requires user testing | Belum cukup bukti untuk menyimpulkan masalah atau dampaknya | Dicatat terpisah, tidak dihitung sebagai defect |
+| Label                     | Arti                                                                                                           | Penggunaan                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| A — Verified defect       | Perilaku teramati dan sumber kode mendukung masalah yang spesifik                                              | 10 temuan; ruang lingkup reproduksi disebutkan pada masing-masing isu |
+| B — Strong UX concern     | Bukti implementasi/perilaku nyata; tingkat gangguan atau solusi terbaik masih membutuhkan validasi operasional | 4 temuan                                                              |
+| C — Subjective suggestion | Preferensi atau kemungkinan penyempurnaan, bukan defect                                                        | Dicatat terpisah di design system review                              |
+| D — Requires user testing | Belum cukup bukti untuk menyimpulkan masalah atau dampaknya                                                    | Dicatat terpisah, tidak dihitung sebagai defect                       |
 
 ## Sepuluh prioritas berdasarkan dampak
 
-| Urutan | ID | Severity | Dampak utama |
-| --- | --- | --- | --- |
-| 1 | [UI-01](findings.md#ui-01) | High | Teks tombol utama pada dark mode memiliki kontras 2,92:1; teks navigasi aktif light mode 4,21:1. Keduanya di bawah 4,5:1 untuk teks normal yang diukur. |
-| 2 | [UI-02](findings.md#ui-02) | High | Escape menutup dialog customer dan menghapus draft tanpa konfirmasi. |
-| 3 | [UI-03](findings.md#ui-03) | High | Error validasi customer muncul di luar area dialog yang terlihat; fokus tidak menuju error dan pesan tidak dihubungkan ke input. |
-| 4 | [UI-04](findings.md#ui-04) | High | Setelah memilih task handover di ponsel, panel verifikasi tetap jauh di bawah daftar 12 task. |
-| 5 | [UI-05](findings.md#ui-05) | Medium | Pencarian dan halaman customer hilang setelah reload; konteks tugas berulang sulit dipertahankan. |
-| 6 | [UI-06](findings.md#ui-06) | Medium | Bahasa operasional Indonesia bercampur dengan pesan validasi dan pengaturan berbahasa Inggris. |
-| 7 | [UI-07](findings.md#ui-07) | Medium | Dashboard meluber horizontal pada simulasi pembesaran teks 200% di lebar 375 px. |
-| 8 | [UI-08](findings.md#ui-08) | Medium | Sorting Hasil Pickup bekerja, tetapi arah sorting tidak tersedia melalui `aria-sort`. |
-| 9 | [UI-09](findings.md#ui-09) | Medium | Label Customer pada Buat Pickup tidak terkait dengan trigger pemilih customer. |
-| 10 | [UI-10](findings.md#ui-10) | Medium | Tidak tersedia pintasan keyboard untuk melewati navigasi panjang menuju konten utama. |
+| Urutan | ID                         | Severity | Dampak utama                                                                                                                                            |
+| ------ | -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | [UI-01](findings.md#ui-01) | High     | Teks tombol utama pada dark mode memiliki kontras 2,92:1; teks navigasi aktif light mode 4,21:1. Keduanya di bawah 4,5:1 untuk teks normal yang diukur. |
+| 2      | [UI-02](findings.md#ui-02) | High     | Escape menutup dialog customer dan menghapus draft tanpa konfirmasi.                                                                                    |
+| 3      | [UI-03](findings.md#ui-03) | High     | Error validasi customer muncul di luar area dialog yang terlihat; fokus tidak menuju error dan pesan tidak dihubungkan ke input.                        |
+| 4      | [UI-04](findings.md#ui-04) | High     | Setelah memilih task handover di ponsel, panel verifikasi tetap jauh di bawah daftar 12 task.                                                           |
+| 5      | [UI-05](findings.md#ui-05) | Medium   | Pencarian dan halaman customer hilang setelah reload; konteks tugas berulang sulit dipertahankan.                                                       |
+| 6      | [UI-06](findings.md#ui-06) | Medium   | Bahasa operasional Indonesia bercampur dengan pesan validasi dan pengaturan berbahasa Inggris.                                                          |
+| 7      | [UI-07](findings.md#ui-07) | Medium   | Dashboard meluber horizontal pada simulasi pembesaran teks 200% di lebar 375 px.                                                                        |
+| 8      | [UI-08](findings.md#ui-08) | Medium   | Sorting Hasil Pickup bekerja, tetapi arah sorting tidak tersedia melalui `aria-sort`.                                                                   |
+| 9      | [UI-09](findings.md#ui-09) | Medium   | Label Customer pada Buat Pickup tidak terkait dengan trigger pemilih customer.                                                                          |
+| 10     | [UI-10](findings.md#ui-10) | Medium   | Tidak tersedia pintasan keyboard untuk melewati navigasi panjang menuju konten utama.                                                                   |
 
 Temuan lain: pilihan tema tidak mengumumkan state terpilih; 404 tidak menyediakan pemulihan di dalam aplikasi; cabang customer lama masih ada di komponen operasi; animasi dialog tidak mengikuti preferensi reduced motion.
 
 ## Konsistensi lintas proyek
 
-| Area | Penilaian |
-| --- | --- |
-| Shell, sidebar, breadcrumbs | Cukup konsisten dan berbasis peran; JNE memiliki pemetaan navigasi/breadcrumb bersama. |
-| Header, cards, hierarchy | Pola dasar konsisten. Kepadatan monitoring dan lebar formulir berbeda secara wajar sesuai tugas. Variasi ini tidak otomatis perlu dihapus. |
-| Tables, filters, search | Komponen tabel bersama sudah ada. Persistensi filter dan sorting semantics belum konsisten. |
-| Forms, dialogs, sheets | Primitive aksesibel digunakan dengan baik, tetapi validasi, proteksi draft, dan asosiasi label belum seragam. |
-| Status dan feedback | Domain pickup, shipment, dan run memiliki makna berbeda yang layak dipertahankan. Loading/error/retry terbukti bekerja pada sampel customer. |
-| Tema dan responsive | Dark mode tersedia; pasangan warna perlu diperbaiki. Lebar normal 320–1440 px yang disampel tidak menyebabkan overflow dokumen; pembesaran teks dan handover mobile masih bermasalah. |
-| Bahasa dan tanggal | Bahasa belum konsisten. Batas hari pickup dan tanggal kalender JNE berbeda dengan penjelasan yang tersedia; perbedaan bisnis ini bukan defect format tanggal. |
+| Area                        | Penilaian                                                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell, sidebar, breadcrumbs | Cukup konsisten dan berbasis peran; JNE memiliki pemetaan navigasi/breadcrumb bersama.                                                                                                |
+| Header, cards, hierarchy    | Pola dasar konsisten. Kepadatan monitoring dan lebar formulir berbeda secara wajar sesuai tugas. Variasi ini tidak otomatis perlu dihapus.                                            |
+| Tables, filters, search     | Komponen tabel bersama sudah ada. Persistensi filter dan sorting semantics belum konsisten.                                                                                           |
+| Forms, dialogs, sheets      | Primitive aksesibel digunakan dengan baik, tetapi validasi, proteksi draft, dan asosiasi label belum seragam.                                                                         |
+| Status dan feedback         | Domain pickup, shipment, dan run memiliki makna berbeda yang layak dipertahankan. Loading/error/retry terbukti bekerja pada sampel customer.                                          |
+| Tema dan responsive         | Dark mode tersedia; pasangan warna perlu diperbaiki. Lebar normal 320–1440 px yang disampel tidak menyebabkan overflow dokumen; pembesaran teks dan handover mobile masih bermasalah. |
+| Bahasa dan tanggal          | Bahasa belum konsisten. Batas hari pickup dan tanggal kalender JNE berbeda dengan penjelasan yang tersedia; perbedaan bisnis ini bukan defect format tanggal.                         |
 
 ## Kepatuhan shadcn/ui
 

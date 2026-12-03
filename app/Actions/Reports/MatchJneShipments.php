@@ -207,7 +207,9 @@ class MatchJneShipments
     {
         $customer = $candidates[$source->id];
         if ($shipment->match_method === 'REVIEW') {
-            if ($shipment->identity_review_hash === ReviewJneExceptions::identityHash($customer)) {
+            $supportsReview = $customer['status'] === 'MATCHED' && $customer['customer_id'] === $shipment->customer_id
+                && ($shipment->pickup_task_id === null ? $customer['pickups'] === [] : in_array($shipment->pickup_task_id, $customer['pickups'], true));
+            if ($shipment->identity_review_hash === ReviewJneExceptions::identityHash($customer) || $supportsReview) {
                 return;
             }
             if ($shipment->match_status !== 'CONFLICT' || $shipment->customer_match_status !== 'CONFLICT') {

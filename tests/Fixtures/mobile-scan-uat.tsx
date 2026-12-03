@@ -41,14 +41,17 @@ const store = {
 (window as unknown as { scanUat: typeof store }).scanUat = store;
 const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
-    const url = new URL(String(input));
+    const url = new URL(input instanceof Request ? input.url : input);
     if (url.origin !== origin) return realFetch(input, init);
     if (localStorage.getItem('scan-uat:offline') === 'true')
         throw new TypeError('Fixture: perangkat offline.');
     if (!url.pathname.startsWith('/api/mobile/v1/cashless-handover'))
         throw new Error('Permintaan fixture tidak dikenali.');
     if (init?.method === 'POST') {
-        const body = JSON.parse(String(init.body));
+        if (typeof init.body !== 'string') {
+            throw new TypeError('Fixture: body harus berupa JSON string.');
+        }
+        const body = JSON.parse(init.body);
         store.attempts.push(body);
         store.awbs = [...new Set([...store.awbs, ...body.awbs])];
         if (store.loseReply) {

@@ -1,4 +1,4 @@
-import type { JneCustomer, JnePage } from "@/types/jne";
+import type { JneCustomer, JnePage } from '@/types/jne';
 
 export type TrackingShipment = {
     service?: string | null;
@@ -7,7 +7,7 @@ export type TrackingShipment = {
     ongoing_days?: number | null;
     etd_days?: number | null;
     sla_status?: string;
-    native_sla_grade?: "ON_TIME" | "OVER_SLA" | "UNKNOWN";
+    native_sla_grade?: 'ON_TIME' | 'OVER_SLA' | 'UNKNOWN';
     potential_overdue?: boolean;
     potential_variance?: number | null;
     potential_reason?: string | null;
@@ -30,7 +30,7 @@ export type TrackingShipment = {
     observed_at: string | null;
     received_at: string | null;
     terminal: boolean;
-    freshness: "terminal" | "unobserved" | "unconfigured" | "stale" | "fresh";
+    freshness: 'terminal' | 'unobserved' | 'unconfigured' | 'stale' | 'fresh';
     source_report_id: number | null;
 };
 
@@ -76,10 +76,10 @@ export type MonitoringSummary = {
     observed_at: string | null;
 };
 
-export const freshnessLabels: Record<TrackingShipment["freshness"], string> = {
-    terminal: "Terminal",
-    unobserved: "Belum diamati",
-    unconfigured: "Waktu pengamatan tersedia",
-    stale: "Data belum diperbarui",
-    fresh: "Dalam batas usia",
+export const freshnessLabels: Record<TrackingShipment['freshness'], string> = {
+    terminal: 'Terminal',
+    unobserved: 'Belum diamati',
+    unconfigured: 'Waktu pengamatan tersedia',
+    stale: 'Data belum diperbarui',
+    fresh: 'Dalam batas usia',
 };

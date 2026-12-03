@@ -15,6 +15,7 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { reportStage } from '@/lib/jne-report-flow';
+import type { ReportResultKind } from '@/lib/scraping';
 import { jneTimestamp } from '@/lib/jne-monitoring';
 import * as reports from '@/routes/jne-reports';
 
@@ -24,6 +25,7 @@ export type ReportJobView = {
     date_from: string;
     date_thru: string;
     status: string;
+    result_kind?: ReportResultKind;
     import_status: string;
     projection_status: string;
     started_at: string | null;

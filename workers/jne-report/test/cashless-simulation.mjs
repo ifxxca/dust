@@ -94,12 +94,94 @@ try {
             'ACCEPTED',
         ],
     );
+    await fetch(base + '/fixture/reset', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ extraCsv: true }),
+    });
+    const original = {
+        id: 10,
+        status: 'CLAIMED',
+        ho_number: null,
+        lease_seconds: 300,
+        items: ['CMOLD', 'CANCELLED1'].map((awb, id) => ({
+            id: id + 1,
+            awb,
+            status: 'PENDING',
+        })),
+    };
+    client.lastCashlessHo = null;
+    assert.equal(
+        (
+            await processCashlessBatch(
+                original,
+                api,
+                new HybridCashlessPage(client),
+            )
+        ).status,
+        'UNKNOWN',
+    );
+    const next = {
+        ...original,
+        id: 11,
+        items: [{ id: 3, awb: 'CMNEXT', status: 'PENDING' }],
+    };
+    assert.equal(
+        (await processCashlessBatch(next, api, new HybridCashlessPage(client)))
+            .status,
+        'UNKNOWN',
+    );
+    const held = await (
+        await fetch(base + '/fixture/state', { headers })
+    ).json();
+    assert.equal(held.news, 1);
+    assert.equal(held.scans.length, 2);
+    assert.equal(held.approvals.length, 0);
+    // The original HO is recovered after the export becomes available.
+    await fetch(base + '/fixture/settings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ extraCsv: false }),
+    });
+    const recovery = {
+        ...original,
+        status: 'VERIFYING',
+        ho_number: 'HO-015-TEST-1',
+        items: [
+            { id: 1, awb: 'CMOLD', status: 'ACCEPTED' },
+            { id: 2, awb: 'CANCELLED1', status: 'MARKETPLACE_CANCELLED' },
+        ],
+    };
+    assert.equal(
+        (
+            await processCashlessBatch(
+                recovery,
+                api,
+                new HybridCashlessPage(client),
+            )
+        ).status,
+        'DONE',
+    );
+    assert.equal(
+        (await processCashlessBatch(next, api, new HybridCashlessPage(client)))
+            .status,
+        'DONE',
+    );
+    const recovered = await (
+        await fetch(base + '/fixture/state', { headers })
+    ).json();
+    assert.deepEqual(
+        recovered.scans.map((entry) => entry.awb),
+        ['CMOLD', 'CANCELLED1', 'CMNEXT'],
+    );
+    assert.deepEqual(recovered.approvals, ['HO-015-TEST-1', 'HO-015-TEST-2']);
     console.log(
         JSON.stringify({
             simulation: 'postman',
             batches: 4,
             new_hos: state.news,
             approvals: state.approvals.length,
+            original_ho_recovered_without_rescan: true,
             outcomes: events
                 .filter((e) => e.type === 'scan-result')
                 .map((e) => e.outcome),

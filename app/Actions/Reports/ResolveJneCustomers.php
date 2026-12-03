@@ -4,6 +4,7 @@ namespace App\Actions\Reports;
 
 use App\Models\JneReportAwb;
 use App\Models\JneReportProfile;
+use App\Models\JneShipment;
 use App\Models\JneShipperAlias;
 use Illuminate\Support\Collection;
 
@@ -24,11 +25,16 @@ class ResolveJneCustomers
             ->with('customer:id,is_active')->get()->groupBy('customer_account');
         $aliases = collect();
         $keys = $sources->map(fn (JneReportAwb $source): string => hash('sha256', JneShipperAlias::normalize($source->shipper_name ?? '')))->unique();
+        $groups = config('jne-reports.shipper_alias_groups', []);
+        $keys = $keys->merge(array_map(fn (string $name): string => hash('sha256', JneShipperAlias::normalize($name)), array_filter(array_keys($groups), is_string(...))))->unique();
         foreach ($keys->chunk(500) as $chunk) {
             $aliases = $aliases->concat(JneShipperAlias::whereNotNull('mapping_key')->where('is_active', true)
                 ->whereIn('alias_key', $chunk)->with('customer:id,is_active')->get());
         }
         $byKey = $aliases->groupBy('alias_key');
+        $groupAwbs = $sources->filter(fn (JneReportAwb $source): bool => array_any($groups,
+            fn (array $group): bool => str_contains(JneShipperAlias::normalize($source->shipper_name ?? ''), $group['word'])))->pluck('awb')->unique();
+        $categories = $groupAwbs->isEmpty() ? collect() : JneShipment::whereIn('awb', $groupAwbs)->get(['awb', 'category', 'category_status'])->keyBy('awb');
         $resolved = [];
         $codes = $this->codes->handle($sources);
         foreach ($sources as $source) {
@@ -36,7 +42,18 @@ class ResolveJneCustomers
             $status = 'UNMATCHED';
             $method = 'SHIPPER_NAME';
             $name = JneShipperAlias::normalize($source->shipper_name ?? '');
-            $matches = $byKey->get(hash('sha256', $name), collect())->filter(fn (JneShipperAlias $alias): bool => $alias->normalized_name === $name && $this->scope->allows($alias, $source));
+            $category = $categories->get($source->awb);
+            $eligibleGroups = array_filter($groups, fn (array $group): bool => $source->reportJob?->source === 'apex'
+                && (($category === null || $category->category_status === 'UNMATCHED')
+                    ? preg_match('/^'.preg_quote($group['awb_prefix'], '/').'[0-9]+$/D', mb_strtoupper($source->awb)) === 1
+                    : $category->category_status === 'MATCHED' && $category->category === $group['category'])
+                && preg_match('/(?<![\p{L}\p{N}])'.preg_quote($group['word'], '/').'(?![\p{L}\p{N}])/u', $name) === 1);
+            $matches = $byKey->get(hash('sha256', $name), collect())->filter(fn (JneShipperAlias $alias): bool => $alias->normalized_name === $name
+                && (! isset($groups[$alias->normalized_name]) || isset($eligibleGroups[$alias->normalized_name])) && $this->scope->allows($alias, $source));
+            foreach ($eligibleGroups as $registeredName => $group) {
+                $matches = $matches->concat($byKey->get(hash('sha256', JneShipperAlias::normalize($registeredName)), collect())
+                    ->filter(fn (JneShipperAlias $alias): bool => $this->scope->allows($alias, $source)))->unique('id');
+            }
             if ($this->suggestions->isNonIdentifying($name)) {
                 $matches = collect();
             }
@@ -53,7 +70,9 @@ class ResolveJneCustomers
                 $note = 'Customer dikenali dari daftar nama pengirim milik customer.';
             }
             $resolved[$source->id] = ['customer_id' => $id, 'status' => $status, 'method' => $method, 'note' => $note,
-                'evidence' => array_values($matches->map(fn (JneShipperAlias $alias): array => ['source_id' => $source->id, 'alias_id' => $alias->id, 'customer_id' => $alias->customer_id])->values()->all())];
+                'evidence' => array_values($matches->map(fn (JneShipperAlias $alias): array => ['source_id' => $source->id, 'alias_id' => $alias->id, 'customer_id' => $alias->customer_id,
+                    ...($alias->normalized_name === $name ? [] : ['registered_name' => $alias->normalized_name, 'match' => 'SHIPPER_GROUP',
+                        'category' => $groups[$alias->normalized_name]['category'], 'awb_prefix' => $groups[$alias->normalized_name]['awb_prefix']])])->values()->all())];
             if ($code = $codes[$source->id] ?? null) {
                 $decision = &$resolved[$source->id];
                 $decision['evidence'] = [...$decision['evidence'], ...$code['evidence']];

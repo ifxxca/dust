@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createOperationsMonitor } from '../src/operations-telemetry.mjs';
 
-test('process heartbeat records only safe lifecycle fields and exact concurrent activity', async () => {
+void test('process heartbeat records only safe lifecycle fields and exact concurrent activity', async () => {
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'operations-monitor-'),
     );
@@ -37,7 +37,10 @@ test('process heartbeat records only safe lifecycle fields and exact concurrent 
         assert.equal((await snapshot()).state, 'BUSY');
         assert.equal((await snapshot()).job_id, 'report:8');
         assert.equal((await snapshot()).active_jobs, 1);
-        assert.equal((await snapshot()).job_started_at, '2026-11-06T03:00:00.000Z');
+        assert.equal(
+            (await snapshot()).job_started_at,
+            '2026-11-06T03:00:00.000Z',
+        );
         assert.ok(!JSON.stringify(await snapshot()).includes('PRIVATE_TEST'));
         monitor.observe('hybrid_job_handed_to_apex', { job_id: 8 });
         await monitor.flush();
@@ -61,7 +64,7 @@ test('process heartbeat records only safe lifecycle fields and exact concurrent 
     }
 });
 
-test('storage failures never reject business lifecycle observations', async () => {
+void test('storage failures never reject business lifecycle observations', async () => {
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'operations-monitor-'),
     );
@@ -79,7 +82,7 @@ test('storage failures never reject business lifecycle observations', async () =
     await rm(directory, { recursive: true, force: true });
 });
 
-test('session evidence is source specific and heartbeat cannot renew a past connection check', async () => {
+void test('session evidence is source specific and heartbeat cannot renew a past connection check', async () => {
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'operations-monitor-'),
     );
@@ -137,7 +140,7 @@ test('session evidence is source specific and heartbeat cannot renew a past conn
     }
 });
 
-test('apex session failures and recovery are independent of form errors and reject untrusted hosts', async () => {
+void test('apex session failures and recovery are independent of form errors and reject untrusted hosts', async () => {
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'operations-monitor-'),
     );

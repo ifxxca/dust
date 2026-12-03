@@ -19,7 +19,7 @@ export const runStatuses: Record<string, string> = {
     WAITING_APEX: 'Menunggu konversi APEX',
     COLLECTING_SOURCES: 'Mengumpulkan report sumber',
     SOURCE_SAVED: 'Sumber tersimpan',
-    NO_DATA: 'Tidak ada AWB',
+    NO_DATA: 'Kosong terkonfirmasi',
     DOWNLOADING: 'Mengunduh CSV',
     COMPLETED: 'Selesai',
     FAILED: 'Gagal',
@@ -43,3 +43,10 @@ export function runStatusLabel(status: string, reportType?: string) {
     }
     return runStatuses[status] || status;
 }
+
+export type ReportResultKind =
+    | 'EMPTY'
+    | 'INCOMPLETE'
+    | 'FAILED'
+    | 'SUCCESS'
+    | 'PENDING';

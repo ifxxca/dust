@@ -1,9 +1,78 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCashlessPool } from '../src/cashless-pool.mjs';
+
+void test('another batch for the same account waits until browser cleanup finishes while other accounts proceed', async () => {
+    let claims = 0,
+        releaseCleanup,
+        cleanupStarted;
+    const cleanup = new Promise((resolve) => {
+        releaseCleanup = resolve;
+    });
+    const closing = new Promise((resolve) => {
+        cleanupStarted = resolve;
+    });
+    const started = [];
+    class Api {
+        async claim() {
+            const id = ++claims;
+            if (id > 3) return null;
+            return {
+                id,
+                source: 'roberto',
+                hybrid_account: {
+                    user_id: id === 3 ? 2 : 1,
+                    version: 1,
+                    username: id === 3 ? 'other' : 'same',
+                    password: 'secret',
+                },
+            };
+        }
+        async checkpoint() {
+            assert.fail('Cleanup must not produce WORKER_ACTIVE');
+        }
+    }
+    class Client {
+        constructor(profile) {
+            this.profile = profile;
+        }
+        async start() {
+            this.first =
+                this.profile.username === 'same' && !started.includes('same');
+            started.push(this.profile.username);
+        }
+        exclusive(operation) {
+            return operation();
+        }
+        async close() {
+            if (this.first) {
+                cleanupStarted();
+                await cleanup;
+            }
+        }
+    }
+    const pool = createCashlessPool(
+        {
+            profiles: [
+                { name: 'roberto', loginUrl: 'https://fixture.invalid' },
+            ],
+            api: {},
+            outputDir: '/temporary',
+        },
+        new Map(),
+        () => {},
+        { Api, Client, processBatch: async () => ({ status: 'UNKNOWN' }) },
+    );
+    pool.poll();
+    await closing;
+    assert.deepEqual(started, ['same', 'other']);
+    releaseCleanup();
+    await pool.close();
+    assert.deepEqual(started, ['same', 'other', 'same']);
+});
 import { fixture } from './hybrid-fixture.mjs';
 
-test('the pool opens at most five browsers and scrubs credentials after all batches finish', async () => {
+void test('the pool opens at most five browsers and scrubs credentials after all batches finish', async () => {
     let opens = 0;
     let maximum = 0;
     let claims = 0;
@@ -50,7 +119,10 @@ test('the pool opens at most five browsers and scrubs credentials after all batc
     }
     const pool = createCashlessPool(
         {
-            profiles: [{ name: 'nuralamt', loginUrl: 'https://puman.test' }, { name: 'roberto', loginUrl: 'https://hybrid.test' }],
+            profiles: [
+                { name: 'nuralamt', loginUrl: 'https://puman.test' },
+                { name: 'roberto', loginUrl: 'https://hybrid.test' },
+            ],
             api: {},
             outputDir: '/temporary',
         },
@@ -78,7 +150,7 @@ test('the pool opens at most five browsers and scrubs credentials after all batc
     assert.equal(claims, 5);
 });
 
-test(
+void test(
     'two staff authenticate concurrently on one Hybrid origin with separate cookies and session directories',
     { timeout: 30000 },
     async (t) => {

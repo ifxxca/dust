@@ -10,10 +10,11 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
-#[Signature('cashless:entries {--source=} {--batch=} {--confirm-report= : Confirm existing Approved=Y evidence from a saved worker CSV; dry run by default} {--date=} {--pickup=} {--checksum=} {--apply : Apply the scoped report confirmation} {--queue-unbatched= : Queue recorded resi without batch history for a finalized pickup to PM} {--resume-verification= : Recheck an existing HO without creating or scanning again before its first approval} {--confirm-approval= : Read approval evidence for a held batch without clicking Approve again} {--route= : Route an unassigned batch to the explicit source} {--cancel= : Cancel an unclaimed batch only} {--retry= : Create a new batch for definitive failures only} {--resolve-orion= : Resolve a known Orion rejection before any accepted input} {--notify-existing : Notify owners of displayed problematic batches without replaying input} {--reason=}')]
+#[Signature('cashless:entries {--recover : Recover expired leases and schedule bounded safe cashless recovery} {--source=} {--batch=} {--confirm-report= : Confirm existing Approved=Y evidence from a saved worker CSV; dry run by default} {--date=} {--pickup=} {--checksum=} {--apply : Apply the scoped report confirmation} {--queue-unbatched= : Queue recorded resi without batch history for a finalized pickup to PM} {--resume-verification= : Recheck an existing HO without creating or scanning again before its first approval} {--confirm-approval= : Read approval evidence for a held batch without clicking Approve again} {--route= : Route an unassigned batch to the explicit source} {--cancel= : Cancel an unclaimed batch only} {--retry= : Create a new batch for definitive failures only} {--resolve-orion= : Resolve a known Orion rejection before any accepted input} {--notify-existing : Notify owners of displayed problematic batches without replaying input} {--reason=}')]
 #[Description('Inspect cashless entry batches and route a legacy unassigned batch without replaying external input')]
 class CashlessEntries extends Command
 {
@@ -37,6 +38,17 @@ class CashlessEntries extends Command
 
     private function runBatchCommand(): int
     {
+        if ($this->option('recover')) {
+            if (($this->option('batch') !== null && ! ctype_digit((string) $this->option('batch')))
+                || count(array_filter([$this->option('confirm-report'), $this->option('route'), $this->option('cancel'), $this->option('retry'), $this->option('resolve-orion'), $this->option('queue-unbatched'), $this->option('resume-verification'), $this->option('confirm-approval')], fn ($value): bool => $value !== null)) > 0) {
+                $this->error('Gunakan --recover sendiri, dengan --batch=ID bila diperlukan.');
+
+                return self::FAILURE;
+            }
+            $this->line(json_encode(app(ManageCashlessEntryBatches::class)->recoverAutomatically($this->option('batch') === null ? null : (int) $this->option('batch')), JSON_THROW_ON_ERROR));
+
+            return self::SUCCESS;
+        }
         if (count(array_filter([$this->option('confirm-report'), $this->option('route'), $this->option('cancel'), $this->option('retry'), $this->option('resolve-orion'), $this->option('queue-unbatched'), $this->option('resume-verification'), $this->option('confirm-approval')], fn ($value): bool => $value !== null)) > 1) {
             $this->error('Pilih satu tindakan: route, cancel, retry, resolve-orion, queue-unbatched, atau resume-verification.');
 
@@ -62,7 +74,7 @@ class CashlessEntries extends Command
 
                 return self::FAILURE;
             }
-            $result = app(ManageCashlessEntryBatches::class)->confirmApprovedReport($source, $date, file_get_contents($path), $checksum,
+            $result = app(ManageCashlessEntryBatches::class)->confirmApprovedReport($source, $date, File::get($path), $checksum,
                 taskId: (int) $pickup, dryRun: ! $this->option('apply'));
             $this->info(($this->option('apply') ? 'Diterapkan: ' : 'Simulasi tanpa perubahan: ').$result['confirmed'].' resi terkonfirmasi Approved=Y; buku pickup #'.$pickup.'.');
 

@@ -16,23 +16,23 @@ Boost was initially unavailable, then became available. application_info confirm
 
 Commands below ran from the repository root unless a working directory is stated. Inventory reads were batched using PowerShell Get-Content/Get-ChildItem/Test-Path and rg/rg --files, including bounded Select-Object slices. Some initial probes used nonexistent generic filenames, a Bash-style brace expansion/glob or an invalid PowerShell pipeline form; those read-only probes failed, were corrected, and had no mutation effect.
 
-| Command / tool | Result |
-|---|---|
-| Get-Location; git status --short / --porcelain=v1; git diff --numstat; git rev-parse HEAD | Baseline and final evidence captured |
-| rg --files over app, routes, config, bootstrap, migrations, tests, mobile, Android, docs and CI | Major modules and prior reports inventoried |
-| Get-Content AGENTS.md; Test-Path .ai/rules; attempted .ai/rules/index.md | .ai/rules absent; no generated rules |
-| composer show --direct; composer.json/package.json/worker package manifests | Installed PHP versions verified; no install/update |
-| php --ini; php -m; Get-Command php | PHP 8.5.10 at C:/laragon/bin/php/php-8.5.10-Win32-vs17-x64/php.exe; default CLI lacks SQLite modules |
-| Test-Path ext/php_pdo_sqlite.dll and ext/php_sqlite3.dll; php -d extension=pdo_sqlite -d extension=sqlite3 -m | Existing SQLite drivers available; activated only for individual test invocations, no php.ini edit |
-| php artisan route:list --except-vendor --json | 151 non-vendor routes; retained in evidence/routes.json |
-| node -p installed package version JSON | Node 24.21.0; React 19.3.0; Inertia React 3.9.1; TypeScript 5.9.3; Vite 8.3.4; Vitest 4.1.11 |
-| Boost application_info, database_schema(summary=true), focused database_schema | MySQL metadata and indexes verified, evidence/schema-indexes.json |
-| Boost search_docs scoped to laravel/framework | Locking/queue timeout/retry/eager-loading documentation consulted; no implementation changes |
-| Boost search_docs scoped to inertiajs/inertia-laravel | Partial closure evaluation and polling/background behavior consulted |
-| Boost database_query: information_schema.TABLES TABLE_ROWS | Approximate metadata only, no exact business-count claim |
-| Boost database_query: two EXPLAIN statements | Retained in evidence/query-plans.json; no queries executed for timing |
-| git ls-files --cached --others --exclude-standard + Get-FileHash -Algorithm SHA256 | Before/after preserved-file comparison; 3157 equal files |
-| Read referenced source lines and validate anchors | 53 finding references exist; evidence/source-excerpts.json |
+| Command / tool                                                                                                | Result                                                                                               |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Get-Location; git status --short / --porcelain=v1; git diff --numstat; git rev-parse HEAD                     | Baseline and final evidence captured                                                                 |
+| rg --files over app, routes, config, bootstrap, migrations, tests, mobile, Android, docs and CI               | Major modules and prior reports inventoried                                                          |
+| Get-Content AGENTS.md; Test-Path .ai/rules; attempted .ai/rules/index.md                                      | .ai/rules absent; no generated rules                                                                 |
+| composer show --direct; composer.json/package.json/worker package manifests                                   | Installed PHP versions verified; no install/update                                                   |
+| php --ini; php -m; Get-Command php                                                                            | PHP 8.5.10 at C:/laragon/bin/php/php-8.5.10-Win32-vs17-x64/php.exe; default CLI lacks SQLite modules |
+| Test-Path ext/php_pdo_sqlite.dll and ext/php_sqlite3.dll; php -d extension=pdo_sqlite -d extension=sqlite3 -m | Existing SQLite drivers available; activated only for individual test invocations, no php.ini edit   |
+| php artisan route:list --except-vendor --json                                                                 | 151 non-vendor routes; retained in evidence/routes.json                                              |
+| node -p installed package version JSON                                                                        | Node 24.21.0; React 19.3.0; Inertia React 3.9.1; TypeScript 5.9.3; Vite 8.3.4; Vitest 4.1.11         |
+| Boost application_info, database_schema(summary=true), focused database_schema                                | MySQL metadata and indexes verified, evidence/schema-indexes.json                                    |
+| Boost search_docs scoped to laravel/framework                                                                 | Locking/queue timeout/retry/eager-loading documentation consulted; no implementation changes         |
+| Boost search_docs scoped to inertiajs/inertia-laravel                                                         | Partial closure evaluation and polling/background behavior consulted                                 |
+| Boost database_query: information_schema.TABLES TABLE_ROWS                                                    | Approximate metadata only, no exact business-count claim                                             |
+| Boost database_query: two EXPLAIN statements                                                                  | Retained in evidence/query-plans.json; no queries executed for timing                                |
+| git ls-files --cached --others --exclude-standard + Get-FileHash -Algorithm SHA256                            | Before/after preserved-file comparison; 3157 equal files                                             |
+| Read referenced source lines and validate anchors                                                             | 53 finding references exist; evidence/source-excerpts.json                                           |
 
 No artisan scheduler/worker/import/scraping command was run against the application database. route:list boots the app for route inspection; it does not run the registered dev commands.
 
@@ -56,11 +56,11 @@ php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/pest tests/Feature/J
 php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/pest tests/Unit --compact --do-not-cache-result
 ```
 
-| Selection | Pass | Fail | Assertions |
-|---|---:|---:|---:|
-| First five Feature files | 57 | 0 | 773 |
-| Next four Feature files | 64 | 1 | 493 reported |
-| Unit directory | 2 | 0 | 4 |
+| Selection                | Pass | Fail |   Assertions |
+| ------------------------ | ---: | ---: | -----------: |
+| First five Feature files |   57 |    0 |          773 |
+| Next four Feature files  |   64 |    1 | 493 reported |
+| Unit directory           |    2 |    0 |            4 |
 
 The one Feature failure is CashlessHandoverTest.php:46. The factory-created baseline lacks an unselected DB-default cashless_capture_hash key; the refreshed row contains that key with null. This is a snapshot-shape discrepancy. It does not prove the endpoint changed a finalized POP business value. No test was edited or deleted.
 
@@ -101,6 +101,7 @@ No real Hybrid/APEX scraping, external cashless submission, FCM notification or 
 ## Profiling evidence and limits
 
 [evidence/query-plans.json](evidence/query-plans.json) contains exact SQL and observed plans:
+
 - newest-first global shipment page uses jne_shipment_list_order, Backward index scan, estimated rows=20;
 - UPPER(TRIM(customer_code)) exact lookup uses ALL, no key, estimated rows=1082.
 
@@ -113,4 +114,3 @@ No new N+1 was runtime-confirmed. TA-02/03/04 are Strong evidence from traced ca
 All ten requested Markdown deliverables were created. The findings register is canonical for IDs, confidence, severity and priority; domain reports explain the same issues and positive evidence. Main source links resolve relative to the repository and include exact line anchors. Final validation found 81 resolving local links, 13 finding detail sections with all eight required parts, and 53 valid source anchors. Classifications and before/after working-tree preservation were checked. See evidence/document-validation.json.
 
 This audit inspected the major customer, pickup, proof, handover, cashless, report, identity, reconciliation, tracking, dashboard, frontend, Android, test and runtime paths. It is a comprehensive repository review with selected safe checks, not exhaustive execution of every endpoint or certification of production operations. Source hashes show preserved pre-existing work. Remediation has not started.
-

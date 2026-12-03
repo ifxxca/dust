@@ -6,19 +6,19 @@ Pekerjaan lokal yang independen selesai. Engine matching, reconciliation, worksp
 
 ## Status akhir
 
-| Pekerjaan | Klasifikasi | Hasil |
-|---|---|---|
-| Audit migration approval snapshot | COMPLETE | Dua kolom JSON nullable; tidak mengubah jumlah, ownership atau audit existing |
-| Migration pada database terisolasi | COMPLETE | Seluruh migration termasuk snapshot berhasil pada database MySQL sementara; upgrade SQLite mempertahankan record lama dan audit |
-| Regresi auto-lock dan coverage | COMPLETE | 102 test SQLite lulus; termasuk import, matching, auto-lock, immutable snapshot, koreksi, late evidence, antrean nyata pada DB test dan source UNKNOWN |
-| Concurrency MySQL | COMPLETE | MySQL 8.4.11; dua proses menghasilkan satu AUTO_LOCK dan satu manifest; replay kategori paralel tidak menggandakan perubahan |
-| Harness concurrency | CODE_DEFECT — diperbaiki | Proses anak sebelumnya tidak menerima capability sintetis dan lokasi CSV test. Perbaikan hanya di harness/fixture test |
-| Scheduler dan queue | COMPLETE | 33 test scheduling lulus; registrasi scheduler serta consumer antrean sesuai konfigurasi |
-| Launcher existing dan prosedur start | READY_FOR_ACTIVATION | 13 test launcher Windows lulus; pemeriksaan CheckOnly tidak menjalankan service. Status ini bukan izin aktivasi |
-| Sertifikasi Hybrid PM/Puman | BLOCKED_EXTERNAL_EVIDENCE | Census empat sampel cocok, tetapi definisi populasi, batas export dan representasi sampai cutoff belum disahkan |
-| Sertifikasi APEX | BLOCKED_EXTERNAL_EVIDENCE | History tidak menyediakan total AWB; artifact pembanding dengan scope sesuai mengembalikan 404 pada bukti existing |
-| Penyesuaian integrasi Hybrid/APEX | BLOCKED_EXTERNAL_EVIDENCE | Track C mensyaratkan evidence memadai. Syarat belum terpenuhi; source tetap UNKNOWN |
-| Migration/kontrak/worker operasional | READY_FOR_ACTIVATION — bersyarat | Prosedur siap, pelaksanaan belum diizinkan dan masih bergantung penyelesaian sertifikasi sumber |
+| Pekerjaan                            | Klasifikasi                      | Hasil                                                                                                                                                  |
+| ------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Audit migration approval snapshot    | COMPLETE                         | Dua kolom JSON nullable; tidak mengubah jumlah, ownership atau audit existing                                                                          |
+| Migration pada database terisolasi   | COMPLETE                         | Seluruh migration termasuk snapshot berhasil pada database MySQL sementara; upgrade SQLite mempertahankan record lama dan audit                        |
+| Regresi auto-lock dan coverage       | COMPLETE                         | 102 test SQLite lulus; termasuk import, matching, auto-lock, immutable snapshot, koreksi, late evidence, antrean nyata pada DB test dan source UNKNOWN |
+| Concurrency MySQL                    | COMPLETE                         | MySQL 8.4.11; dua proses menghasilkan satu AUTO_LOCK dan satu manifest; replay kategori paralel tidak menggandakan perubahan                           |
+| Harness concurrency                  | CODE_DEFECT — diperbaiki         | Proses anak sebelumnya tidak menerima capability sintetis dan lokasi CSV test. Perbaikan hanya di harness/fixture test                                 |
+| Scheduler dan queue                  | COMPLETE                         | 33 test scheduling lulus; registrasi scheduler serta consumer antrean sesuai konfigurasi                                                               |
+| Launcher existing dan prosedur start | READY_FOR_ACTIVATION             | 13 test launcher Windows lulus; pemeriksaan CheckOnly tidak menjalankan service. Status ini bukan izin aktivasi                                        |
+| Sertifikasi Hybrid PM/Puman          | BLOCKED_EXTERNAL_EVIDENCE        | Census empat sampel cocok, tetapi definisi populasi, batas export dan representasi sampai cutoff belum disahkan                                        |
+| Sertifikasi APEX                     | BLOCKED_EXTERNAL_EVIDENCE        | History tidak menyediakan total AWB; artifact pembanding dengan scope sesuai mengembalikan 404 pada bukti existing                                     |
+| Penyesuaian integrasi Hybrid/APEX    | BLOCKED_EXTERNAL_EVIDENCE        | Track C mensyaratkan evidence memadai. Syarat belum terpenuhi; source tetap UNKNOWN                                                                    |
+| Migration/kontrak/worker operasional | READY_FOR_ACTIVATION — bersyarat | Prosedur siap, pelaksanaan belum diizinkan dan masih bergantung penyelesaian sertifikasi sumber                                                        |
 
 READY_FOR_ACTIVATION berarti langkah existing telah diperiksa dan didokumentasikan, bukan sistem sudah boleh dioperasikan penuh saat ini.
 
@@ -55,19 +55,19 @@ SQLite memakai `:memory:`, APP_ENV=testing, config cache test yang terpisah, mai
 
 ### Scheduler dan worker
 
-| Komponen | Konfigurasi existing yang diperiksa |
-|---|---|
-| Penarikan terjadwal | `jne-reports:queue-due` tiap menit, withoutOverlapping(10) |
-| Antrean rekonsiliasi/dokumen | `pickups:queue-automation` tiap menit, withoutOverlapping(2) |
-| Recovery | `pickups:queue-automation --recover` tiap lima menit, withoutOverlapping(2) |
-| Queue dan cache | Keduanya database; retry_after queue 90 detik |
-| Import/fanout | Consumer `default,reconciliation,documents,deliveries` |
-| Rekonsiliasi | Consumer `reconciliation` |
-| Dokumen/pengiriman | Consumer `documents,deliveries` |
-| Notifikasi | Consumer `mobile-push` |
-| PHP worker | Timeout launcher 75 detik; timeout job terkait 60–75 detik; memory 256 MB, max-jobs 100, max-time 3600; supervisor melakukan restart |
-| Collector APEX | Konfigurasi concurrency 5 dan lease 300 detik |
-| Frontend | Manifest build tersedia, file Vite hot tidak ada |
+| Komponen                     | Konfigurasi existing yang diperiksa                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Penarikan terjadwal          | `jne-reports:queue-due` tiap menit, withoutOverlapping(10)                                                                           |
+| Antrean rekonsiliasi/dokumen | `pickups:queue-automation` tiap menit, withoutOverlapping(2)                                                                         |
+| Recovery                     | `pickups:queue-automation --recover` tiap lima menit, withoutOverlapping(2)                                                          |
+| Queue dan cache              | Keduanya database; retry_after queue 90 detik                                                                                        |
+| Import/fanout                | Consumer `default,reconciliation,documents,deliveries`                                                                               |
+| Rekonsiliasi                 | Consumer `reconciliation`                                                                                                            |
+| Dokumen/pengiriman           | Consumer `documents,deliveries`                                                                                                      |
+| Notifikasi                   | Consumer `mobile-push`                                                                                                               |
+| PHP worker                   | Timeout launcher 75 detik; timeout job terkait 60–75 detik; memory 256 MB, max-jobs 100, max-time 3600; supervisor melakukan restart |
+| Collector APEX               | Konfigurasi concurrency 5 dan lease 300 detik                                                                                        |
+| Frontend                     | Manifest build tersedia, file Vite hot tidak ada                                                                                     |
 
 Antrean yang sama dapat dikonsumsi lebih dari satu worker; reservation queue dan penguncian database tetap dipakai. Import/default mengonsumsi antrean reconciliation/documents/deliveries juga tidak membuat antrean baru.
 
@@ -81,12 +81,12 @@ Evidence asli yang dipakai berasal dari verifikasi read-only 13 November 2026:
 `storage/app/private/jne-worker/m1-live-source-evidence.json`.
 SHA-256 tetap `1e2f7b509199921cb9133d01871d00ef448da3ec86b40b372c016adac61c5580`.
 
-| Sampel | Census UI / CSV live | Artifact tersimpan yang diperiksa ulang |
-|---|---:|---|
-| Puman manual, 26 Oktober | 588 / 588 | #1298: 588 baris; checksum dan format valid |
-| Puman cashless, 26 Oktober | 985 / 985 | #1297: 985 baris; checksum dan format valid |
-| PM manual, 12 November | 405 / 405 | #2239: 396 baris; checksum dan format valid, diambil lebih awal |
-| PM cashless, 12 November | 664 / 664 | #2238: 659 baris; checksum dan format valid, diambil lebih awal |
+| Sampel                     | Census UI / CSV live | Artifact tersimpan yang diperiksa ulang                         |
+| -------------------------- | -------------------: | --------------------------------------------------------------- |
+| Puman manual, 26 Oktober   |            588 / 588 | #1298: 588 baris; checksum dan format valid                     |
+| Puman cashless, 26 Oktober |            985 / 985 | #1297: 985 baris; checksum dan format valid                     |
+| PM manual, 12 November     |            405 / 405 | #2239: 396 baris; checksum dan format valid, diambil lebih awal |
+| PM cashless, 12 November   |            664 / 664 | #2238: 659 baris; checksum dan format valid, diambil lebih awal |
 
 Perbedaan 14 AWB pada artifact PM lama dan census live mempunyai cutoff berbeda; tidak dipakai sebagai bukti kegagalan sumber. Census sebelumnya membandingkan himpunan AWB, mengabaikan aggregate cells, serta mencapai halaman terminal tanpa Next. Label pagination asli hanya rentang seperti `1 - 588`, bukan total `of N`.
 
@@ -96,11 +96,11 @@ Tidak disyaratkan token SCN tertentu atau menunggu akhir hari. Aturan bisnis tet
 
 ### Otoritas per kategori
 
-| Kategori | Sumber bukti sesuai aturan existing | Batas sertifikasi saat ini |
-|---|---|---|
-| Manual Hybrid | Original report manual PM/Puman, provenance child dan AWB unik | Kandidat authoritative ledger kategori; full collection belum tersertifikasi |
-| Cashless Hybrid | Scan/Sertim untuk atribusi pickup; hasil HO/report cashless PM/Puman untuk bukti proses | Scan membuktikan anggota pickup, bukan semua populasi upstream; full collection belum tersertifikasi |
-| CSS / Orion | Customer report APEX mode P sesuai aturan kategori yang diberikan pengguna | Upload Connote mode A hanya pengayaan subset; mode P belum memiliki bukti completeness yang memenuhi assessor |
+| Kategori        | Sumber bukti sesuai aturan existing                                                     | Batas sertifikasi saat ini                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Manual Hybrid   | Original report manual PM/Puman, provenance child dan AWB unik                          | Kandidat authoritative ledger kategori; full collection belum tersertifikasi                                  |
+| Cashless Hybrid | Scan/Sertim untuk atribusi pickup; hasil HO/report cashless PM/Puman untuk bukti proses | Scan membuktikan anggota pickup, bukan semua populasi upstream; full collection belum tersertifikasi          |
+| CSS / Orion     | Customer report APEX mode P sesuai aturan kategori yang diberikan pengguna              | Upload Connote mode A hanya pengayaan subset; mode P belum memiliki bukti completeness yang memenuhi assessor |
 
 Target kuantitas tetap berasal dari POP/handover final. Tidak ada perubahan jumlah untuk memaksakan kecocokan sumber.
 
@@ -141,9 +141,9 @@ Urutan berikut hanya boleh dilaksanakan setelah izin operasional dan gate sumber
 
 1. Tinjau backup/recovery dan migration status. Terapkan hanya migration snapshot yang sudah diuji, bukan seluruh migration pending tanpa peninjauan:
 
-   ```powershell
-   php artisan migrate --path=database/migrations/2026_11_13_025019_add_approval_snapshot_to_pickup_customer_reconciliations.php --force --no-interaction
-   ```
+    ```powershell
+    php artisan migrate --path=database/migrations/2026_11_13_025019_add_approval_snapshot_to_pickup_customer_reconciliations.php --force --no-interaction
+    ```
 
 2. Sahkan capability serta kontrak existing berdasarkan paket bukti. Review perubahan source integration yang bersyarat; jangan mengaktifkan kontrak dari hasil fixture.
 3. Periksa queue/cache database, permission file privat, endpoint/credential worker dan batas runtime Windows. Perubahan konfigurasi/cache/restart memerlukan persetujuan.

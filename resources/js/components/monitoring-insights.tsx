@@ -225,7 +225,7 @@ export default function MonitoringInsights({
                 }}
             >
                 <SheetContent
-                    overlayClassName="bg-black/25"
+                    overlayClassName="bg-overlay/25"
                     className="w-full gap-0 sm:max-w-2xl"
                     onCloseAutoFocus={restoreFocus}
                 >

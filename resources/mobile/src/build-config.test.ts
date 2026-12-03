@@ -19,7 +19,7 @@ async function resolveMobileConfig(mode = 'production') {
         throw new Error('Expected a mobile configuration factory.');
     }
 
-    return await mobileConfig({ command: 'build', mode });
+    return mobileConfig({ command: 'build', mode });
 }
 
 test('mobile builds use the application HTTPS origin without a separate mobile setting', async () => {

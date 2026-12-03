@@ -50,7 +50,9 @@ try {
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL((url) => url.searchParams.get('q') === '0101');
     assert.equal(await page.locator('tbody tr').count(), 8);
-    for (const awb of await page.locator('tbody a[translate="no"]').allTextContents())
+    for (const awb of await page
+        .locator('tbody a[translate="no"]')
+        .allTextContents())
         assert(awb.startsWith('0101'));
     await page.getByRole('link', { name: 'Reset', exact: true }).click();
     await page.waitForURL((url) => url.search === '');

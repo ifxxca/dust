@@ -26,7 +26,7 @@ class AssessPickupReportCoverage
         $date = $task->proof?->picked_up_at ? PickupResultPeriod::date($task->proof->picked_up_at)->toDateString() : null;
         $confirmed = JneShipment::where('pickup_task_id', $task->id)->where('match_status', 'MATCHED')->with('latestSource')->get();
         $dates = $confirmed->toBase()->map(fn (JneShipment $row): ?string => $row->latestSource?->entry_at?->setTimezone(config('jne-reports.source_timezone'))->toDateString())->push($date)->filter()->unique();
-        $dates = $dates->sort()->values()->all();
+        $dates = array_values($dates->sort()->all());
         $contracts = JneSourceContract::whereNotNull('active_key')->whereNotNull('verified_at')->get();
         $requirements = [];
         foreach ($contracts as $contract) {
@@ -89,7 +89,7 @@ class AssessPickupReportCoverage
                 }
             }
             if ($valid) {
-                $quantities = $task->proof?->effectiveValues() ?? [];
+                $quantities = $task->proof->effectiveValues();
                 $requiredCategories = collect(['manual_hybrid', 'cashless_hybrid', 'css_orion'])
                     ->filter(fn (string $category): bool => ($quantities[$category] ?? 0) > 0)->all();
                 if (array_diff($requiredCategories, $coveredCategories) !== []) {
@@ -132,7 +132,7 @@ class AssessPickupReportCoverage
             }
             $job = ReportJob::where('source', $parts[0])->where('report_type', $parts[1])->where('customer_account', $parts[2])
                 ->whereDate('date_from', '<=', $date)->whereDate('date_thru', '>=', $date)->orderByDesc('id')->first();
-            $at = $job?->started_at ?? $job?->created_at;
+            $at = $job->started_at ?? $job?->created_at;
             if (! $at || $at->isFuture()) {
                 return [$knownDates, null];
             }

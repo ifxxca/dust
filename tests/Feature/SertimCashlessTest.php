@@ -58,6 +58,28 @@ function sertimImport(string $csv): ReportJob
     return $job;
 }
 
+test('cashless evidence pages honor bounded page sizes without mixing pickups or duplicating records', function () {
+    [$staff, $task] = sertimTask();
+    PickupCashlessAwb::factory()->count(26)->create(['pickup_task_id' => $task->id, 'customer_id' => $task->customer_id, 'created_by' => $staff->id]);
+    PickupCashlessAwb::factory()->create();
+    $this->actingAs($staff);
+
+    $first = $this->getJson(route('api.cashless-awbs.index', ['task' => $task->id, 'per_page' => 10]))
+        ->assertOk()->assertJsonCount(10, 'data')->assertJsonPath('meta.total', 26)
+        ->assertJsonPath('meta.last_page', 3)->assertJsonPath('meta.per_page', 10)
+        ->assertJsonPath('meta.from', 1)->assertJsonPath('meta.to', 10)->json('data');
+    $second = $this->getJson(route('api.cashless-awbs.index', ['task' => $task->id, 'per_page' => 10, 'page' => 2]))
+        ->assertOk()->assertJsonCount(10, 'data')->assertJsonPath('meta.current_page', 2)->json('data');
+    expect(array_intersect(array_column($first, 'id'), array_column($second, 'id')))->toBeEmpty();
+    $this->getJson(route('api.cashless-awbs.index', ['task' => $task->id, 'per_page' => 10, 'page' => 3]))
+        ->assertOk()->assertJsonCount(6, 'data')->assertJsonPath('meta.from', 21)->assertJsonPath('meta.to', 26);
+    $this->getJson(route('api.cashless-awbs.index', ['task' => $task->id, 'per_page' => 25]))
+        ->assertOk()->assertJsonCount(25, 'data')->assertJsonPath('meta.last_page', 2);
+    $this->getJson(route('api.cashless-awbs.index', $task))->assertOk()->assertJsonPath('meta.per_page', 50);
+    $this->getJson(route('api.cashless-awbs.index', ['task' => $task->id, 'per_page' => 1000]))
+        ->assertUnprocessable()->assertJsonValidationErrors('per_page');
+});
+
 test('assigned executing staff record normalized cashless AWBs idempotently without inventing a collected shipment', function () {
     [$staff, $task] = sertimTask();
     $payload = ['awb' => 'cgk0000000000001', 'submission_key' => (string) Str::uuid(), 'customer_id' => 99999];

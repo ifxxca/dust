@@ -1,3 +1,5 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Head, Link, router, useHttp } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -471,7 +473,8 @@ export default function PickupWizard({
                                 className="hidden grid-cols-4 gap-2 sm:grid"
                             >
                                 {steps.map((label, index) => (
-                                    <button
+                                    <Button
+                                        variant="ghost"
                                         type="button"
                                         key={label}
                                         aria-current={
@@ -499,7 +502,10 @@ export default function PickupWizard({
                                             }
                                             setStep(index);
                                         }}
-                                        className={`flex items-center gap-2 rounded-lg border p-3 text-left text-xs disabled:opacity-40 ${step === index ? 'border-primary bg-primary/5 text-primary' : 'bg-card'}`}
+                                        className={cn(
+                                            'h-auto min-h-11 justify-start whitespace-normal',
+                                            `flex items-center gap-2 rounded-lg border p-3 text-left text-xs disabled:opacity-40 ${step === index ? 'border-primary bg-primary/5 text-primary' : 'bg-card'}`,
+                                        )}
                                     >
                                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted">
                                             {index < step ? (
@@ -509,7 +515,7 @@ export default function PickupWizard({
                                             )}
                                         </span>
                                         {label}
-                                    </button>
+                                    </Button>
                                 ))}
                             </nav>
                             <div className="sm:hidden">
@@ -525,409 +531,450 @@ export default function PickupWizard({
                                     ))}
                                 </div>
                             </div>
-                            <section className="space-y-5 rounded-xl border bg-card p-5 shadow-sm sm:p-6">
-                                <h2 className="text-lg font-semibold">
-                                    {steps[step]}
-                                </h2>
-                                {step === 0 &&
-                                    (latest?.outcome ? (
-                                        <div className="space-y-3">
-                                            <StatusBadge
-                                                status={latest.outcome}
-                                            />
-                                            <p>{latest.reason}</p>
-                                            {latest.notes && (
-                                                <p>{latest.notes}</p>
-                                            )}
-                                            <p className="text-sm text-muted-foreground">
-                                                Hasil kunjungan ini sudah
-                                                tersimpan dan tidak diubah
-                                                melalui wizard.
-                                            </p>
-                                            {unsuccessful && (
-                                                <>
-                                                    <p className="text-sm">
-                                                        Tidak ada POP berhasil
-                                                        untuk kunjungan tanpa
-                                                        paket. Task selesai;
-                                                        kunjungan berikutnya
-                                                        dibuat sebagai task baru
-                                                        dari detail.
-                                                    </p>
-                                                    <Button asChild>
-                                                        <Link
-                                                            href={operations({
-                                                                screen: 'detail',
-                                                                task: taskId,
-                                                            })}
-                                                        >
-                                                            Lihat Hasil
-                                                            Kunjungan
-                                                        </Link>
-                                                    </Button>
-                                                </>
-                                            )}
-                                        </div>
-                                    ) : (
-                                        <form
-                                            id="visit-step"
-                                            className="space-y-4"
-                                            onSubmit={(event) => {
-                                                event.preventDefault();
-                                                void saveVisit();
-                                            }}
-                                        >
-                                            <div className="space-y-2">
-                                                <Label htmlFor="wizard-outcome">
-                                                    Hasil Kunjungan
-                                                </Label>
-                                                <Select
-                                                    value={visit.data.outcome}
-                                                    onValueChange={(value) => {
-                                                        visit.setData(
-                                                            'outcome',
-                                                            value,
-                                                        );
-                                                        visit.clearErrors();
-                                                    }}
-                                                    disabled={busy}
-                                                >
-                                                    <SelectTrigger
-                                                        id="wizard-outcome"
-                                                        className="w-full data-[size=default]:h-11"
-                                                    >
-                                                        <SelectValue />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="COLLECTED">
-                                                            Paket berhasil
-                                                            diambil
-                                                        </SelectItem>
-                                                        <SelectItem value="NO_PACKAGES">
-                                                            Tidak berhasil /
-                                                            tidak ada paket
-                                                        </SelectItem>
-                                                    </SelectContent>
-                                                </Select>
+                            <Card className="gap-0 space-y-5 rounded-xl border bg-card p-5 py-0 shadow-sm sm:p-6">
+                                <CardHeader className="p-0">
+                                    <CardTitle>
+                                        <h2 className="text-lg font-semibold">
+                                            {steps[step]}
+                                        </h2>
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="flex min-w-0 flex-col gap-5 p-0">
+                                    {step === 0 &&
+                                        (latest?.outcome ? (
+                                            <div className="space-y-3">
+                                                <StatusBadge
+                                                    status={latest.outcome}
+                                                />
+                                                <p>{latest.reason}</p>
+                                                {latest.notes && (
+                                                    <p>{latest.notes}</p>
+                                                )}
+                                                <p className="text-sm text-muted-foreground">
+                                                    Hasil kunjungan ini sudah
+                                                    tersimpan dan tidak diubah
+                                                    melalui wizard.
+                                                </p>
+                                                {unsuccessful && (
+                                                    <>
+                                                        <p className="text-sm">
+                                                            Tidak ada POP
+                                                            berhasil untuk
+                                                            kunjungan tanpa
+                                                            paket. Task selesai;
+                                                            kunjungan berikutnya
+                                                            dibuat sebagai task
+                                                            baru dari detail.
+                                                        </p>
+                                                        <Button asChild>
+                                                            <Link
+                                                                href={operations(
+                                                                    {
+                                                                        screen: 'detail',
+                                                                        task: taskId,
+                                                                    },
+                                                                )}
+                                                            >
+                                                                Lihat Hasil
+                                                                Kunjungan
+                                                            </Link>
+                                                        </Button>
+                                                    </>
+                                                )}
                                             </div>
+                                        ) : (
+                                            <form
+                                                id="visit-step"
+                                                className="space-y-4"
+                                                onSubmit={(event) => {
+                                                    event.preventDefault();
+                                                    void saveVisit();
+                                                }}
+                                            >
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="wizard-outcome">
+                                                        Hasil Kunjungan
+                                                    </Label>
+                                                    <Select
+                                                        value={
+                                                            visit.data.outcome
+                                                        }
+                                                        onValueChange={(
+                                                            value,
+                                                        ) => {
+                                                            visit.setData(
+                                                                'outcome',
+                                                                value,
+                                                            );
+                                                            visit.clearErrors();
+                                                        }}
+                                                        disabled={busy}
+                                                    >
+                                                        <SelectTrigger
+                                                            id="wizard-outcome"
+                                                            className="w-full data-[size=default]:h-11"
+                                                        >
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="COLLECTED">
+                                                                Paket berhasil
+                                                                diambil
+                                                            </SelectItem>
+                                                            <SelectItem value="NO_PACKAGES">
+                                                                Tidak berhasil /
+                                                                tidak ada paket
+                                                            </SelectItem>
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="wizard-reason">
+                                                        Alasan{' '}
+                                                        {visit.data.outcome ===
+                                                        'NO_PACKAGES'
+                                                            ? '(wajib)'
+                                                            : '(opsional)'}
+                                                    </Label>
+                                                    <Textarea
+                                                        id="wizard-reason"
+                                                        maxLength={2000}
+                                                        required={
+                                                            visit.data
+                                                                .outcome ===
+                                                            'NO_PACKAGES'
+                                                        }
+                                                        disabled={busy}
+                                                        value={
+                                                            visit.data.reason
+                                                        }
+                                                        onChange={(event) =>
+                                                            visit.setData(
+                                                                'reason',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="min-h-24 w-full rounded-md border bg-background p-3 text-sm"
+                                                    />
+                                                    {visit.errors.reason && (
+                                                        <p className="text-sm text-destructive">
+                                                            {
+                                                                visit.errors
+                                                                    .reason
+                                                            }
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="wizard-visit-notes">
+                                                        Catatan Kunjungan
+                                                    </Label>
+                                                    <Textarea
+                                                        id="wizard-visit-notes"
+                                                        maxLength={2000}
+                                                        disabled={busy}
+                                                        value={visit.data.notes}
+                                                        onChange={(event) =>
+                                                            visit.setData(
+                                                                'notes',
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="min-h-20 w-full rounded-md border bg-background p-3 text-sm"
+                                                    />
+                                                    {visit.errors.notes && (
+                                                        <p className="text-sm text-destructive">
+                                                            {visit.errors.notes}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Menyimpan hasil akan memulai
+                                                    kunjungan jika belum
+                                                    dimulai. Task tidak bisa
+                                                    diambil alih setelah
+                                                    eksekusi dimulai.
+                                                </p>
+                                            </form>
+                                        ))}
+                                    {step === 1 && (
+                                        <>
+                                            <PickupCashlessAwbs
+                                                taskId={taskId}
+                                                timezone={timezone}
+                                            />
+                                            <p className="text-sm text-muted-foreground">
+                                                Catat paket yang diambil per
+                                                kategori. Perpindahan langkah
+                                                belum memfinalisasi POP.
+                                            </p>
+                                            {categories.map(([key, label]) => (
+                                                <div
+                                                    key={key}
+                                                    className="space-y-2"
+                                                >
+                                                    <Label
+                                                        htmlFor={`wizard-${key}`}
+                                                    >
+                                                        {label}
+                                                    </Label>
+                                                    <Input
+                                                        id={`wizard-${key}`}
+                                                        className="h-11"
+                                                        type="number"
+                                                        inputMode="numeric"
+                                                        min={0}
+                                                        max={1000000}
+                                                        step={1}
+                                                        disabled={busy}
+                                                        value={proof.data[key]}
+                                                        onChange={(event) => {
+                                                            const value =
+                                                                event.target
+                                                                    .value;
+                                                            proof.setData(
+                                                                key,
+                                                                /^\d+$/.test(
+                                                                    value,
+                                                                )
+                                                                    ? value.replace(
+                                                                          /^0+(?=\d)/,
+                                                                          '',
+                                                                      )
+                                                                    : value,
+                                                            );
+                                                            proof.clearErrors(
+                                                                key,
+                                                            );
+                                                            setLocalErrors(
+                                                                (previous) => {
+                                                                    const next =
+                                                                        {
+                                                                            ...previous,
+                                                                        };
+                                                                    delete next[
+                                                                        key
+                                                                    ];
+                                                                    return next;
+                                                                },
+                                                            );
+                                                        }}
+                                                    />
+                                                    {(localErrors[key] ||
+                                                        proof.errors[key]) && (
+                                                        <p className="text-sm text-destructive">
+                                                            {localErrors[key] ||
+                                                                proof.errors[
+                                                                    key
+                                                                ]}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ))}
+                                            <p className="rounded-lg bg-primary/5 p-4 font-semibold">
+                                                Total Paket{' '}
+                                                <span className="float-right text-xl tabular-nums">
+                                                    {total}
+                                                </span>
+                                            </p>
+                                        </>
+                                    )}
+                                    {step === 2 && (
+                                        <>
                                             <div className="space-y-2">
-                                                <Label htmlFor="wizard-reason">
-                                                    Alasan{' '}
-                                                    {visit.data.outcome ===
-                                                    'NO_PACKAGES'
-                                                        ? '(wajib)'
-                                                        : '(opsional)'}
+                                                <Label htmlFor="wizard-proof-notes">
+                                                    Catatan Pickup (opsional)
                                                 </Label>
                                                 <Textarea
-                                                    id="wizard-reason"
+                                                    id="wizard-proof-notes"
                                                     maxLength={2000}
-                                                    required={
-                                                        visit.data.outcome ===
-                                                        'NO_PACKAGES'
-                                                    }
                                                     disabled={busy}
-                                                    value={visit.data.reason}
+                                                    value={proof.data.notes}
                                                     onChange={(event) =>
-                                                        visit.setData(
-                                                            'reason',
+                                                        proof.setData(
+                                                            'notes',
                                                             event.target.value,
                                                         )
                                                     }
                                                     className="min-h-24 w-full rounded-md border bg-background p-3 text-sm"
                                                 />
-                                                {visit.errors.reason && (
-                                                    <p className="text-sm text-destructive">
-                                                        {visit.errors.reason}
-                                                    </p>
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label htmlFor="wizard-photos">
+                                                    Foto Bukti (opsional,
+                                                    maksimal 4)
+                                                </Label>
+                                                <Input
+                                                    id="wizard-photos"
+                                                    type="file"
+                                                    multiple
+                                                    accept="image/jpeg,image/png,image/webp"
+                                                    disabled={busy}
+                                                    onChange={(event) => {
+                                                        const files =
+                                                            Array.from(
+                                                                event.target
+                                                                    .files ??
+                                                                    [],
+                                                            );
+                                                        if (files.length) {
+                                                            proof.setData(
+                                                                'photos',
+                                                                [
+                                                                    ...proof
+                                                                        .data
+                                                                        .photos,
+                                                                    ...files,
+                                                                ],
+                                                            );
+                                                            proof.clearErrors(
+                                                                'photos',
+                                                            );
+                                                        }
+                                                        event.target.value = '';
+                                                    }}
+                                                />
+                                                <p className="text-xs text-muted-foreground">
+                                                    JPG, PNG, atau WebP ·
+                                                    maksimal 5 MB per foto.
+                                                </p>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                {proof.data.photos.map(
+                                                    (file, index) => (
+                                                        <PhotoPreview
+                                                            file={file}
+                                                            key={`${file.name}-${index}`}
+                                                            onRemove={() =>
+                                                                proof.setData(
+                                                                    'photos',
+                                                                    proof.data.photos.filter(
+                                                                        (
+                                                                            _,
+                                                                            position,
+                                                                        ) =>
+                                                                            position !==
+                                                                            index,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        />
+                                                    ),
                                                 )}
                                             </div>
                                             <div className="space-y-2">
-                                                <Label htmlFor="wizard-visit-notes">
-                                                    Catatan Kunjungan
+                                                <Label>
+                                                    Tanda Tangan Customer/Sender
                                                 </Label>
-                                                <Textarea
-                                                    id="wizard-visit-notes"
-                                                    maxLength={2000}
+                                                <SignaturePad
+                                                    value={signature}
+                                                    onChange={setSignature}
                                                     disabled={busy}
-                                                    value={visit.data.notes}
-                                                    onChange={(event) =>
-                                                        visit.setData(
-                                                            'notes',
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    className="min-h-20 w-full rounded-md border bg-background p-3 text-sm"
                                                 />
-                                                {visit.errors.notes && (
-                                                    <p className="text-sm text-destructive">
-                                                        {visit.errors.notes}
-                                                    </p>
-                                                )}
                                             </div>
-                                            <p className="text-xs text-muted-foreground">
-                                                Menyimpan hasil akan memulai
-                                                kunjungan jika belum dimulai.
-                                                Task tidak bisa diambil alih
-                                                setelah eksekusi dimulai.
-                                            </p>
-                                        </form>
-                                    ))}
-                                {step === 1 && (
-                                    <>
-                                        <PickupCashlessAwbs
-                                            taskId={taskId}
-                                            timezone={timezone}
-                                        />
-                                        <p className="text-sm text-muted-foreground">
-                                            Catat paket yang diambil per
-                                            kategori. Perpindahan langkah belum
-                                            memfinalisasi POP.
-                                        </p>
-                                        {categories.map(([key, label]) => (
-                                            <div
-                                                key={key}
-                                                className="space-y-2"
-                                            >
-                                                <Label
-                                                    htmlFor={`wizard-${key}`}
-                                                >
-                                                    {label}
-                                                </Label>
-                                                <Input
-                                                    id={`wizard-${key}`}
-                                                    className="h-11"
-                                                    type="number"
-                                                    inputMode="numeric"
-                                                    min={0}
-                                                    max={1000000}
-                                                    step={1}
-                                                    disabled={busy}
-                                                    value={proof.data[key]}
-                                                    onChange={(event) => {
-                                                        const value =
-                                                            event.target.value;
-                                                        proof.setData(
-                                                            key,
-                                                            /^\d+$/.test(value)
-                                                                ? value.replace(
-                                                                      /^0+(?=\d)/,
-                                                                      '',
-                                                                  )
-                                                                : value,
-                                                        );
-                                                        proof.clearErrors(key);
-                                                        setLocalErrors(
-                                                            (previous) => {
-                                                                const next = {
-                                                                    ...previous,
-                                                                };
-                                                                delete next[
-                                                                    key
-                                                                ];
-                                                                return next;
-                                                            },
-                                                        );
-                                                    }}
-                                                />
-                                                {(localErrors[key] ||
-                                                    proof.errors[key]) && (
-                                                    <p className="text-sm text-destructive">
-                                                        {localErrors[key] ||
-                                                            proof.errors[key]}
+                                            {Object.entries({
+                                                ...localErrors,
+                                                ...proof.errors,
+                                            })
+                                                .filter(
+                                                    ([key]) =>
+                                                        key === 'notes' ||
+                                                        key === 'signature' ||
+                                                        key.startsWith(
+                                                            'photos',
+                                                        ),
+                                                )
+                                                .map(([key, value]) => (
+                                                    <p
+                                                        className="text-sm text-destructive"
+                                                        key={key}
+                                                    >
+                                                        {value}
                                                     </p>
-                                                )}
-                                            </div>
-                                        ))}
-                                        <p className="rounded-lg bg-primary/5 p-4 font-semibold">
-                                            Total Paket{' '}
-                                            <span className="float-right text-xl tabular-nums">
-                                                {total}
-                                            </span>
-                                        </p>
-                                    </>
-                                )}
-                                {step === 2 && (
-                                    <>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="wizard-proof-notes">
-                                                Catatan Pickup (opsional)
-                                            </Label>
-                                            <Textarea
-                                                id="wizard-proof-notes"
-                                                maxLength={2000}
-                                                disabled={busy}
-                                                value={proof.data.notes}
-                                                onChange={(event) =>
-                                                    proof.setData(
-                                                        'notes',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="min-h-24 w-full rounded-md border bg-background p-3 text-sm"
-                                            />
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="wizard-photos">
-                                                Foto Bukti (opsional, maksimal
-                                                4)
-                                            </Label>
-                                            <Input
-                                                id="wizard-photos"
-                                                type="file"
-                                                multiple
-                                                accept="image/jpeg,image/png,image/webp"
-                                                disabled={busy}
-                                                onChange={(event) => {
-                                                    const files = Array.from(
-                                                        event.target.files ??
-                                                            [],
-                                                    );
-                                                    if (files.length) {
-                                                        proof.setData(
-                                                            'photos',
-                                                            [
-                                                                ...proof.data
-                                                                    .photos,
-                                                                ...files,
-                                                            ],
-                                                        );
-                                                        proof.clearErrors(
-                                                            'photos',
-                                                        );
-                                                    }
-                                                    event.target.value = '';
-                                                }}
-                                            />
-                                            <p className="text-xs text-muted-foreground">
-                                                JPG, PNG, atau WebP · maksimal 5
-                                                MB per foto.
-                                            </p>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {proof.data.photos.map(
-                                                (file, index) => (
-                                                    <PhotoPreview
-                                                        file={file}
-                                                        key={`${file.name}-${index}`}
-                                                        onRemove={() =>
-                                                            proof.setData(
-                                                                'photos',
-                                                                proof.data.photos.filter(
-                                                                    (
-                                                                        _,
-                                                                        position,
-                                                                    ) =>
-                                                                        position !==
-                                                                        index,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                ),
-                                            )}
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label>
-                                                Tanda Tangan Customer/Sender
-                                            </Label>
-                                            <SignaturePad
-                                                value={signature}
-                                                onChange={setSignature}
-                                                disabled={busy}
-                                            />
-                                        </div>
-                                        {Object.entries({
-                                            ...localErrors,
-                                            ...proof.errors,
-                                        })
-                                            .filter(
-                                                ([key]) =>
-                                                    key === 'notes' ||
-                                                    key === 'signature' ||
-                                                    key.startsWith('photos'),
-                                            )
-                                            .map(([key, value]) => (
-                                                <p
-                                                    className="text-sm text-destructive"
-                                                    key={key}
-                                                >
-                                                    {value}
+                                                ))}
+                                        </>
+                                    )}
+                                    {step === 3 && (
+                                        <>
+                                            <div className="rounded-lg bg-muted/50 p-4 text-sm">
+                                                <p className="font-semibold">
+                                                    {task.customer.name}
                                                 </p>
-                                            ))}
-                                    </>
-                                )}
-                                {step === 3 && (
-                                    <>
-                                        <div className="rounded-lg bg-muted/50 p-4 text-sm">
-                                            <p className="font-semibold">
-                                                {task.customer.name}
-                                            </p>
-                                            <p className="mt-1 break-words">
-                                                {task.pickup_address}
-                                            </p>
-                                            <p className="mt-1 text-muted-foreground">
-                                                Hasil kunjungan: paket berhasil
-                                                diambil
-                                            </p>
-                                        </div>
-                                        <dl className="space-y-3">
-                                            {categories.map(([key, label]) => (
-                                                <div
-                                                    key={key}
-                                                    className="flex justify-between gap-3 text-sm"
-                                                >
-                                                    <dt>{label}</dt>
-                                                    <dd className="font-semibold tabular-nums">
-                                                        {proof.data[key]}
-                                                    </dd>
-                                                </div>
-                                            ))}
-                                            <div className="flex justify-between border-t pt-3 font-semibold">
-                                                <dt>Total Paket</dt>
-                                                <dd>{total}</dd>
+                                                <p className="mt-1 break-words">
+                                                    {task.pickup_address}
+                                                </p>
+                                                <p className="mt-1 text-muted-foreground">
+                                                    Hasil kunjungan: paket
+                                                    berhasil diambil
+                                                </p>
                                             </div>
-                                        </dl>
-                                        {proof.data.notes && (
-                                            <p className="text-sm break-words">
-                                                Catatan: {proof.data.notes}
-                                            </p>
-                                        )}
-                                        <div className="grid grid-cols-2 gap-3">
-                                            {proof.data.photos.map(
-                                                (file, index) => (
-                                                    <PhotoPreview
-                                                        key={`${file.name}-${index}`}
-                                                        file={file}
+                                            <dl className="space-y-3">
+                                                {categories.map(
+                                                    ([key, label]) => (
+                                                        <div
+                                                            key={key}
+                                                            className="flex justify-between gap-3 text-sm"
+                                                        >
+                                                            <dt>{label}</dt>
+                                                            <dd className="font-semibold tabular-nums">
+                                                                {
+                                                                    proof.data[
+                                                                        key
+                                                                    ]
+                                                                }
+                                                            </dd>
+                                                        </div>
+                                                    ),
+                                                )}
+                                                <div className="flex justify-between border-t pt-3 font-semibold">
+                                                    <dt>Total Paket</dt>
+                                                    <dd>{total}</dd>
+                                                </div>
+                                            </dl>
+                                            {proof.data.notes && (
+                                                <p className="text-sm break-words">
+                                                    Catatan: {proof.data.notes}
+                                                </p>
+                                            )}
+                                            <div className="grid grid-cols-2 gap-3">
+                                                {proof.data.photos.map(
+                                                    (file, index) => (
+                                                        <PhotoPreview
+                                                            key={`${file.name}-${index}`}
+                                                            file={file}
+                                                        />
+                                                    ),
+                                                )}
+                                            </div>
+                                            {!proof.data.photos.length && (
+                                                <p className="text-sm text-muted-foreground">
+                                                    Tidak ada foto dilampirkan.
+                                                </p>
+                                            )}
+                                            <figure className="space-y-2">
+                                                <figcaption className="text-sm font-medium">
+                                                    Tanda Tangan Customer/Sender
+                                                </figcaption>
+                                                {signature && (
+                                                    <img
+                                                        src={signature}
+                                                        alt="Preview tanda tangan customer"
+                                                        className="h-32 w-full rounded-lg border bg-white object-contain"
                                                     />
-                                                ),
-                                            )}
-                                        </div>
-                                        {!proof.data.photos.length && (
-                                            <p className="text-sm text-muted-foreground">
-                                                Tidak ada foto dilampirkan.
+                                                )}
+                                            </figure>
+                                            <p className="text-xs text-muted-foreground">
+                                                Periksa bersama customer sebelum
+                                                finalisasi. Status pengiriman
+                                                receipt ditampilkan terpisah
+                                                setelah pickup final.
                                             </p>
-                                        )}
-                                        <figure className="space-y-2">
-                                            <figcaption className="text-sm font-medium">
-                                                Tanda Tangan Customer/Sender
-                                            </figcaption>
-                                            {signature && (
-                                                <img
-                                                    src={signature}
-                                                    alt="Preview tanda tangan customer"
-                                                    className="h-32 w-full rounded-lg border bg-white object-contain"
-                                                />
-                                            )}
-                                        </figure>
-                                        <p className="text-xs text-muted-foreground">
-                                            Periksa bersama customer sebelum
-                                            finalisasi. Status pengiriman
-                                            receipt ditampilkan terpisah setelah
-                                            pickup final.
-                                        </p>
-                                    </>
-                                )}
-                            </section>
+                                        </>
+                                    )}
+                                </CardContent>
+                            </Card>
                             {!unsuccessful && (
                                 <div className="flex justify-between gap-3">
                                     <Button

@@ -1,3 +1,5 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import { useHttp, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -337,7 +339,7 @@ export function CustomerDocumentDelivery({
                         <p
                             id="customer-wa-target-error"
                             role="alert"
-                            className="text-sm text-destructive dark:text-red-400"
+                            className="text-sm text-destructive"
                         >
                             {targetError}
                         </p>
@@ -516,204 +518,219 @@ export function DocumentDeliveryPanel({ taskId }: { taskId: number }) {
     }
     if (!ready) return null;
     return (
-        <section className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold">Pengiriman dokumen</h3>
-                <Button
-                    type="button"
-                    variant="outline"
-                    disabled={http.processing}
-                    onClick={() => load()}
-                >
-                    {http.processing
-                        ? 'Memuat…'
-                        : data
-                          ? 'Segarkan status'
-                          : 'Lihat status & pengiriman'}
-                </Button>
-            </div>
-            {error && (
-                <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                </Alert>
-            )}
-            {message && (
-                <p role="status" className="text-sm">
-                    {message}
-                </p>
-            )}
-            {data && (
-                <>
-                    {data.can_send && (
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={http.processing}
-                                onClick={() => send('receipt')}
-                            >
-                                Kirim bukti pickup
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={http.processing}
-                                onClick={() => send('recap')}
-                            >
-                                Kirim rekap resi
-                            </Button>
-                        </div>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                        Mengikuti pilihan channel dan tujuan pada customer.
-                        Pesan yang sudah diterima provider tidak dikirim ulang.
+        <Card className="flex min-w-0 flex-col gap-0 gap-3 rounded-lg border bg-card p-4 py-0">
+            <CardHeader className="p-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle>
+                        <h3 className="font-semibold">Pengiriman dokumen</h3>
+                    </CardTitle>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={http.processing}
+                        onClick={() => load()}
+                    >
+                        {http.processing
+                            ? 'Memuat…'
+                            : data
+                              ? 'Segarkan status'
+                              : 'Lihat status & pengiriman'}
+                    </Button>
+                </div>
+            </CardHeader>
+            <CardContent className="flex min-w-0 flex-col gap-3 p-0">
+                {error && (
+                    <Alert variant="destructive">
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
+                {message && (
+                    <p role="status" className="text-sm">
+                        {message}
                     </p>
-                    {data.receipt && (
-                        <p className="text-sm">
-                            Email bukti pickup:{' '}
-                            {emailStatus(data.receipt.status)}
+                )}
+                {data && (
+                    <>
+                        {data.can_send && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={http.processing}
+                                    onClick={() => send('receipt')}
+                                >
+                                    Kirim bukti pickup
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={http.processing}
+                                    onClick={() => send('recap')}
+                                >
+                                    Kirim rekap resi
+                                </Button>
+                            </div>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                            Mengikuti pilihan channel dan tujuan pada customer.
+                            Pesan yang sudah diterima provider tidak dikirim
+                            ulang.
                         </p>
-                    )}
-                    {data.email_recap?.map((row, i) => (
-                        <p className="text-sm break-all" key={i}>
-                            Email rekap · {row.recipient}:{' '}
-                            {emailStatus(row.status)}
-                        </p>
-                    ))}
-                    <div className="overflow-hidden rounded-md border">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>WhatsApp / Tujuan</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>
-                                        <span className="sr-only">Aksi</span>
-                                    </TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {data.deliveries.data.length === 0 && (
+                        {data.receipt && (
+                            <p className="text-sm">
+                                Email bukti pickup:{' '}
+                                {emailStatus(data.receipt.status)}
+                            </p>
+                        )}
+                        {data.email_recap?.map((row, i) => (
+                            <p className="text-sm break-all" key={i}>
+                                Email rekap · {row.recipient}:{' '}
+                                {emailStatus(row.status)}
+                            </p>
+                        ))}
+                        <div className="overflow-hidden rounded-md border">
+                            <Table>
+                                <TableHeader>
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={3}
-                                            className="text-muted-foreground"
-                                        >
-                                            Belum ada pengiriman WhatsApp untuk
-                                            buku ini.
-                                        </TableCell>
+                                        <TableHead>WhatsApp / Tujuan</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead>
+                                            <span className="sr-only">
+                                                Aksi
+                                            </span>
+                                        </TableHead>
                                     </TableRow>
-                                )}
-                                {data.deliveries.data.map((row) => (
-                                    <TableRow key={row.id}>
-                                        <TableCell className="max-w-64 whitespace-normal">
-                                            <p className="font-medium">
-                                                {row.pickup_receipt_id
-                                                    ? 'Bukti pickup'
-                                                    : 'Rekap resi'}
-                                            </p>
-                                            <p className="text-sm break-all">
-                                                {row.target_label || row.target}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                Session: {row.session}
-                                            </p>
-                                        </TableCell>
-                                        <TableCell className="max-w-64 whitespace-normal">
-                                            <Badge
-                                                variant={
-                                                    row.status === 'ACCEPTED'
-                                                        ? 'success'
-                                                        : [
-                                                                'FAILED',
-                                                                'UNKNOWN',
-                                                            ].includes(
-                                                                row.status,
-                                                            )
-                                                          ? 'warning'
-                                                          : 'outline'
-                                                }
+                                </TableHeader>
+                                <TableBody>
+                                    {data.deliveries.data.length === 0 && (
+                                        <TableRow>
+                                            <TableCell
+                                                colSpan={3}
+                                                className="text-muted-foreground"
                                             >
-                                                {labels[row.status] ??
-                                                    row.status}
-                                            </Badge>
-                                            {row.last_error && (
-                                                <p className="mt-1 text-xs">
-                                                    {row.last_error}
+                                                Belum ada pengiriman WhatsApp
+                                                untuk buku ini.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                    {data.deliveries.data.map((row) => (
+                                        <TableRow key={row.id}>
+                                            <TableCell className="max-w-64 whitespace-normal">
+                                                <p className="font-medium">
+                                                    {row.pickup_receipt_id
+                                                        ? 'Bukti pickup'
+                                                        : 'Rekap resi'}
                                                 </p>
-                                            )}
-                                            <details className="mt-2 text-xs">
-                                                <summary className="cursor-pointer">
-                                                    Rincian pesan / lampiran
-                                                </summary>
-                                                {row.parts.map((part, i) => (
-                                                    <p
-                                                        key={i}
-                                                        className="mt-1 break-words"
-                                                    >
-                                                        {part.filename ||
-                                                            'Ringkasan'}{' '}
-                                                        ·{' '}
-                                                        {labels[part.status] ??
-                                                            part.status}
+                                                <p className="text-sm break-all">
+                                                    {row.target_label ||
+                                                        row.target}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Session: {row.session}
+                                                </p>
+                                            </TableCell>
+                                            <TableCell className="max-w-64 whitespace-normal">
+                                                <Badge
+                                                    variant={
+                                                        row.status ===
+                                                        'ACCEPTED'
+                                                            ? 'success'
+                                                            : [
+                                                                    'FAILED',
+                                                                    'UNKNOWN',
+                                                                ].includes(
+                                                                    row.status,
+                                                                )
+                                                              ? 'warning'
+                                                              : 'outline'
+                                                    }
+                                                >
+                                                    {labels[row.status] ??
+                                                        row.status}
+                                                </Badge>
+                                                {row.last_error && (
+                                                    <p className="mt-1 text-xs">
+                                                        {row.last_error}
                                                     </p>
-                                                ))}
-                                            </details>
-                                        </TableCell>
-                                        <TableCell>
-                                            {data.can_send &&
-                                                row.status === 'FAILED' && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        disabled={
-                                                            http.processing
-                                                        }
-                                                        onClick={() =>
-                                                            retry(row)
-                                                        }
-                                                    >
-                                                        Coba ulang
-                                                    </Button>
                                                 )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                    {data.deliveries.last_page > 1 && (
-                        <div className="flex gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={
-                                    http.processing ||
-                                    data.deliveries.current_page <= 1
-                                }
-                                onClick={() =>
-                                    load(data.deliveries.current_page - 1)
-                                }
-                            >
-                                Sebelumnya
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={
-                                    http.processing ||
-                                    data.deliveries.current_page >=
-                                        data.deliveries.last_page
-                                }
-                                onClick={() =>
-                                    load(data.deliveries.current_page + 1)
-                                }
-                            >
-                                Berikutnya
-                            </Button>
+                                                <Disclosure className="mt-2 text-xs">
+                                                    <DisclosureSummary className="cursor-pointer">
+                                                        Rincian pesan / lampiran
+                                                    </DisclosureSummary>
+                                                    {row.parts.map(
+                                                        (part, i) => (
+                                                            <p
+                                                                key={i}
+                                                                className="mt-1 break-words"
+                                                            >
+                                                                {part.filename ||
+                                                                    'Ringkasan'}{' '}
+                                                                ·{' '}
+                                                                {labels[
+                                                                    part.status
+                                                                ] ??
+                                                                    part.status}
+                                                            </p>
+                                                        ),
+                                                    )}
+                                                </Disclosure>
+                                            </TableCell>
+                                            <TableCell>
+                                                {data.can_send &&
+                                                    row.status === 'FAILED' && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            disabled={
+                                                                http.processing
+                                                            }
+                                                            onClick={() =>
+                                                                retry(row)
+                                                            }
+                                                        >
+                                                            Coba ulang
+                                                        </Button>
+                                                    )}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         </div>
-                    )}
-                </>
-            )}
-        </section>
+                        {data.deliveries.last_page > 1 && (
+                            <div className="flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={
+                                        http.processing ||
+                                        data.deliveries.current_page <= 1
+                                    }
+                                    onClick={() =>
+                                        load(data.deliveries.current_page - 1)
+                                    }
+                                >
+                                    Sebelumnya
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={
+                                        http.processing ||
+                                        data.deliveries.current_page >=
+                                            data.deliveries.last_page
+                                    }
+                                    onClick={() =>
+                                        load(data.deliveries.current_page + 1)
+                                    }
+                                >
+                                    Berikutnya
+                                </Button>
+                            </div>
+                        )}
+                    </>
+                )}
+            </CardContent>
+        </Card>
     );
 }

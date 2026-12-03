@@ -5,6 +5,7 @@ use App\Actions\Monitoring\QueryItControlCenter;
 use App\Actions\Monitoring\RecordOperationsTelemetry;
 use App\Actions\Reports\ReportPipelineFailure;
 use App\Jobs\ImportJneReportAwbs;
+use App\Models\CashlessEntryBatch;
 use App\Models\PickupCustomerReconciliation;
 use App\Models\PickupProcessingReconciliation;
 use App\Models\ReportJob;
@@ -45,6 +46,63 @@ afterEach(function () {
     if ($path && $parent && str_starts_with($path, $parent.DIRECTORY_SEPARATOR.'it-control-center-')) {
         File::deleteDirectory($path);
     }
+});
+
+test('a stalled cashless queue is attention rather than a fabricated failed job', function (bool $fresh) {
+    $this->freezeTime();
+    $batch = CashlessEntryBatch::factory()->create(['status' => 'QUEUED', 'created_at' => now()->subMinutes(12)]);
+    if ($fresh) {
+        app(OperationsTelemetry::class)->write('workers', 'hybrid-test', ['identity' => 'hybrid-test', 'runtime' => 'Node Hybrid', 'state' => 'IDLE', 'observed_at' => now()->toIso8601String()]);
+    }
+    $query = app(QueryItControlCenter::class);
+
+    $first = collect($query->handle()['diagnostics'])->firstWhere('id', 'cashless_entry_batches:'.$batch->id);
+    $second = collect($query->handle()['diagnostics'])->where('id', 'cashless_entry_batches:'.$batch->id);
+
+    expect($first['code'])->toBe($fresh ? 'CASHLESS_QUEUE_STALLED' : 'CASHLESS_WORKER_UNAVAILABLE')->and($first['kind'])->toBe('ATTENTION');
+    expect($second)->toHaveCount(1);
+})->with([true, false]);
+
+test('old waiting cashless batches remain visible after more than one hundred completed batches', function () {
+    $this->freezeTime();
+    $pending = CashlessEntryBatch::factory()->create(['status' => 'QUEUED', 'created_at' => now()->subMinutes(12), 'updated_at' => now()->subMinutes(12)]);
+    CashlessEntryBatch::factory()->count(101)->create(['status' => 'DONE', 'approved_at' => now()]);
+
+    expect(collect(app(QueryItControlCenter::class)->handle()['diagnostics'])->firstWhere('id', 'cashless_entry_batches:'.$pending->id)['code'])
+        ->toBe('CASHLESS_WORKER_UNAVAILABLE');
+});
+
+test('a delayed cashless retry does not become a stalled queue alert before its scheduled time', function () {
+    $this->freezeTime();
+    $batch = CashlessEntryBatch::factory()->create(['status' => 'QUEUED', 'created_at' => now()->subMinutes(20)]);
+    DB::table('cashless_entry_events')->insert(['batch_id' => $batch->id, 'event_key' => (string) Str::uuid(), 'type' => 'auto-recovery-queued',
+        'payload_hash' => str_repeat('a', 64), 'evidence' => json_encode(['available_at' => now()->utc()->addMinutes(5)->toIso8601String()]), 'created_at' => now()]);
+
+    expect(collect(app(QueryItControlCenter::class)->handle()['diagnostics'])->where('id', 'cashless_entry_batches:'.$batch->id))->toBeEmpty();
+});
+
+test('cashless account with material progress does not raise an alarm for its waiting job', function () {
+    $this->freezeTime();
+    $waiting = CashlessEntryBatch::factory()->create(['status' => 'QUEUED', 'created_at' => now()->subMinutes(12)]);
+    $active = CashlessEntryBatch::factory()->create(['source' => $waiting->source, 'hybrid_user_id' => $waiting->hybrid_user_id,
+        'status' => 'ENTERING', 'created_at' => now()->subMinutes(12), 'lease_until' => now()->addMinutes(5)]);
+    DB::table('cashless_entry_events')->insert(['batch_id' => $active->id, 'event_key' => (string) Str::uuid(), 'type' => 'scan-result',
+        'payload_hash' => str_repeat('a', 64), 'evidence' => '{}', 'created_at' => now()->subMinute()]);
+
+    $diagnostics = collect(app(QueryItControlCenter::class)->handle()['diagnostics']);
+
+    expect($diagnostics->where('id', 'cashless_entry_batches:'.$waiting->id))->toBeEmpty();
+});
+
+test('cashless heartbeat does not hide missing material progress or an exhausted recovery', function () {
+    $this->freezeTime();
+    $active = CashlessEntryBatch::factory()->create(['status' => 'ENTERING', 'created_at' => now()->subMinutes(12), 'updated_at' => now(), 'lease_until' => now()->addMinutes(5)]);
+    $exhausted = CashlessEntryBatch::factory()->create(['status' => 'UNKNOWN', 'error_message' => 'CASHLESS_RECOVERY_LIMIT: Pemeriksaan diperlukan.']);
+
+    $diagnostics = collect(app(QueryItControlCenter::class)->handle()['diagnostics']);
+
+    expect($diagnostics->firstWhere('id', 'cashless_entry_batches:'.$active->id)['code'])->toBe('CASHLESS_PROGRESS_STALLED');
+    expect($diagnostics->firstWhere('id', 'cashless_entry_batches:'.$exhausted->id)['code'])->toBe('CASHLESS_RECOVERY_LIMIT');
 });
 
 test('only active administrators can read the control center', function (string $role, bool $active, int $status) {
@@ -101,7 +159,7 @@ test('scheduler reports actual last run successes failures and nonzero exit code
     $task->exitCode = 1;
     Event::dispatch(new ScheduledTaskFinished($task, .5));
     $snapshot = app(QueryItControlCenter::class)->handle();
-    expect($snapshot['scheduler'])->toHaveCount(4);
+    expect($snapshot['scheduler'])->toHaveCount(5);
     $row = collect($snapshot['scheduler'])->firstWhere('name', 'jne-reports:queue-due');
     expect($row)->toMatchArray(['state' => 'FAILED', 'last_run' => now()->toIso8601String(), 'last_success' => $first, 'last_failure' => now()->toIso8601String(), 'duration_ms' => 500, 'missed' => null]);
     expect(collect($snapshot['scheduler'])->firstWhere('name', 'pickups:generate')['state'])->toBe('UNKNOWN');

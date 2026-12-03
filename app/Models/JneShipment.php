@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
+ * @property-read JneReportAwb|null $latestSource
+ * @property-read string|null $recommendation_reference
+ * @property-read string|null $recommendation_scan
  * @property CarbonImmutable|null $last_observed_at
  * @property-read CarbonImmutable|null $last_report_received_at
  * @property list<array<string, mixed>>|null $category_evidence

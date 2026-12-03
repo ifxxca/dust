@@ -142,12 +142,12 @@ export default function CustomerDataTable({
                         variant="outline"
                         className={
                             customer.is_active
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300'
+                                ? 'border-success/20 bg-success/10 text-success'
                                 : 'bg-muted text-muted-foreground'
                         }
                     >
                         <span
-                            className={`mr-1.5 size-1.5 rounded-full ${customer.is_active ? 'bg-emerald-500' : 'bg-muted-foreground'}`}
+                            className={`mr-1.5 size-1.5 rounded-full ${customer.is_active ? 'bg-success' : 'bg-muted-foreground'}`}
                         />
                         {customer.is_active ? 'Aktif' : 'Nonaktif'}
                     </Badge>

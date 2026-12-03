@@ -218,7 +218,7 @@ export default function Discrepancies({ timezone }: { timezone: string }) {
         <Button
             asChild
             variant="outline"
-            className="h-10 border-blue-200 bg-blue-50/70 text-primary hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/50 dark:hover:bg-blue-950"
+            className="h-10 border-primary/20 bg-primary/10 text-primary hover:bg-primary/10"
         >
             <Link
                 href={handover(
@@ -644,7 +644,7 @@ export default function Discrepancies({ timezone }: { timezone: string }) {
                                         header: 'Selisih',
                                         hideable: true,
                                         className:
-                                            'px-4 py-4 text-center font-semibold text-rose-600 tabular-nums dark:text-rose-400',
+                                            'px-4 py-4 text-center font-semibold text-destructive tabular-nums text-destructive',
                                         headerClassName: 'text-center',
                                         cell: (row) => (
                                             <>
@@ -664,7 +664,7 @@ export default function Discrepancies({ timezone }: { timezone: string }) {
                                                     status={row.session_status}
                                                 />
                                                 {row.needs_review && (
-                                                    <p className="mt-2 max-w-40 text-xs text-amber-700 dark:text-amber-300">
+                                                    <p className="mt-2 max-w-40 text-xs text-warning">
                                                         POP berubah; perlu
                                                         diperiksa ulang.
                                                     </p>
@@ -745,7 +745,7 @@ export default function Discrepancies({ timezone }: { timezone: string }) {
                                                         {label}
                                                     </dt>
                                                     <dd
-                                                        className={`mt-1 font-semibold tabular-nums ${label === 'Selisih' ? 'text-rose-600 dark:text-rose-400' : ''}`}
+                                                        className={`mt-1 font-semibold tabular-nums ${label === 'Selisih' ? 'text-destructive' : ''}`}
                                                     >
                                                         {value}
                                                     </dd>
@@ -754,7 +754,7 @@ export default function Discrepancies({ timezone }: { timezone: string }) {
                                         </dl>
                                     </div>
                                     {row.needs_review && (
-                                        <p className="flex items-start gap-2 text-xs text-amber-700 dark:text-amber-300">
+                                        <p className="flex items-start gap-2 text-xs text-warning">
                                             <AlertTriangle className="size-4 shrink-0" />
                                             POP berubah; Admin perlu memeriksa
                                             ulang.

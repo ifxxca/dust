@@ -60,14 +60,32 @@ if ($Service) {
     }
     New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
     $quotedArguments = @($serviceArguments | ForEach-Object { '"' + $_ + '"' })
+    $consecutiveFailures = 0
     do {
         $logStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
         $stdout = Join-Path $logDirectory "local-$Service-$logStamp.stdout.log"
         $stderr = Join-Path $logDirectory "local-$Service-$logStamp.stderr.log"
         $child = Start-Process -FilePath $runtime -ArgumentList $quotedArguments -WorkingDirectory (Get-Location).Path -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
         $null = $child.Handle
+        $childStartedAt = [DateTime]::UtcNow
+        $nextHeartbeatCheck = $childStartedAt.AddSeconds(15)
         try {
-            while (!$child.WaitForExit(250)) {}
+            while (!$child.WaitForExit(250)) {
+                if ($Service -eq 'hybrid' -and [DateTime]::UtcNow -ge $nextHeartbeatCheck) {
+                    $nextHeartbeatCheck = [DateTime]::UtcNow.AddSeconds(15)
+                    if (([DateTime]::UtcNow - $childStartedAt).TotalSeconds -ge 180) {
+                        $heartbeat = Get-PenarikanHybridHeartbeat -ProjectDirectory $projectDirectory -ProcessId $child.Id
+                        if ($heartbeat.Enabled -and !$heartbeat.Fresh) {
+                            Write-Output "Hybrid watchdog: heartbeat missing or stale for PID $($child.Id). Restarting owned worker."
+                            $watchdogProcesses = @(Get-CimInstance Win32_Process)
+                            $watchdogRoots = @($watchdogProcesses | Where-Object { $_.ProcessId -eq $child.Id })
+                            foreach ($watchdogProcess in @(Get-PenarikanProcessTree -Processes $watchdogProcesses -Roots $watchdogRoots)) {
+                                Stop-Process -Id $watchdogProcess.ProcessId -ErrorAction SilentlyContinue
+                            }
+                        }
+                    }
+                }
+            }
             $workerExitCode = $child.ExitCode
         } finally {
             if (!$child.HasExited) {
@@ -78,9 +96,14 @@ if ($Service) {
                 }
             }
         }
-        $restartWorker = $Service -in @('import', 'reconciliation', 'documents', 'notifications')
+        $restartWorker = $Service -in @('import', 'reconciliation', 'documents', 'notifications', 'hybrid')
         if ($restartWorker) {
             $restartDelay = if ($workerExitCode -in @(0, 12)) { 5 } else { 30 }
+            if ($Service -eq 'hybrid') {
+                if (([DateTime]::UtcNow - $childStartedAt).TotalSeconds -ge 300) { $consecutiveFailures = 0 }
+                $consecutiveFailures = [Math]::Min(3, $consecutiveFailures + 1)
+                $restartDelay = [int]([Math]::Min(120, 30 * [Math]::Pow(2, $consecutiveFailures - 1)))
+            }
             Write-Output "$Service worker exited (code $workerExitCode). Restarting in $restartDelay seconds. Logs: $stdout ; $stderr"
             Start-Sleep -Seconds $restartDelay
         }

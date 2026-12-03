@@ -6,18 +6,18 @@ Before utama berasal dari source e3a0be0 beserta empat perubahan pengguna yang s
 
 ## Indikator utama
 
-| Indikator pada 390×844 | Sebelum | Sesudah | Makna yang diverifikasi |
-| --- | --- | --- | --- |
-| Search Monitoring pemrosesan | y=1270 | y=339 | Pencarian berada dalam viewport tanpa scroll awal |
-| Search Monitoring hasil pickup | y=1389 | y=339 | Pencarian berada dalam viewport tanpa scroll awal |
-| Search AWB dalam report | y=757 | y=439 | Pencarian berada dalam viewport tanpa scroll awal |
-| Search Customer & nama pengirim | y=773 | y=645 | Pencarian berada dalam viewport tanpa scroll awal |
-| Search Jadwal Regular | y=310 | y=172 | Pencarian berada dalam viewport tanpa scroll awal |
-| Baris kerja pertama pemrosesan | Di bawah pencarian yang sudah berada di luar viewport | y=768 | Awal record berada dalam viewport 390px; tidak berarti seluruh tabel/aksi sekaligus terlihat |
-| Baris kerja pertama pickup | Di bawah pencarian yang sudah berada di luar viewport | y=814 | Awal record berada dalam viewport 390px; tidak berarti seluruh tabel/aksi sekaligus terlihat |
-| Overflow halaman pada 320px | Report request dan push test overflow | Tidak ada pada seluruh capture | Kontrol tidak terpotong oleh lebar halaman |
-| Tutup menu setelah Tab, 390/320px | Escape gagal pada kedua capture B3 | Satu Escape; fokus kembali ke trigger | Tidak ada hidden tooltip layer yang mengambil Escape |
-| Target tutup | Dialog/Sheet 16px; close menu tersembunyi | 44×44px | Geometry dan keyboard, bukan pembesaran ikon saja |
+| Indikator pada 390×844            | Sebelum                                               | Sesudah                               | Makna yang diverifikasi                                                                      |
+| --------------------------------- | ----------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Search Monitoring pemrosesan      | y=1270                                                | y=339                                 | Pencarian berada dalam viewport tanpa scroll awal                                            |
+| Search Monitoring hasil pickup    | y=1389                                                | y=339                                 | Pencarian berada dalam viewport tanpa scroll awal                                            |
+| Search AWB dalam report           | y=757                                                 | y=439                                 | Pencarian berada dalam viewport tanpa scroll awal                                            |
+| Search Customer & nama pengirim   | y=773                                                 | y=645                                 | Pencarian berada dalam viewport tanpa scroll awal                                            |
+| Search Jadwal Regular             | y=310                                                 | y=172                                 | Pencarian berada dalam viewport tanpa scroll awal                                            |
+| Baris kerja pertama pemrosesan    | Di bawah pencarian yang sudah berada di luar viewport | y=768                                 | Awal record berada dalam viewport 390px; tidak berarti seluruh tabel/aksi sekaligus terlihat |
+| Baris kerja pertama pickup        | Di bawah pencarian yang sudah berada di luar viewport | y=814                                 | Awal record berada dalam viewport 390px; tidak berarti seluruh tabel/aksi sekaligus terlihat |
+| Overflow halaman pada 320px       | Report request dan push test overflow                 | Tidak ada pada seluruh capture        | Kontrol tidak terpotong oleh lebar halaman                                                   |
+| Tutup menu setelah Tab, 390/320px | Escape gagal pada kedua capture B3                    | Satu Escape; fokus kembali ke trigger | Tidak ada hidden tooltip layer yang mengambil Escape                                         |
+| Target tutup                      | Dialog/Sheet 16px; close menu tersembunyi             | 44×44px                               | Geometry dan keyboard, bukan pembesaran ikon saja                                            |
 
 Kontras teks status reset pada 390px berubah dari 3,22:1 menjadi 4.95:1; tema gelap juga melewati 4,5:1. [Success reset sebelum](evidence/before/forgot-success-390.png) / [sesudah](evidence/after/forgot-success-390.png); rasio dihitung dari warna ter-render, termasuk konversi CSS OKLCH melalui canvas dan background ancestors.
 
@@ -29,12 +29,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Error email terasosiasi dan difokuskan; status pengiriman memiliki live semantics dan warna yang lolos kontras terang/gelap; tidak membuka keyboard ponsel saat halaman dimuat.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                | Sesudah                                               |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/forgot-password-1366.png) | [Screenshot](evidence/after/forgot-password-1366.png) |
-| 768px | [Screenshot](evidence/before/forgot-password-768.png) | [Screenshot](evidence/after/forgot-password-768.png) |
-| 390px | [Screenshot](evidence/before/forgot-password-390.png) | [Screenshot](evidence/after/forgot-password-390.png) |
-| 320px | [Screenshot](evidence/before/forgot-password-320.png) | [Screenshot](evidence/after/forgot-password-320.png) |
+| 768px  | [Screenshot](evidence/before/forgot-password-768.png)  | [Screenshot](evidence/after/forgot-password-768.png)  |
+| 390px  | [Screenshot](evidence/before/forgot-password-390.png)  | [Screenshot](evidence/after/forgot-password-390.png)  |
+| 320px  | [Screenshot](evidence/before/forgot-password-320.png)  | [Screenshot](evidence/after/forgot-password-320.png)  |
 
 **Recovery validasi:** [sebelum](evidence/before/forgot-validation-interaction-390.png) / [sesudah](evidence/after/forgot-validation-interaction-390.png); fokus sesudah: `email`, invalid control mempunyai deskripsi error. Untuk form web autentikasi, 302 adalah redirect validasi dengan session errors; untuk useHttp operasional, responsnya 422. Native validation sengaja dilewati hanya pada pengujian negative submit yang dicatat.
 
@@ -48,12 +48,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Error email/password terasosiasi dan difokuskan; tautan meminta reset baru menyediakan recovery token invalid.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                               | Sesudah                                              |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/reset-password-1366.png) | [Screenshot](evidence/after/reset-password-1366.png) |
-| 768px | [Screenshot](evidence/before/reset-password-768.png) | [Screenshot](evidence/after/reset-password-768.png) |
-| 390px | [Screenshot](evidence/before/reset-password-390.png) | [Screenshot](evidence/after/reset-password-390.png) |
-| 320px | [Screenshot](evidence/before/reset-password-320.png) | [Screenshot](evidence/after/reset-password-320.png) |
+| 768px  | [Screenshot](evidence/before/reset-password-768.png)  | [Screenshot](evidence/after/reset-password-768.png)  |
+| 390px  | [Screenshot](evidence/before/reset-password-390.png)  | [Screenshot](evidence/after/reset-password-390.png)  |
+| 320px  | [Screenshot](evidence/before/reset-password-320.png)  | [Screenshot](evidence/after/reset-password-320.png)  |
 
 **Recovery validasi:** [sebelum](evidence/before/reset-validation-interaction-390.png) / [sesudah](evidence/after/reset-validation-interaction-390.png); fokus sesudah: `email`, invalid control mempunyai deskripsi error. Untuk form web autentikasi, 302 adalah redirect validasi dengan session errors; untuk useHttp operasional, responsnya 422. Native validation sengaja dilewati hanya pada pengujian negative submit yang dicatat.
 
@@ -67,12 +67,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Status sukses kirim ulang sekarang mempunyai role=status dan warna dengan kontras memadai pada tema terang/gelap; pesan, button pending, logout dan kontrak verifikasi tetap sama.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                             | Sesudah                                            |
+| ------ | --------------------------------------------------- | -------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/verify-email-1366.png) | [Screenshot](evidence/after/verify-email-1366.png) |
-| 768px | [Screenshot](evidence/before/verify-email-768.png) | [Screenshot](evidence/after/verify-email-768.png) |
-| 390px | [Screenshot](evidence/before/verify-email-390.png) | [Screenshot](evidence/after/verify-email-390.png) |
-| 320px | [Screenshot](evidence/before/verify-email-320.png) | [Screenshot](evidence/after/verify-email-320.png) |
+| 768px  | [Screenshot](evidence/before/verify-email-768.png)  | [Screenshot](evidence/after/verify-email-768.png)  |
+| 390px  | [Screenshot](evidence/before/verify-email-390.png)  | [Screenshot](evidence/after/verify-email-390.png)  |
+| 320px  | [Screenshot](evidence/before/verify-email-320.png)  | [Screenshot](evidence/after/verify-email-320.png)  |
 
 **Hasil terverifikasi:** Request kirim ulang berhasil pada mail array; status sukses visible pada kedua fase, role=status berubah dari false menjadi true. Button pending dan logout tetap tersedia. Lihat pasangan success dan JSON conditional. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -84,12 +84,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Error terkait password dan fokus kembali; pesan penolakan sekarang berbahasa Indonesia.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                 | Sesudah                                                |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1366px | [Screenshot](evidence/before/confirm-password-1366.png) | [Screenshot](evidence/after/confirm-password-1366.png) |
-| 768px | [Screenshot](evidence/before/confirm-password-768.png) | [Screenshot](evidence/after/confirm-password-768.png) |
-| 390px | [Screenshot](evidence/before/confirm-password-390.png) | [Screenshot](evidence/after/confirm-password-390.png) |
-| 320px | [Screenshot](evidence/before/confirm-password-320.png) | [Screenshot](evidence/after/confirm-password-320.png) |
+| 768px  | [Screenshot](evidence/before/confirm-password-768.png)  | [Screenshot](evidence/after/confirm-password-768.png)  |
+| 390px  | [Screenshot](evidence/before/confirm-password-390.png)  | [Screenshot](evidence/after/confirm-password-390.png)  |
+| 320px  | [Screenshot](evidence/before/confirm-password-320.png)  | [Screenshot](evidence/after/confirm-password-320.png)  |
 
 **Recovery validasi:** [sebelum](evidence/before/confirm-validation-interaction-390.png) / [sesudah](evidence/after/confirm-validation-interaction-390.png); fokus sesudah: `password`, invalid control mempunyai deskripsi error. Untuk form web autentikasi, 302 adalah redirect validasi dengan session errors; untuk useHttp operasional, responsnya 422. Native validation sengaja dilewati hanya pada pengujian negative submit yang dicatat.
 
@@ -103,12 +103,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Judul grafik SVG dijadikan satu string; HTML server sekarang berisi label dan nilai yang sama dengan client, tanpa hydration mismatch. Seluruh data, tooltip, pilihan metrik dan tabel alternatif dipertahankan.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                | Sesudah                                               |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/dashboard-admin-1366.png) | [Screenshot](evidence/after/dashboard-admin-1366.png) |
-| 768px | [Screenshot](evidence/before/dashboard-admin-768.png) | [Screenshot](evidence/after/dashboard-admin-768.png) |
-| 390px | [Screenshot](evidence/before/dashboard-admin-390.png) | [Screenshot](evidence/after/dashboard-admin-390.png) |
-| 320px | [Screenshot](evidence/before/dashboard-admin-320.png) | [Screenshot](evidence/after/dashboard-admin-320.png) |
+| 768px  | [Screenshot](evidence/before/dashboard-admin-768.png)  | [Screenshot](evidence/after/dashboard-admin-768.png)  |
+| 390px  | [Screenshot](evidence/before/dashboard-admin-390.png)  | [Screenshot](evidence/after/dashboard-admin-390.png)  |
+| 320px  | [Screenshot](evidence/before/dashboard-admin-320.png)  | [Screenshot](evidence/after/dashboard-admin-320.png)  |
 
 **Hasil terverifikasi:** Tiga regresi renderer gagal sebelum Q1 karena title kosong dan lulus sesudahnya. Browser tidak lagi melaporkan hydration mismatch; label, jumlah, tooltip dan pilihan metrik tetap tersedia. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -120,12 +120,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Judul grafik SVG dijadikan satu string; HTML server sekarang berisi label dan nilai yang sama dengan client, tanpa hydration mismatch. Seluruh data, tooltip, pilihan metrik dan tabel alternatif dipertahankan.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                             | Sesudah                                            |
+| ------ | --------------------------------------------------- | -------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/dashboard-cs-1366.png) | [Screenshot](evidence/after/dashboard-cs-1366.png) |
-| 768px | [Screenshot](evidence/before/dashboard-cs-768.png) | [Screenshot](evidence/after/dashboard-cs-768.png) |
-| 390px | [Screenshot](evidence/before/dashboard-cs-390.png) | [Screenshot](evidence/after/dashboard-cs-390.png) |
-| 320px | [Screenshot](evidence/before/dashboard-cs-320.png) | [Screenshot](evidence/after/dashboard-cs-320.png) |
+| 768px  | [Screenshot](evidence/before/dashboard-cs-768.png)  | [Screenshot](evidence/after/dashboard-cs-768.png)  |
+| 390px  | [Screenshot](evidence/before/dashboard-cs-390.png)  | [Screenshot](evidence/after/dashboard-cs-390.png)  |
+| 320px  | [Screenshot](evidence/before/dashboard-cs-320.png)  | [Screenshot](evidence/after/dashboard-cs-320.png)  |
 
 **Hasil terverifikasi:** Tiga regresi renderer gagal sebelum Q1 karena title kosong dan lulus sesudahnya. Browser tidak lagi melaporkan hydration mismatch; label, jumlah, tooltip dan pilihan metrik tetap tersedia. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -137,12 +137,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Ringkasan mobile menjadi dua kolom; semua jumlah dipertahankan; sesi pending dan tombol Verifikasi masuk viewport 390px.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                 | Sesudah                                                |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1366px | [Screenshot](evidence/before/dashboard-retail-1366.png) | [Screenshot](evidence/after/dashboard-retail-1366.png) |
-| 768px | [Screenshot](evidence/before/dashboard-retail-768.png) | [Screenshot](evidence/after/dashboard-retail-768.png) |
-| 390px | [Screenshot](evidence/before/dashboard-retail-390.png) | [Screenshot](evidence/after/dashboard-retail-390.png) |
-| 320px | [Screenshot](evidence/before/dashboard-retail-320.png) | [Screenshot](evidence/after/dashboard-retail-320.png) |
+| 768px  | [Screenshot](evidence/before/dashboard-retail-768.png)  | [Screenshot](evidence/after/dashboard-retail-768.png)  |
+| 390px  | [Screenshot](evidence/before/dashboard-retail-390.png)  | [Screenshot](evidence/after/dashboard-retail-390.png)  |
+| 320px  | [Screenshot](evidence/before/dashboard-retail-320.png)  | [Screenshot](evidence/after/dashboard-retail-320.png)  |
 
 **Hasil terverifikasi:** Empat ringkasan berubah dari empat menjadi dua baris pada 390px. Sesi HO-0001 dan tombol Verifikasi sekarang terlihat dalam viewport; jumlah 0/1/6/6 tetap sama. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -154,12 +154,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Label Sparkline juga menjadi satu string untuk mencegah title kosong/mismatch saat SSR. Ringkasan mobile dua kolom; jumlah, delta, sparkline dan exception tetap utuh sehingga bagian pekerjaan lebih awal.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                 | Sesudah                                                |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1366px | [Screenshot](evidence/before/dashboard-pickup-1366.png) | [Screenshot](evidence/after/dashboard-pickup-1366.png) |
-| 768px | [Screenshot](evidence/before/dashboard-pickup-768.png) | [Screenshot](evidence/after/dashboard-pickup-768.png) |
-| 390px | [Screenshot](evidence/before/dashboard-pickup-390.png) | [Screenshot](evidence/after/dashboard-pickup-390.png) |
-| 320px | [Screenshot](evidence/before/dashboard-pickup-320.png) | [Screenshot](evidence/after/dashboard-pickup-320.png) |
+| 768px  | [Screenshot](evidence/before/dashboard-pickup-768.png)  | [Screenshot](evidence/after/dashboard-pickup-768.png)  |
+| 390px  | [Screenshot](evidence/before/dashboard-pickup-390.png)  | [Screenshot](evidence/after/dashboard-pickup-390.png)  |
+| 320px  | [Screenshot](evidence/before/dashboard-pickup-320.png)  | [Screenshot](evidence/after/dashboard-pickup-320.png)  |
 
 **Tambahan SSR Sparkline:** [baseline error](evidence/before-sparkline-ssr.json) mencatat error pada empat viewport sesudah perubahan density. Screenshot after di atas memakai source dengan title satu string; HTML renderer dan browser diverifikasi tanpa mismatch.
 
@@ -173,12 +173,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Dialog customer mewarisi target tutup 44px, batas viewport dan scroll containment; keyboard/draft guard existing tetap lolos. Navigasi mobile dapat ditutup dengan satu Escape.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                | Sesudah                                               |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/customer-dialog-1366.png) | [Screenshot](evidence/after/customer-dialog-1366.png) |
-| 768px | [Screenshot](evidence/before/customer-dialog-768.png) | [Screenshot](evidence/after/customer-dialog-768.png) |
-| 390px | [Screenshot](evidence/before/customer-dialog-390.png) | [Screenshot](evidence/after/customer-dialog-390.png) |
-| 320px | [Screenshot](evidence/before/customer-dialog-320.png) | [Screenshot](evidence/after/customer-dialog-320.png) |
+| 768px  | [Screenshot](evidence/before/customer-dialog-768.png)  | [Screenshot](evidence/after/customer-dialog-768.png)  |
+| 390px  | [Screenshot](evidence/before/customer-dialog-390.png)  | [Screenshot](evidence/after/customer-dialog-390.png)  |
+| 320px  | [Screenshot](evidence/before/customer-dialog-320.png)  | [Screenshot](evidence/after/customer-dialog-320.png)  |
 
 **Hasil terverifikasi:** Search y=310 → 317. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -190,12 +190,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Filter mendahului ringkasan padat lima jumlah; toolbar bulk muncul saat ada pilihan. Tanggal berpasangan pada 390px, stack pada 320px; semua kontrol dan seleksi lintas halaman tetap tersedia.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                      | Sesudah                                     |
+| ------ | -------------------------------------------- | ------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/tasks-1366.png) | [Screenshot](evidence/after/tasks-1366.png) |
-| 768px | [Screenshot](evidence/before/tasks-768.png) | [Screenshot](evidence/after/tasks-768.png) |
-| 390px | [Screenshot](evidence/before/tasks-390.png) | [Screenshot](evidence/after/tasks-390.png) |
-| 320px | [Screenshot](evidence/before/tasks-320.png) | [Screenshot](evidence/after/tasks-320.png) |
+| 768px  | [Screenshot](evidence/before/tasks-768.png)  | [Screenshot](evidence/after/tasks-768.png)  |
+| 390px  | [Screenshot](evidence/before/tasks-390.png)  | [Screenshot](evidence/after/tasks-390.png)  |
+| 320px  | [Screenshot](evidence/before/tasks-320.png)  | [Screenshot](evidence/after/tasks-320.png)  |
 
 **Hasil terverifikasi:** Pencarian mendahului ringkasan; toolbar tidak muncul saat nol pilihan, muncul setelah checkbox dipilih, mempertahankan seleksi saat pagination dan hilang setelah clear. Tidak mengirim assignment. Input tanggal 390px masing-masing 156×44px dan satu baris; 320px bertumpuk. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -207,12 +207,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Ringkasan tugas lebih ringkas, spacing daftar dipadatkan, tanggal adaptif tanpa menghilangkan filter atau jadwal berikutnya.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                     | Sesudah                                    |
+| ------ | ------------------------------------------- | ------------------------------------------ |
 | 1366px | [Screenshot](evidence/before/mine-1366.png) | [Screenshot](evidence/after/mine-1366.png) |
-| 768px | [Screenshot](evidence/before/mine-768.png) | [Screenshot](evidence/after/mine-768.png) |
-| 390px | [Screenshot](evidence/before/mine-390.png) | [Screenshot](evidence/after/mine-390.png) |
-| 320px | [Screenshot](evidence/before/mine-320.png) | [Screenshot](evidence/after/mine-320.png) |
+| 768px  | [Screenshot](evidence/before/mine-768.png)  | [Screenshot](evidence/after/mine-768.png)  |
+| 390px  | [Screenshot](evidence/before/mine-390.png)  | [Screenshot](evidence/after/mine-390.png)  |
+| 320px  | [Screenshot](evidence/before/mine-320.png)  | [Screenshot](evidence/after/mine-320.png)  |
 
 **Hasil terverifikasi:** Ringkasan tetap menampilkan jumlah hari ini dan jadwal berikutnya. Spacing dan pasangan tanggal lebih ringkas pada 390px; semua field, tab dan aksi tetap terlihat. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -224,12 +224,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Spacing dan pasangan tanggal dipadatkan pada 390px; seluruh kandidat, filter dan kapabilitas pengambilalihan dipertahankan.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                          | Sesudah                                         |
+| ------ | ------------------------------------------------ | ----------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/available-1366.png) | [Screenshot](evidence/after/available-1366.png) |
-| 768px | [Screenshot](evidence/before/available-768.png) | [Screenshot](evidence/after/available-768.png) |
-| 390px | [Screenshot](evidence/before/available-390.png) | [Screenshot](evidence/after/available-390.png) |
-| 320px | [Screenshot](evidence/before/available-320.png) | [Screenshot](evidence/after/available-320.png) |
+| 768px  | [Screenshot](evidence/before/available-768.png)  | [Screenshot](evidence/after/available-768.png)  |
+| 390px  | [Screenshot](evidence/before/available-390.png)  | [Screenshot](evidence/after/available-390.png)  |
+| 320px  | [Screenshot](evidence/before/available-320.png)  | [Screenshot](evidence/after/available-320.png)  |
 
 **Hasil terverifikasi:** Pasangan tanggal menjadi satu baris pada 390px tanpa memotong kontrol; 320px kembali bertumpuk. Kandidat dan aksi berbasis kapabilitas tetap tersedia. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -241,12 +241,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Spacing dan pasangan tanggal dipadatkan pada 390px; hasil akhir, bukti dan seluruh filter tetap tersedia.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                               | Sesudah                                              |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/pickup-history-1366.png) | [Screenshot](evidence/after/pickup-history-1366.png) |
-| 768px | [Screenshot](evidence/before/pickup-history-768.png) | [Screenshot](evidence/after/pickup-history-768.png) |
-| 390px | [Screenshot](evidence/before/pickup-history-390.png) | [Screenshot](evidence/after/pickup-history-390.png) |
-| 320px | [Screenshot](evidence/before/pickup-history-320.png) | [Screenshot](evidence/after/pickup-history-320.png) |
+| 768px  | [Screenshot](evidence/before/pickup-history-768.png)  | [Screenshot](evidence/after/pickup-history-768.png)  |
+| 390px  | [Screenshot](evidence/before/pickup-history-390.png)  | [Screenshot](evidence/after/pickup-history-390.png)  |
+| 320px  | [Screenshot](evidence/before/pickup-history-320.png)  | [Screenshot](evidence/after/pickup-history-320.png)  |
 
 **Hasil terverifikasi:** Filter tanggal satu baris pada 390px dan dua pada 320px; tidak ada kontrol yang dihilangkan. Daftar hasil tetap memakai mode riwayat. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -258,12 +258,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Header berulang dihapus; error customer/alamat/jadwal/catatan terkait kontrol dan fokus; submission key/recovery dipertahankan.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                              | Sesudah                                             |
+| ------ | ---------------------------------------------------- | --------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/create-pickup-1366.png) | [Screenshot](evidence/after/create-pickup-1366.png) |
-| 768px | [Screenshot](evidence/before/create-pickup-768.png) | [Screenshot](evidence/after/create-pickup-768.png) |
-| 390px | [Screenshot](evidence/before/create-pickup-390.png) | [Screenshot](evidence/after/create-pickup-390.png) |
-| 320px | [Screenshot](evidence/before/create-pickup-320.png) | [Screenshot](evidence/after/create-pickup-320.png) |
+| 768px  | [Screenshot](evidence/before/create-pickup-768.png)  | [Screenshot](evidence/after/create-pickup-768.png)  |
+| 390px  | [Screenshot](evidence/before/create-pickup-390.png)  | [Screenshot](evidence/after/create-pickup-390.png)  |
+| 320px  | [Screenshot](evidence/before/create-pickup-320.png)  | [Screenshot](evidence/after/create-pickup-320.png)  |
 
 **Recovery validasi:** [sebelum](evidence/before/create-validation-interaction-390.png) / [sesudah](evidence/after/create-validation-interaction-390.png); fokus sesudah: `pickup-customer`, invalid control mempunyai deskripsi error. Untuk form web autentikasi, 302 adalah redirect validasi dengan session errors; untuk useHttp operasional, responsnya 422. Native validation sengaja dilewati hanya pada pengujian negative submit yang dicatat.
 
@@ -277,12 +277,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Pencarian mendahului penjelasan scheduler; label dan error inline; Escape/close menanyakan pembuangan hanya jika draft berubah.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                          | Sesudah                                         |
+| ------ | ------------------------------------------------ | ----------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/schedules-1366.png) | [Screenshot](evidence/after/schedules-1366.png) |
-| 768px | [Screenshot](evidence/before/schedules-768.png) | [Screenshot](evidence/after/schedules-768.png) |
-| 390px | [Screenshot](evidence/before/schedules-390.png) | [Screenshot](evidence/after/schedules-390.png) |
-| 320px | [Screenshot](evidence/before/schedules-320.png) | [Screenshot](evidence/after/schedules-320.png) |
+| 768px  | [Screenshot](evidence/before/schedules-768.png)  | [Screenshot](evidence/after/schedules-768.png)  |
+| 390px  | [Screenshot](evidence/before/schedules-390.png)  | [Screenshot](evidence/after/schedules-390.png)  |
+| 320px  | [Screenshot](evidence/before/schedules-320.png)  | [Screenshot](evidence/after/schedules-320.png)  |
 
 **Recovery validasi:** [sebelum](evidence/before/schedule-validation-interaction-390.png) / [sesudah](evidence/after/schedule-validation-interaction-390.png); fokus sesudah: `schedule-customer`, invalid control mempunyai deskripsi error. Untuk form web autentikasi, 302 adalah redirect validasi dengan session errors; untuk useHttp operasional, responsnya 422. Native validation sengaja dilewati hanya pada pengujian negative submit yang dicatat.
 
@@ -296,12 +296,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Search dipindah ke awal, ringkasan padat, kategori disclosure, bantuan kontekstual. Manual dan konfirmasi eksternal tetap terpisah; null ditulis Belum tersedia.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                   | Sesudah                                                  |
+| ------ | --------------------------------------------------------- | -------------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/results-processing-1366.png) | [Screenshot](evidence/after/results-processing-1366.png) |
-| 768px | [Screenshot](evidence/before/results-processing-768.png) | [Screenshot](evidence/after/results-processing-768.png) |
-| 390px | [Screenshot](evidence/before/results-processing-390.png) | [Screenshot](evidence/after/results-processing-390.png) |
-| 320px | [Screenshot](evidence/before/results-processing-320.png) | [Screenshot](evidence/after/results-processing-320.png) |
+| 768px  | [Screenshot](evidence/before/results-processing-768.png)  | [Screenshot](evidence/after/results-processing-768.png)  |
+| 390px  | [Screenshot](evidence/before/results-processing-390.png)  | [Screenshot](evidence/after/results-processing-390.png)  |
+| 320px  | [Screenshot](evidence/before/results-processing-320.png)  | [Screenshot](evidence/after/results-processing-320.png)  |
 
 **Hasil terverifikasi:** Search y=1270 → 339. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -313,12 +313,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Search di awal; metrik dan antrean exception padat; semua filter antrean tetap terlihat. Rincian bantuan berada dalam disclosure.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                               | Sesudah                                              |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/results-pickup-1366.png) | [Screenshot](evidence/after/results-pickup-1366.png) |
-| 768px | [Screenshot](evidence/before/results-pickup-768.png) | [Screenshot](evidence/after/results-pickup-768.png) |
-| 390px | [Screenshot](evidence/before/results-pickup-390.png) | [Screenshot](evidence/after/results-pickup-390.png) |
-| 320px | [Screenshot](evidence/before/results-pickup-320.png) | [Screenshot](evidence/after/results-pickup-320.png) |
+| 768px  | [Screenshot](evidence/before/results-pickup-768.png)  | [Screenshot](evidence/after/results-pickup-768.png)  |
+| 390px  | [Screenshot](evidence/before/results-pickup-390.png)  | [Screenshot](evidence/after/results-pickup-390.png)  |
+| 320px  | [Screenshot](evidence/before/results-pickup-320.png)  | [Screenshot](evidence/after/results-pickup-320.png)  |
 
 **Hasil terverifikasi:** Search y=1389 → 339. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -330,12 +330,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Tanggal mulai/selesai berada satu baris pada 390px dan bertumpuk pada 320px. Filter status, petugas, konteks tanggal dan seleksi tetap sama.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                          | Sesudah                                         |
+| ------ | ------------------------------------------------ | ----------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/handovers-1366.png) | [Screenshot](evidence/after/handovers-1366.png) |
-| 768px | [Screenshot](evidence/before/handovers-768.png) | [Screenshot](evidence/after/handovers-768.png) |
-| 390px | [Screenshot](evidence/before/handovers-390.png) | [Screenshot](evidence/after/handovers-390.png) |
-| 320px | [Screenshot](evidence/before/handovers-320.png) | [Screenshot](evidence/after/handovers-320.png) |
+| 768px  | [Screenshot](evidence/before/handovers-768.png)  | [Screenshot](evidence/after/handovers-768.png)  |
+| 390px  | [Screenshot](evidence/before/handovers-390.png)  | [Screenshot](evidence/after/handovers-390.png)  |
+| 320px  | [Screenshot](evidence/before/handovers-320.png)  | [Screenshot](evidence/after/handovers-320.png)  |
 
 **Hasil terverifikasi:** Tanggal 390px masing-masing 156×44px dan satu baris; pada 320px masing-masing 254×44px dan bertumpuk. Isi tanggal tetap sama setelah perubahan viewport. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -347,12 +347,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Pasangan tanggal adaptif memperpendek area filter pada 390px tanpa mengubah mode riwayat, default atau nilai filter.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                 | Sesudah                                                |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1366px | [Screenshot](evidence/before/handover-history-1366.png) | [Screenshot](evidence/after/handover-history-1366.png) |
-| 768px | [Screenshot](evidence/before/handover-history-768.png) | [Screenshot](evidence/after/handover-history-768.png) |
-| 390px | [Screenshot](evidence/before/handover-history-390.png) | [Screenshot](evidence/after/handover-history-390.png) |
-| 320px | [Screenshot](evidence/before/handover-history-320.png) | [Screenshot](evidence/after/handover-history-320.png) |
+| 768px  | [Screenshot](evidence/before/handover-history-768.png)  | [Screenshot](evidence/after/handover-history-768.png)  |
+| 390px  | [Screenshot](evidence/before/handover-history-390.png)  | [Screenshot](evidence/after/handover-history-390.png)  |
+| 320px  | [Screenshot](evidence/before/handover-history-320.png)  | [Screenshot](evidence/after/handover-history-320.png)  |
 
 **Hasil terverifikasi:** State kosong dan filter riwayat terlihat tanpa overflow. Tanggal satu baris pada 390px dan bertumpuk pada 320px; mode dan kontrol dipertahankan. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -364,12 +364,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Empat jumlah dipadatkan; pembuat menjadi metadata, tanggal tetap pada header; daftar kandidat lebih awal. Jumlah, selisih dan guard tetap sama.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                | Sesudah                                               |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/handover-detail-1366.png) | [Screenshot](evidence/after/handover-detail-1366.png) |
-| 768px | [Screenshot](evidence/before/handover-detail-768.png) | [Screenshot](evidence/after/handover-detail-768.png) |
-| 390px | [Screenshot](evidence/before/handover-detail-390.png) | [Screenshot](evidence/after/handover-detail-390.png) |
-| 320px | [Screenshot](evidence/before/handover-detail-320.png) | [Screenshot](evidence/after/handover-detail-320.png) |
+| 768px  | [Screenshot](evidence/before/handover-detail-768.png)  | [Screenshot](evidence/after/handover-detail-768.png)  |
+| 390px  | [Screenshot](evidence/before/handover-detail-390.png)  | [Screenshot](evidence/after/handover-detail-390.png)  |
+| 320px  | [Screenshot](evidence/before/handover-detail-320.png)  | [Screenshot](evidence/after/handover-detail-320.png)  |
 
 **Hasil terverifikasi:** Kartu pembuat/tanggal yang berulang menjadi metadata teks; jumlah 12 task, 108 paket, 6/12 verifikasi dan 6 discrepancy tetap sama. Lebih banyak kandidat terlihat pada viewport 390px. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -381,12 +381,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Tanggal berpasangan bila cukup lebar; semua filter kategori/status, catatan dan konteks pemeriksaan tetap tersedia.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                              | Sesudah                                             |
+| ------ | ---------------------------------------------------- | --------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/discrepancies-1366.png) | [Screenshot](evidence/after/discrepancies-1366.png) |
-| 768px | [Screenshot](evidence/before/discrepancies-768.png) | [Screenshot](evidence/after/discrepancies-768.png) |
-| 390px | [Screenshot](evidence/before/discrepancies-390.png) | [Screenshot](evidence/after/discrepancies-390.png) |
-| 320px | [Screenshot](evidence/before/discrepancies-320.png) | [Screenshot](evidence/after/discrepancies-320.png) |
+| 768px  | [Screenshot](evidence/before/discrepancies-768.png)  | [Screenshot](evidence/after/discrepancies-768.png)  |
+| 390px  | [Screenshot](evidence/before/discrepancies-390.png)  | [Screenshot](evidence/after/discrepancies-390.png)  |
+| 320px  | [Screenshot](evidence/before/discrepancies-320.png)  | [Screenshot](evidence/after/discrepancies-320.png)  |
 
 **Hasil terverifikasi:** Tanggal 390px masing-masing 158×44px dan satu baris; pada 320px 254×44px dan bertumpuk. Nilai dipertahankan; filter kategori/status serta konteks pemeriksaan tetap terlihat. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -398,12 +398,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Judul grafik SVG dijadikan satu string; HTML server sekarang berisi label dan nilai yang sama dengan client, tanpa hydration mismatch. Seluruh data, tooltip, pilihan metrik dan tabel alternatif dipertahankan.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                   | Sesudah                                                  |
+| ------ | --------------------------------------------------------- | -------------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/customer-dashboard-1366.png) | [Screenshot](evidence/after/customer-dashboard-1366.png) |
-| 768px | [Screenshot](evidence/before/customer-dashboard-768.png) | [Screenshot](evidence/after/customer-dashboard-768.png) |
-| 390px | [Screenshot](evidence/before/customer-dashboard-390.png) | [Screenshot](evidence/after/customer-dashboard-390.png) |
-| 320px | [Screenshot](evidence/before/customer-dashboard-320.png) | [Screenshot](evidence/after/customer-dashboard-320.png) |
+| 768px  | [Screenshot](evidence/before/customer-dashboard-768.png)  | [Screenshot](evidence/after/customer-dashboard-768.png)  |
+| 390px  | [Screenshot](evidence/before/customer-dashboard-390.png)  | [Screenshot](evidence/after/customer-dashboard-390.png)  |
+| 320px  | [Screenshot](evidence/before/customer-dashboard-320.png)  | [Screenshot](evidence/after/customer-dashboard-320.png)  |
 
 **Hasil terverifikasi:** Tiga regresi renderer gagal sebelum Q1 karena title kosong dan lulus sesudahnya. Browser tidak lagi melaporkan hydration mismatch; label, jumlah, tooltip dan pilihan metrik tetap tersedia. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -415,12 +415,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Input account/periode mendahului rencana; counter rencana dekat tombol kirim; kontrol dapat membungkus pada 320px; error terkait field.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                        | Sesudah                                       |
+| ------ | ---------------------------------------------- | --------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/reports-1366.png) | [Screenshot](evidence/after/reports-1366.png) |
-| 768px | [Screenshot](evidence/before/reports-768.png) | [Screenshot](evidence/after/reports-768.png) |
-| 390px | [Screenshot](evidence/before/reports-390.png) | [Screenshot](evidence/after/reports-390.png) |
-| 320px | [Screenshot](evidence/before/reports-320.png) | [Screenshot](evidence/after/reports-320.png) |
+| 768px  | [Screenshot](evidence/before/reports-768.png)  | [Screenshot](evidence/after/reports-768.png)  |
+| 390px  | [Screenshot](evidence/before/reports-390.png)  | [Screenshot](evidence/after/reports-390.png)  |
+| 320px  | [Screenshot](evidence/before/reports-320.png)  | [Screenshot](evidence/after/reports-320.png)  |
 
 **Hasil terverifikasi:** Awal form/working area y=533 → 277. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -432,12 +432,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Counter per halaman menjadi ringkasan padat berlabel; filter lebih awal; scope, log dan recovery tetap tersedia.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                            | Sesudah                                           |
+| ------ | -------------------------------------------------- | ------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/report-runs-1366.png) | [Screenshot](evidence/after/report-runs-1366.png) |
-| 768px | [Screenshot](evidence/before/report-runs-768.png) | [Screenshot](evidence/after/report-runs-768.png) |
-| 390px | [Screenshot](evidence/before/report-runs-390.png) | [Screenshot](evidence/after/report-runs-390.png) |
-| 320px | [Screenshot](evidence/before/report-runs-320.png) | [Screenshot](evidence/after/report-runs-320.png) |
+| 768px  | [Screenshot](evidence/before/report-runs-768.png)  | [Screenshot](evidence/after/report-runs-768.png)  |
+| 390px  | [Screenshot](evidence/before/report-runs-390.png)  | [Screenshot](evidence/after/report-runs-390.png)  |
+| 320px  | [Screenshot](evidence/before/report-runs-320.png)  | [Screenshot](evidence/after/report-runs-320.png)  |
 
 **Hasil terverifikasi:** Search y=587 → 513. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -449,12 +449,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Status, error, unduhan dan retry tetap terlihat; penjelasan pipeline dan rincian impor rutin masuk disclosure; pencarian dan AWB lebih awal.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                            | Sesudah                                           |
+| ------ | -------------------------------------------------- | ------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/report-awbs-1366.png) | [Screenshot](evidence/after/report-awbs-1366.png) |
-| 768px | [Screenshot](evidence/before/report-awbs-768.png) | [Screenshot](evidence/after/report-awbs-768.png) |
-| 390px | [Screenshot](evidence/before/report-awbs-390.png) | [Screenshot](evidence/after/report-awbs-390.png) |
-| 320px | [Screenshot](evidence/before/report-awbs-320.png) | [Screenshot](evidence/after/report-awbs-320.png) |
+| 768px  | [Screenshot](evidence/before/report-awbs-768.png)  | [Screenshot](evidence/after/report-awbs-768.png)  |
+| 390px  | [Screenshot](evidence/before/report-awbs-390.png)  | [Screenshot](evidence/after/report-awbs-390.png)  |
+| 320px  | [Screenshot](evidence/before/report-awbs-320.png)  | [Screenshot](evidence/after/report-awbs-320.png)  |
 
 **Hasil terverifikasi:** Search y=757 → 439. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -466,12 +466,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Riwayat penerapan menjadi disclosure; run pending/gagal dibuka otomatis; exception pemilik dan tombol Periksa AWB tetap terlihat.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                                | Sesudah                                               |
+| ------ | ------------------------------------------------------ | ----------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/shipper-aliases-1366.png) | [Screenshot](evidence/after/shipper-aliases-1366.png) |
-| 768px | [Screenshot](evidence/before/shipper-aliases-768.png) | [Screenshot](evidence/after/shipper-aliases-768.png) |
-| 390px | [Screenshot](evidence/before/shipper-aliases-390.png) | [Screenshot](evidence/after/shipper-aliases-390.png) |
-| 320px | [Screenshot](evidence/before/shipper-aliases-320.png) | [Screenshot](evidence/after/shipper-aliases-320.png) |
+| 768px  | [Screenshot](evidence/before/shipper-aliases-768.png)  | [Screenshot](evidence/after/shipper-aliases-768.png)  |
+| 390px  | [Screenshot](evidence/before/shipper-aliases-390.png)  | [Screenshot](evidence/after/shipper-aliases-390.png)  |
+| 320px  | [Screenshot](evidence/before/shipper-aliases-320.png)  | [Screenshot](evidence/after/shipper-aliases-320.png)  |
 
 **Hasil terverifikasi:** Search y=773 → 645. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -483,12 +483,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Sheet editor memiliki target tutup 44px dan ruang judul; keyboard trap dan focus return diverifikasi. Aturan/aktivasi tidak diubah.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                               | Sesudah                                              |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/evidence-sheet-1366.png) | [Screenshot](evidence/after/evidence-sheet-1366.png) |
-| 768px | [Screenshot](evidence/before/evidence-sheet-768.png) | [Screenshot](evidence/after/evidence-sheet-768.png) |
-| 390px | [Screenshot](evidence/before/evidence-sheet-390.png) | [Screenshot](evidence/after/evidence-sheet-390.png) |
-| 320px | [Screenshot](evidence/before/evidence-sheet-320.png) | [Screenshot](evidence/after/evidence-sheet-320.png) |
+| 768px  | [Screenshot](evidence/before/evidence-sheet-768.png)  | [Screenshot](evidence/after/evidence-sheet-768.png)  |
+| 390px  | [Screenshot](evidence/before/evidence-sheet-390.png)  | [Screenshot](evidence/after/evidence-sheet-390.png)  |
+| 320px  | [Screenshot](evidence/before/evidence-sheet-320.png)  | [Screenshot](evidence/after/evidence-sheet-320.png)  |
 
 **Hasil terverifikasi:** Search y=212 → null. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -500,12 +500,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Pagination membungkus pada 320px sehingga tombol tetap di dalam halaman.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                          | Sesudah                                         |
+| ------ | ------------------------------------------------ | ----------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/push-test-1366.png) | [Screenshot](evidence/after/push-test-1366.png) |
-| 768px | [Screenshot](evidence/before/push-test-768.png) | [Screenshot](evidence/after/push-test-768.png) |
-| 390px | [Screenshot](evidence/before/push-test-390.png) | [Screenshot](evidence/after/push-test-390.png) |
-| 320px | [Screenshot](evidence/before/push-test-320.png) | [Screenshot](evidence/after/push-test-320.png) |
+| 768px  | [Screenshot](evidence/before/push-test-768.png)  | [Screenshot](evidence/after/push-test-768.png)  |
+| 390px  | [Screenshot](evidence/before/push-test-390.png)  | [Screenshot](evidence/after/push-test-390.png)  |
+| 320px  | [Screenshot](evidence/before/push-test-320.png)  | [Screenshot](evidence/after/push-test-320.png)  |
 
 **Hasil terverifikasi:** Search y=317 → 317. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 
@@ -517,12 +517,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Navigasi akun mendatar pada ponsel; active link memiliki aria-current; field error terkait dan fokus; label simpan spesifik dan feedback sukses.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                        | Sesudah                                       |
+| ------ | ---------------------------------------------- | --------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/profile-1366.png) | [Screenshot](evidence/after/profile-1366.png) |
-| 768px | [Screenshot](evidence/before/profile-768.png) | [Screenshot](evidence/after/profile-768.png) |
-| 390px | [Screenshot](evidence/before/profile-390.png) | [Screenshot](evidence/after/profile-390.png) |
-| 320px | [Screenshot](evidence/before/profile-320.png) | [Screenshot](evidence/after/profile-320.png) |
+| 768px  | [Screenshot](evidence/before/profile-768.png)  | [Screenshot](evidence/after/profile-768.png)  |
+| 390px  | [Screenshot](evidence/before/profile-390.png)  | [Screenshot](evidence/after/profile-390.png)  |
+| 320px  | [Screenshot](evidence/before/profile-320.png)  | [Screenshot](evidence/after/profile-320.png)  |
 
 **Recovery validasi:** [sebelum](evidence/before/profile-validation-interaction-390.png) / [sesudah](evidence/after/profile-validation-interaction-390.png); fokus sesudah: `name`, invalid control mempunyai deskripsi error. Untuk form web autentikasi, 302 adalah redirect validasi dengan session errors; untuk useHttp operasional, responsnya 422. Native validation sengaja dilewati hanya pada pengujian negative submit yang dicatat.
 
@@ -536,12 +536,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Navigasi akun ringkas; tiga field memiliki asosiasi error/fokus; feedback menyimpan/sukses. Aturan dan password confirmation tetap sama.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                         | Sesudah                                        |
+| ------ | ----------------------------------------------- | ---------------------------------------------- |
 | 1366px | [Screenshot](evidence/before/security-1366.png) | [Screenshot](evidence/after/security-1366.png) |
-| 768px | [Screenshot](evidence/before/security-768.png) | [Screenshot](evidence/after/security-768.png) |
-| 390px | [Screenshot](evidence/before/security-390.png) | [Screenshot](evidence/after/security-390.png) |
-| 320px | [Screenshot](evidence/before/security-320.png) | [Screenshot](evidence/after/security-320.png) |
+| 768px  | [Screenshot](evidence/before/security-768.png)  | [Screenshot](evidence/after/security-768.png)  |
+| 390px  | [Screenshot](evidence/before/security-390.png)  | [Screenshot](evidence/after/security-390.png)  |
+| 320px  | [Screenshot](evidence/before/security-320.png)  | [Screenshot](evidence/after/security-320.png)  |
 
 **Recovery validasi:** [sebelum](evidence/before/security-validation-interaction-390.png) / [sesudah](evidence/after/security-validation-interaction-390.png); fokus sesudah: `current_password`, invalid control mempunyai deskripsi error. Untuk form web autentikasi, 302 adalah redirect validasi dengan session errors; untuk useHttp operasional, responsnya 422. Native validation sengaja dilewati hanya pada pengujian negative submit yang dicatat.
 
@@ -555,12 +555,12 @@ Search umum masih memerlukan input dan satu aktivasi Cari seperti sebelumnya; pe
 - **Perubahan:** Navigasi ringkas dengan aria-current; pilihan tema dan persistensi tetap sama.
 - **Bukti setara:**
 
-| Lebar | Sebelum | Sesudah |
-| --- | --- | --- |
+| Lebar  | Sebelum                                           | Sesudah                                          |
+| ------ | ------------------------------------------------- | ------------------------------------------------ |
 | 1366px | [Screenshot](evidence/before/appearance-1366.png) | [Screenshot](evidence/after/appearance-1366.png) |
-| 768px | [Screenshot](evidence/before/appearance-768.png) | [Screenshot](evidence/after/appearance-768.png) |
-| 390px | [Screenshot](evidence/before/appearance-390.png) | [Screenshot](evidence/after/appearance-390.png) |
-| 320px | [Screenshot](evidence/before/appearance-320.png) | [Screenshot](evidence/after/appearance-320.png) |
+| 768px  | [Screenshot](evidence/before/appearance-768.png)  | [Screenshot](evidence/after/appearance-768.png)  |
+| 390px  | [Screenshot](evidence/before/appearance-390.png)  | [Screenshot](evidence/after/appearance-390.png)  |
+| 320px  | [Screenshot](evidence/before/appearance-320.png)  | [Screenshot](evidence/after/appearance-320.png)  |
 
 **Hasil terverifikasi:** Awal form/working area y=— → —. Tidak ada overflow halaman atau error JavaScript pada keempat ukuran.
 

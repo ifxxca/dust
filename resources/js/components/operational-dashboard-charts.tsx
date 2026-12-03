@@ -1,4 +1,10 @@
-import { useId, useState, type ReactNode } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import {
+    ChartContainer,
+    ChartTooltip,
+    ChartTooltipContent,
+} from '@/components/ui/chart';
+import { useState, type ReactNode } from 'react';
 import { BarChart3, CircleDot, Table2, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,10 +65,10 @@ export function OperationalPanel({
     contentClassName?: string;
 }) {
     return (
-        <Card className={cn('min-w-0 gap-0 py-0 shadow-none', className)}>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-4 pt-2 pb-1">
+        <Card className={cn('min-w-0 gap-4 py-5', className)}>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-5">
                 <CardTitle>
-                    <h2 className="flex items-center gap-2 text-sm leading-5">
+                    <h2 className="flex items-center gap-2 text-sm leading-5 sm:text-base">
                         {Icon && (
                             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                 <Icon aria-hidden="true" className="size-4" />
@@ -73,7 +79,7 @@ export function OperationalPanel({
                 </CardTitle>
                 {action}
             </CardHeader>
-            <CardContent className={cn('min-w-0 px-4 pb-4', contentClassName)}>
+            <CardContent className={cn('min-w-0 px-5', contentClassName)}>
                 {children}
             </CardContent>
         </Card>
@@ -101,136 +107,123 @@ export function OperationalDonut({
     compact?: boolean;
     icon?: LucideIcon;
 }) {
-    const id = useId();
     const total = data.reduce((sum, row) => sum + row.value, 0);
-    let offset = 0;
     return (
         <OperationalPanel
             title={title}
             icon={icon}
             action={action}
             className="h-full"
-            contentClassName="flex flex-1 flex-col justify-center gap-3"
+            contentClassName="flex flex-1 flex-col justify-center gap-4"
         >
             {description && (
-                <p className="text-xs text-muted-foreground">{description}</p>
+                <p className="text-sm text-muted-foreground">{description}</p>
             )}
-            <div
-                className={cn(
-                    'flex min-w-0 flex-wrap items-center justify-center gap-4 py-2',
-                    compact ? 'gap-3' : 'gap-5',
-                )}
-            >
-                <div
-                    className={cn(
-                        'relative aspect-square shrink-0',
-                        compact ? 'size-26' : 'size-36',
-                    )}
-                >
-                    <svg
-                        viewBox="0 0 120 120"
-                        className="size-full"
-                        role="img"
-                        aria-labelledby={id}
+            <p className="text-sm text-muted-foreground">
+                {totalLabel}:{' '}
+                <strong className="font-semibold text-foreground tabular-nums">
+                    {opNumber(total)}
+                </strong>
+            </p>
+            {total === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">{empty}</p>
+            ) : (
+                <>
+                    <ChartContainer
+                        config={{
+                            value: {
+                                label: totalLabel,
+                                color: 'var(--primary)',
+                            },
+                        }}
+                        className="aspect-auto w-full"
+                        style={{
+                            height: Math.max(
+                                32,
+                                data.filter((row) => row.value > 0).length *
+                                    (compact ? 24 : 20),
+                            ),
+                        }}
+                        aria-label={`${title}: ${data.map((row) => `${row.label ?? row.key} ${row.value}`).join(', ')}`}
                     >
-                        <title
-                            id={id}
-                        >{`${title}: ${total ? data.map((row) => `${row.label ?? row.key} ${row.value}`).join(', ') : empty}`}</title>
-                        <circle
-                            cx="60"
-                            cy="60"
-                            r="47"
-                            fill="none"
-                            stroke="var(--muted)"
-                            strokeWidth="12"
-                        />
-                        {total > 0 &&
-                            data.map((row, index) => {
-                                const percent = (row.value / total) * 100;
-                                const start = offset;
-                                offset += percent;
-                                return (
-                                    row.value > 0 && (
-                                        <circle
-                                            key={row.key}
-                                            cx="60"
-                                            cy="60"
-                                            r="47"
-                                            fill="none"
-                                            stroke={
-                                                row.color ??
-                                                palette[index % palette.length]
-                                            }
-                                            strokeWidth="12"
-                                            pathLength="100"
-                                            strokeDasharray={`${percent} ${100 - percent}`}
-                                            strokeDashoffset={-start}
-                                            transform="rotate(-90 60 60)"
-                                        >
-                                            <title>{`${row.label ?? row.key}: ${opNumber(row.value)} (${opNumber(percent)}%)`}</title>
-                                        </circle>
-                                    )
-                                );
-                            })}
-                    </svg>
-                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1">
-                        <span
-                            className={cn(
-                                'font-semibold tracking-tight tabular-nums',
-                                compact ? 'text-xl' : 'text-2xl',
-                            )}
+                        <BarChart
+                            accessibilityLayer
+                            layout="vertical"
+                            data={data
+                                .filter((row) => row.value > 0)
+                                .map((row) => ({
+                                    ...row,
+                                    label: row.label ?? row.key,
+                                }))}
+                            margin={{ top: 0, bottom: 0, left: 0, right: 0 }}
                         >
-                            {opNumber(total)}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            {totalLabel}
-                        </span>
-                    </div>
-                </div>
-                {total === 0 ? (
-                    <p className="min-w-0 flex-1 basis-40 text-sm text-muted-foreground">
-                        {empty}
-                    </p>
-                ) : (
-                    <ul className="flex min-w-0 flex-1 basis-40 flex-col gap-3 text-xs">
+                            <XAxis type="number" allowDecimals={false} hide />
+                            <YAxis type="category" dataKey="label" hide />
+                            <ChartTooltip
+                                content={
+                                    <ChartTooltipContent
+                                        nameKey="label"
+                                        hideLabel
+                                    />
+                                }
+                            />
+                            <Bar
+                                dataKey="value"
+                                maxBarSize={16}
+                                radius={3}
+                                isAnimationActive={false}
+                            >
+                                {data
+                                    .filter((row) => row.value > 0)
+                                    .map((row) => (
+                                        <Cell
+                                            key={row.key}
+                                            fill={
+                                                row.color ??
+                                                palette[
+                                                    data.indexOf(row) %
+                                                        palette.length
+                                                ]
+                                            }
+                                        />
+                                    ))}
+                            </Bar>
+                        </BarChart>
+                    </ChartContainer>
+                    <ul className="flex min-w-0 flex-col gap-2 text-sm">
                         {data
                             .filter((row) => row.value > 0)
-                            .map((row) => {
-                                const index = data.indexOf(row);
-                                return (
-                                    <li
-                                        key={row.key}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <span
-                                            aria-hidden="true"
-                                            className="size-2 shrink-0 rounded-full"
-                                            style={{
-                                                backgroundColor:
-                                                    row.color ??
-                                                    palette[
-                                                        index % palette.length
-                                                    ],
-                                            }}
-                                        />
-                                        <span className="min-w-0 flex-1">
-                                            {row.label ?? row.key}
-                                        </span>
-                                        <span className="font-semibold tabular-nums">
-                                            {opNumber(row.value)}
-                                        </span>
-                                        <span className="w-12 shrink-0 text-right text-muted-foreground tabular-nums">
-                                            {opNumber(
-                                                (row.value / total) * 100,
-                                            )}
-                                            %
-                                        </span>
-                                    </li>
-                                );
-                            })}
+                            .map((row) => (
+                                <li
+                                    key={row.key}
+                                    className="flex items-center gap-2"
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className="size-2 shrink-0 rounded-full"
+                                        style={{
+                                            backgroundColor:
+                                                row.color ??
+                                                palette[
+                                                    data.indexOf(row) %
+                                                        palette.length
+                                                ],
+                                        }}
+                                    />
+                                    <span className="min-w-0 flex-1">
+                                        {row.label ?? row.key}
+                                    </span>
+                                    <span className="font-semibold tabular-nums">
+                                        {opNumber(row.value)}
+                                    </span>
+                                    <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                                        {opNumber((row.value / total) * 100)}%
+                                    </span>
+                                </li>
+                            ))}
                     </ul>
-                )}
-            </div>
+                </>
+            )}
             {footer}
         </OperationalPanel>
     );
@@ -249,39 +242,14 @@ export function OperationalActivityChart({
     daily: OperationalOverviewData['daily'];
 }) {
     const [metric, setMetric] = useState<Metric>('tasks');
-    const [focused, setFocused] = useState<number | null>(null);
-    const activeIndex = Math.min(
-        focused ??
-            Math.max(
-                0,
-                daily.findLastIndex((row) => row[metric] > 0),
-            ),
-        daily.length - 1,
-    );
-    const active = daily[activeIndex];
-    const maximum = Math.max(1, ...daily.map((row) => row[metric]));
-    const step =
-        maximum <= 4
-            ? 1
-            : Math.ceil(
-                  maximum / 3 / 10 ** Math.floor(Math.log10(maximum / 3)),
-              ) *
-              10 ** Math.floor(Math.log10(maximum / 3));
-    const ceiling = Math.ceil(maximum / step) * step;
-    const ticks = Array.from(
-        { length: Math.ceil(ceiling / step) + 1 },
-        (_, index) => index * step,
-    );
-    const width = 700 / Math.max(1, daily.length);
-    const interval = Math.max(1, Math.ceil(daily.length / 9));
     const metricLabel = metrics.find(([key]) => key === metric)![1];
-    const gradient = useId();
     return (
         <Dialog>
             <OperationalPanel
                 title="Aktivitas harian"
                 icon={BarChart3}
                 className="h-full"
+                contentClassName="flex flex-1 flex-col"
                 action={
                     <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1">
                         <ToggleGroup
@@ -290,17 +258,17 @@ export function OperationalActivityChart({
                             onValueChange={(value) => {
                                 if (value) {
                                     setMetric(value as Metric);
-                                    setFocused(null);
                                 }
                             }}
                             aria-label="Metrik aktivitas"
-                            className="max-w-full flex-wrap rounded-lg bg-muted/60 p-0.5"
+                            variant="outline"
+                            className="max-w-full flex-wrap"
                         >
                             {metrics.map(([key, label]) => (
                                 <ToggleGroupItem
                                     key={key}
                                     value={key}
-                                    className="min-h-11 px-3 text-xs data-[state=on]:bg-primary/10 data-[state=on]:text-primary sm:h-8 sm:min-h-8"
+                                    className="min-h-11 px-3 sm:min-h-9"
                                 >
                                     {label}
                                 </ToggleGroupItem>
@@ -319,119 +287,58 @@ export function OperationalActivityChart({
                     </div>
                 }
             >
-                <div className="flex h-36 gap-2 pt-3 sm:h-36">
-                    <div
-                        aria-hidden="true"
-                        className="flex w-6 shrink-0 flex-col justify-between pb-1 text-right text-[11px] text-muted-foreground tabular-nums"
-                    >
-                        {[...ticks].reverse().map((tick) => (
-                            <span key={tick}>{opNumber(tick)}</span>
-                        ))}
-                    </div>
-                    <svg
-                        viewBox="0 0 700 180"
-                        preserveAspectRatio="none"
-                        role="img"
-                        aria-label={`Grafik ${metricLabel.toLowerCase()} harian`}
-                        className="h-full min-w-0 flex-1 text-primary"
-                    >
-                        <defs>
-                            <linearGradient
-                                id={gradient}
-                                x1="0"
-                                y1="0"
-                                x2="0"
-                                y2="1"
-                            >
-                                <stop
-                                    offset="0%"
-                                    stopColor="currentColor"
-                                    stopOpacity="0.7"
-                                />
-                                <stop
-                                    offset="100%"
-                                    stopColor="currentColor"
-                                    stopOpacity="0.3"
-                                />
-                            </linearGradient>
-                        </defs>
-                        {ticks.map((tick) => (
-                            <line
-                                key={tick}
-                                x1="0"
-                                x2="700"
-                                y1={176 - (tick / ceiling) * 172}
-                                y2={176 - (tick / ceiling) * 172}
-                                stroke="var(--border)"
-                                opacity="0.65"
-                                vectorEffect="non-scaling-stroke"
-                            />
-                        ))}
-                        {daily.map((row, index) => {
-                            const height = (row[metric] / ceiling) * 172;
-                            return (
-                                <rect
-                                    key={row.date}
-                                    x={index * width + width * 0.16}
-                                    y={176 - height}
-                                    width={Math.min(width * 0.68, 55)}
-                                    height={
-                                        row[metric] > 0
-                                            ? Math.max(1, height)
-                                            : 0
-                                    }
-                                    rx="2"
-                                    fill={
-                                        index === activeIndex
-                                            ? 'currentColor'
-                                            : `url(#${gradient})`
-                                    }
-                                    tabIndex={row[metric] > 0 ? 0 : -1}
-                                    role="graphics-symbol"
-                                    aria-label={`${opDate(row.date)}: ${row[metric]}`}
-                                    className="outline-none focus:stroke-foreground focus:stroke-2"
-                                    onPointerEnter={() => setFocused(index)}
-                                    onFocus={() => setFocused(index)}
-                                >
-                                    <title>{`${opDate(row.date)}: ${opNumber(row[metric])}`}</title>
-                                </rect>
-                            );
-                        })}
-                    </svg>
-                </div>
-                <div
-                    aria-hidden="true"
-                    className="mt-1 ml-8 flex justify-between gap-1 text-[10px] text-muted-foreground sm:text-[11px] [&>span:nth-child(even)]:hidden sm:[&>span:nth-child(even)]:inline"
+                <ChartContainer
+                    config={{
+                        [metric]: {
+                            label: metricLabel,
+                            color: 'var(--primary)',
+                        },
+                    }}
+                    className="aspect-auto h-56 min-h-56 w-full flex-1"
+                    aria-label={`Grafik ${metricLabel.toLowerCase()} harian: ${daily.map((row) => `${opDate(row.date)}: ${opNumber(row[metric])}`).join(', ')}`}
                 >
-                    {daily
-                        .filter(
-                            (_, index) =>
-                                index % interval === 0 ||
-                                index === daily.length - 1,
-                        )
-                        .map((row) => (
-                            <span key={row.date} className="whitespace-nowrap">
-                                {opDate(row.date)}
-                            </span>
-                        ))}
-                </div>
-                <div
-                    className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
-                    aria-live="polite"
-                >
-                    <span className="flex items-center gap-2">
-                        <span
-                            aria-hidden="true"
-                            className="size-2 rounded-full bg-primary"
+                    <BarChart
+                        accessibilityLayer
+                        data={daily}
+                        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                    >
+                        <CartesianGrid vertical={false} />
+                        <XAxis
+                            dataKey="date"
+                            tickFormatter={opDate}
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={24}
                         />
-                        {metricLabel}
-                    </span>
-                    <span className="text-muted-foreground">
-                        {active
-                            ? `${opDate(active.date)} · ${opNumber(active[metric])} ${metricLabel.toLowerCase()}`
-                            : 'Belum ada aktivitas'}
-                    </span>
-                </div>
+                        <YAxis
+                            allowDecimals={false}
+                            tickLine={false}
+                            axisLine={false}
+                            width={36}
+                        />
+                        <ChartTooltip
+                            content={
+                                <ChartTooltipContent
+                                    labelFormatter={(value) =>
+                                        opDate(String(value))
+                                    }
+                                />
+                            }
+                        />
+                        <Bar
+                            dataKey={metric}
+                            fill={'var(--color-' + metric + ')'}
+                            maxBarSize={28}
+                            radius={[3, 3, 0, 0]}
+                            isAnimationActive={false}
+                        />
+                    </BarChart>
+                </ChartContainer>
+                {!daily.some((row) => row[metric] > 0) && (
+                    <p className="text-xs text-muted-foreground">
+                        Belum ada aktivitas
+                    </p>
+                )}
                 <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>Data aktivitas harian</DialogTitle>

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHostSampler, readHostMetrics } from '../src/host-telemetry.mjs';
 
-test('host CPU is a measured delta and an event cannot renew its observation timestamp', async () => {
+void test('host CPU is a measured delta and an event cannot renew its observation timestamp', async () => {
     let now = new Date('2026-11-06T08:00:00Z');
     let total = 1000,
         idle = 400,
@@ -49,7 +49,7 @@ test('host CPU is a measured delta and an event cannot renew its observation tim
     assert.equal((await sample()).history.length, 40);
 });
 
-test('native host measurements use OS memory uptime and the actual telemetry volume', async () => {
+void test('native host measurements use OS memory uptime and the actual telemetry volume', async () => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'host-metrics-'));
     try {
         const metrics = await readHostMetrics(directory);

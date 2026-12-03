@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 export type ReceiptRecipientStatuses = Record<
     string,
     { status: string; last_error?: string | null }
@@ -26,15 +27,17 @@ export function ReceiptRecipientStatus({
                 <li key={email} className="space-y-1 py-2 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="min-w-0 break-all">{email}</span>
-                        <span
-                            className={
+                        <Badge
+                            variant={
                                 ['FAILED', 'UNKNOWN'].includes(result.status)
-                                    ? 'text-amber-700 dark:text-amber-300'
-                                    : 'text-muted-foreground'
+                                    ? 'warning'
+                                    : result.status === 'DELIVERED'
+                                      ? 'success'
+                                      : 'secondary'
                             }
                         >
                             {labels[result.status] ?? result.status}
-                        </span>
+                        </Badge>
                     </div>
                     {result.last_error && (
                         <p className="text-xs text-muted-foreground">

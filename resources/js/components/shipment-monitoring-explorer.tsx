@@ -43,7 +43,7 @@ import {
     monitoringDateInput,
     type TrackingFilters,
 } from '@/lib/shipment-monitoring';
-import { cn } from '@/lib/utils';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { attention, index } from '@/routes/shipment-monitoring';
 import type { JneCustomer } from '@/types/jne';
 import type {
@@ -235,30 +235,24 @@ export default function MonitoringExplorer({
                 current={queue ? 'attention' : 'shipments'}
                 filters={applied}
             />
-            <nav
+            <ToggleGroup
+                type="single"
+                value={selectedTab}
+                variant="outline"
                 aria-label={queue ? 'Kategori perhatian' : 'Status resi'}
-                className="flex min-w-0 gap-x-3 overflow-x-auto overscroll-x-contain border-b sm:flex-wrap sm:gap-y-1"
+                className="flex min-w-0 flex-wrap justify-start gap-2"
             >
                 {tabs.map((tab) => (
-                    <Button
+                    <ToggleGroupItem
+                        value={tab.key}
                         key={tab.key}
-                        type="button"
-                        variant="ghost"
                         disabled={busy}
-                        aria-current={
-                            selectedTab === tab.key ? 'page' : undefined
-                        }
                         title={
                             'disabled' in tab && tab.disabled
                                 ? 'Pilih batas pembaruan dalam Filter terlebih dahulu'
                                 : undefined
                         }
-                        className={cn(
-                            'h-auto min-h-11 shrink-0 rounded-none border-b-2 px-2 text-xs whitespace-nowrap',
-                            selectedTab === tab.key
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-muted-foreground',
-                        )}
+                        className="h-auto min-h-11 px-3 text-xs whitespace-normal"
                         onClick={() => {
                             if ('disabled' in tab && tab.disabled) {
                                 form.setData('attention', 'stale');
@@ -278,9 +272,9 @@ export default function MonitoringExplorer({
                                 ? 'Atur batas'
                                 : trackingNumber(tab.count)}
                         </span>
-                    </Button>
+                    </ToggleGroupItem>
                 ))}
-            </nav>
+            </ToggleGroup>
             <form
                 onSubmit={(event) => {
                     event.preventDefault();

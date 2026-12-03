@@ -465,9 +465,13 @@ export default function PickupMonitoring({
                     : undefined
             }
         >
-            <button
+            <Button
+                variant="ghost"
                 type="button"
-                className="flex min-h-11 items-center gap-1 focus-visible:outline-2 focus-visible:outline-ring"
+                className={cn(
+                    'h-auto min-h-11 justify-start whitespace-normal',
+                    'flex min-h-11 items-center gap-1 focus-visible:outline-2 focus-visible:outline-ring',
+                )}
                 onClick={() => sort(key)}
             >
                 {label}
@@ -478,7 +482,7 @@ export default function PickupMonitoring({
                 ) : (
                     <ArrowDown className="size-3" aria-hidden="true" />
                 )}
-            </button>
+            </Button>
         </TableHead>
     );
     const cell = (result: PickupResult, key: string) => {
@@ -1166,10 +1170,14 @@ export default function PickupMonitoring({
                                                 >
                                                     {result.customer_name}
                                                 </p>
-                                                <button
+                                                <Button
+                                                    variant="ghost"
                                                     data-quick
                                                     type="button"
-                                                    className="mt-1 max-w-full truncate text-xs text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                                    className={cn(
+                                                        'h-auto min-h-11 justify-start whitespace-normal',
+                                                        'mt-1 max-w-full truncate text-xs text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring',
+                                                    )}
                                                     aria-label={
                                                         'Detail pickup ' +
                                                         result.reference
@@ -1182,7 +1190,7 @@ export default function PickupMonitoring({
                                                     }
                                                 >
                                                     {result.reference}
-                                                </button>
+                                                </Button>
                                             </TableCell>
                                             <TableCell>
                                                 <span className="block">
@@ -1259,10 +1267,14 @@ export default function PickupMonitoring({
                                             <p className="truncate text-sm font-medium">
                                                 {result.customer_name}
                                             </p>
-                                            <button
+                                            <Button
+                                                variant="ghost"
                                                 data-quick
                                                 type="button"
-                                                className="inline-flex min-h-11 max-w-full items-center truncate text-xs text-primary"
+                                                className={cn(
+                                                    'h-auto min-h-11 justify-start whitespace-normal',
+                                                    'inline-flex min-h-11 max-w-full items-center truncate text-xs text-primary',
+                                                )}
                                                 aria-label={
                                                     'Detail pickup ' +
                                                     result.reference
@@ -1275,7 +1287,7 @@ export default function PickupMonitoring({
                                                 }
                                             >
                                                 {result.reference}
-                                            </button>
+                                            </Button>
                                             <p className="text-xs text-muted-foreground">
                                                 {result.staff_name ??
                                                     'Belum ditugaskan'}{' '}

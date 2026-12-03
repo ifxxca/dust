@@ -180,9 +180,13 @@ export async function startHybridService(config, emit = () => {}) {
                 sources: [...slots.keys()],
                 browsers: slots.size,
                 cashless_entry: Boolean(config.cashlessEntryEnabled),
-                cashless_per_user_accounts: Boolean(config.cashlessPerUserAccounts),
+                cashless_per_user_accounts: Boolean(
+                    config.cashlessPerUserAccounts,
+                ),
                 cashless_concurrency: cashlessPool ? 5 : 1,
-                cashless_source: config.cashlessPerUserAccounts ? 'roberto' : 'batch',
+                cashless_source: config.cashlessPerUserAccounts
+                    ? 'roberto'
+                    : 'batch',
             };
         }
         if (

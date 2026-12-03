@@ -16,14 +16,14 @@ Tanggal audit: **24 Oktober 2026**, zona waktu operasional aplikasi Asia/Jakarta
 
 Kedua skill yang diminta tersedia dan digunakan. Tidak ada skill yang dipalsukan atau dianggap terpasang hanya dari namanya.
 
-| Skill / bahan | Lokasi atau sumber | Cara dipakai |
-| --- | --- | --- |
-| web-design-guidelines | `C:/Users/copol/.codex/skills/web-design-guidelines/SKILL.md` | SKILL.md dibaca; sumber pedoman terbaru di-fetch untuk audit; temuan memiliki indeks ringkas file:line |
-| Vercel Web Interface Guidelines | [command.md](https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md) | Dasar audit labels, keyboard, forms, URL state, feedback, responsive, contrast, motion dan recovery; tidak disalin penuh ke laporan |
-| ui-ux-pro-max | `C:/Users/copol/.codex/skills/ui-ux-pro-max/SKILL.md` | SKILL.md dibaca; kategori prioritas dan kontrak pencarian diterapkan pada masalah spesifik |
-| UI/UX supporting references | Skill directory: `references/quick-reference.md`, `references/pro-rules.md` | Semua kategori quick-reference dan pro-rules diperiksa; rekomendasi native/mobile dipisahkan dari persyaratan web |
-| UI/UX targeted search | Script lokal skill; query `error summary validation` domain ux, `focus not obscured` domain ux, `keyboard table filtering` stack shadcn | Hasil relevan diverifikasi sebelum digunakan; tidak menghasilkan design direction baru karena ini audit, bukan redesign |
-| Supporting project skills | shadcn, Tailwind CSS development, Inertia React development, agent-browser | Referensi composition/forms/styling/base-vs-Radix/icons dan konvensi frontend membantu menilai versi aktual; CLI agent-browser tidak tersedia, sehingga fallback yang sudah terpasang digunakan |
+| Skill / bahan                   | Lokasi atau sumber                                                                                                                      | Cara dipakai                                                                                                                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| web-design-guidelines           | `C:/Users/copol/.codex/skills/web-design-guidelines/SKILL.md`                                                                           | SKILL.md dibaca; sumber pedoman terbaru di-fetch untuk audit; temuan memiliki indeks ringkas file:line                                                                                          |
+| Vercel Web Interface Guidelines | [command.md](https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md)                                    | Dasar audit labels, keyboard, forms, URL state, feedback, responsive, contrast, motion dan recovery; tidak disalin penuh ke laporan                                                             |
+| ui-ux-pro-max                   | `C:/Users/copol/.codex/skills/ui-ux-pro-max/SKILL.md`                                                                                   | SKILL.md dibaca; kategori prioritas dan kontrak pencarian diterapkan pada masalah spesifik                                                                                                      |
+| UI/UX supporting references     | Skill directory: `references/quick-reference.md`, `references/pro-rules.md`                                                             | Semua kategori quick-reference dan pro-rules diperiksa; rekomendasi native/mobile dipisahkan dari persyaratan web                                                                               |
+| UI/UX targeted search           | Script lokal skill; query `error summary validation` domain ux, `focus not obscured` domain ux, `keyboard table filtering` stack shadcn | Hasil relevan diverifikasi sebelum digunakan; tidak menghasilkan design direction baru karena ini audit, bukan redesign                                                                         |
+| Supporting project skills       | shadcn, Tailwind CSS development, Inertia React development, agent-browser                                                              | Referensi composition/forms/styling/base-vs-Radix/icons dan konvensi frontend membantu menilai versi aktual; CLI agent-browser tidak tersedia, sehingga fallback yang sudah terpasang digunakan |
 
 Tidak menganggap semua rekomendasi skill sebagai persyaratan WCAG. Misalnya ukuran target native 44/48 berbeda dari minimum AA web 24 CSS px beserta pengecualiannya. Preferensi estetika diberi label C, bukan defect objektif.
 
@@ -57,44 +57,44 @@ Timestamp tidak membuktikan isi bundle berbeda, tetapi kesetaraan byte antara so
 
 ## Viewport dan tema
 
-| Kondisi | Cakupan | Hasil yang dapat disimpulkan |
-| --- | --- | --- |
-| Desktop 1440×1000 | Seluruh keluarga halaman bisnis, auth dasar, settings, role variants | Render/capture dasar; tidak berarti seluruh mutation dan branch lulus |
-| Mobile 375×812 | Dashboard, task/create, user/customer, jadwal, hasil, handover list/detail, shipment, report/settings/history, dialog | Tidak ada overflow dokumen pada ukuran teks normal yang disampel; handover selection memiliki masalah jarak ke panel |
-| Tablet 768×1024 | Dashboard, operasi, hasil, handover, shipment | Tidak ada overflow dokumen pada sampel normal; tidak mencakup semua tablet/orientasi |
-| Narrow 320×768 | Dashboard, operasi, handover detail, shipment | Tidak ada overflow dokumen pada ukuran teks normal pada empat sampel |
-| Landscape 812×375 | Operasional pickup | Dokumen tidak meluber pada sampel; keyboard virtual tidak disimulasikan |
-| Light/dark | Enam capture dark berbasis class serta actual header theme toggle pada dashboard | Actual toggle memastikan class dan color-scheme dark; hasil kontras menggunakan state ini setelah transisi selesai |
-| Teks diperbesar 200% | Root font-size pada dashboard 375 px | Overflow terukur akibat donut; bukan pengganti browser zoom 200/400% atau seluruh pengujian Reflow |
-| Reduced motion | Dialog dengan media preference reduce | Computed animation masih enter 0,2 s; UI-14 |
+| Kondisi              | Cakupan                                                                                                               | Hasil yang dapat disimpulkan                                                                                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Desktop 1440×1000    | Seluruh keluarga halaman bisnis, auth dasar, settings, role variants                                                  | Render/capture dasar; tidak berarti seluruh mutation dan branch lulus                                                |
+| Mobile 375×812       | Dashboard, task/create, user/customer, jadwal, hasil, handover list/detail, shipment, report/settings/history, dialog | Tidak ada overflow dokumen pada ukuran teks normal yang disampel; handover selection memiliki masalah jarak ke panel |
+| Tablet 768×1024      | Dashboard, operasi, hasil, handover, shipment                                                                         | Tidak ada overflow dokumen pada sampel normal; tidak mencakup semua tablet/orientasi                                 |
+| Narrow 320×768       | Dashboard, operasi, handover detail, shipment                                                                         | Tidak ada overflow dokumen pada ukuran teks normal pada empat sampel                                                 |
+| Landscape 812×375    | Operasional pickup                                                                                                    | Dokumen tidak meluber pada sampel; keyboard virtual tidak disimulasikan                                              |
+| Light/dark           | Enam capture dark berbasis class serta actual header theme toggle pada dashboard                                      | Actual toggle memastikan class dan color-scheme dark; hasil kontras menggunakan state ini setelah transisi selesai   |
+| Teks diperbesar 200% | Root font-size pada dashboard 375 px                                                                                  | Overflow terukur akibat donut; bukan pengganti browser zoom 200/400% atau seluruh pengujian Reflow                   |
+| Reduced motion       | Dialog dengan media preference reduce                                                                                 | Computed animation masih enter 0,2 s; UI-14                                                                          |
 
 Tabel yang menggulir horizontal di container sendiri tidak dihitung otomatis sebagai kegagalan layout. Pengukuran overflow dokumen membandingkan scrollWidth dengan innerWidth, bukan penilaian semua teks terpotong atau seluruh tabel dapat dipakai.
 
 ## Matriks pengujian state dan interaksi
 
-| Yang diperiksa | Metode / state | Hasil / bukti | Batasan |
-| --- | --- | --- | --- |
-| Default routes | Navigasi dan screenshot route nyata dengan auth fixture | 59 record dasar, 0 console/page-error event dalam run dasar | Bukan bukti backend/worker tidak mempunyai error lain |
-| Role navigation | Login empat role; admin, CS, pickup, retail screens | Sidebar lebih ringkas sesuai role; admin JNE pages terpisah | Tidak melakukan full permission/security test atau seluruh kombinasi role/task |
-| Customer search | Query Customer Audit 2, reload | Search bekerja; reload menghapus filter, UI-05 | Back/forward seluruh daftar lain belum diuji |
-| Pagination | Customer 28 data, pindah halaman | Pagination bekerja; konteks page tidak masuk URL | Tidak benchmark ratusan ribu row atau 100+ account nyata |
-| Long content | Nama customer sangat panjang; alamat/detail, table states | Layout teramati pada desktop/mobile tanpa overflow dokumen normal | Tidak menguji seluruh format AWB/alamat/lang seluruh sistem |
-| Loading | GET customer sengaja ditunda oleh browser route gate | Skeleton/loading tertangkap | Latensi **diinjeksi**; bukan pengukuran kecepatan server aktual |
-| Error dan recovery | Respons GET customer sengaja diganti HTTP 500, lalu injeksi dilepas dan Muat Ulang | Alert/error/retry muncul dan pemulihan berhasil | Error **diinjeksi**, bukan bug backend yang ditemukan |
-| Validasi form | Submit customer nama/alamat tanpa kanal kontak | HTTP 422 asli aplikasi fixture; field invalid, error/fokus/scroll UI-03 | Tidak ada customer baru yang berhasil disimpan dari percobaan invalid |
-| Draft close | Isi customer lalu Escape dan buka ulang | Draft kosong tanpa konfirmasi, UI-02 | Browser reproduction pada customer, dialog pickup serupa hanya source review |
-| Customer picker | Buka combobox pada Buat Pickup | Dialog bernama, data/page tersedia; asosiasi label caller kurang, UI-09 | Tidak membuat task dari picker |
-| Shipment filtered/empty | Status DELIVERED dan query yang sengaja tidak ada | Filtered rows dan empty state tertangkap | Tidak menguji semua kombinasi service/server/date |
-| Sorting | Hasil Pickup monitoring=pickup, klik header customer | URL sort/direction berubah; TH tanpa aria-sort, UI-08 | Tidak menyimpulkan urutan backend salah |
-| Sheet keyboard | Shipment quick detail, 12 Tab, Escape, tunggu hidden | Focus trap dan return ke action trigger lulus | Bukan screen-reader audit dan bukan semua overlay |
-| Dialog states | Customer mobile/desktop, customer picker, report run Detail & log | Named title/description; log fixture tersedia | Semua editor schedule/user/profile belum dibuka dalam tiap error state |
-| Handover mobile | Session 12 task, pilih pertama | Panel verification top 1.997,5 px, scrollY 0; UI-04 | Tidak mengirim verify/close/reopen |
-| Theme | Actual header light/dark toggle; Appearance controls | Tema berubah; kontras dan selected semantics UI-01/UI-11 | Tidak mengukur semua status/hover/focus themes |
-| Keyboard bypass | Tab pertama dashboard dan inspeksi shell | Tidak ada skip link; main landmark tersedia, UI-10 | Tidak diberi label WCAG failure otomatis |
-| POP flow | Pickup staff task fixture: outcome, simpan kunjungan, jumlah 2, ke bukti | Sampai tahap photo/signature berhasil; bukti screenshot | Tidak menggambar tanda tangan, upload file, review final, atau mengirim POP |
-| Security confirmation | Password confirmation akun fixture | Gate berhasil dilewati, form security dirender | Password/profile tidak diubah; tidak menghapus akun |
-| Reset form | Token audit invalid | Form dirender | Tidak meminta email reset atau membuktikan token valid |
-| 404 | Route audit yang sengaja tidak ada | Default 404 tanpa app recovery, UI-12 | Bukan tautan menu rusak atau bukti error 500 sama |
+| Yang diperiksa          | Metode / state                                                                     | Hasil / bukti                                                           | Batasan                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Default routes          | Navigasi dan screenshot route nyata dengan auth fixture                            | 59 record dasar, 0 console/page-error event dalam run dasar             | Bukan bukti backend/worker tidak mempunyai error lain                          |
+| Role navigation         | Login empat role; admin, CS, pickup, retail screens                                | Sidebar lebih ringkas sesuai role; admin JNE pages terpisah             | Tidak melakukan full permission/security test atau seluruh kombinasi role/task |
+| Customer search         | Query Customer Audit 2, reload                                                     | Search bekerja; reload menghapus filter, UI-05                          | Back/forward seluruh daftar lain belum diuji                                   |
+| Pagination              | Customer 28 data, pindah halaman                                                   | Pagination bekerja; konteks page tidak masuk URL                        | Tidak benchmark ratusan ribu row atau 100+ account nyata                       |
+| Long content            | Nama customer sangat panjang; alamat/detail, table states                          | Layout teramati pada desktop/mobile tanpa overflow dokumen normal       | Tidak menguji seluruh format AWB/alamat/lang seluruh sistem                    |
+| Loading                 | GET customer sengaja ditunda oleh browser route gate                               | Skeleton/loading tertangkap                                             | Latensi **diinjeksi**; bukan pengukuran kecepatan server aktual                |
+| Error dan recovery      | Respons GET customer sengaja diganti HTTP 500, lalu injeksi dilepas dan Muat Ulang | Alert/error/retry muncul dan pemulihan berhasil                         | Error **diinjeksi**, bukan bug backend yang ditemukan                          |
+| Validasi form           | Submit customer nama/alamat tanpa kanal kontak                                     | HTTP 422 asli aplikasi fixture; field invalid, error/fokus/scroll UI-03 | Tidak ada customer baru yang berhasil disimpan dari percobaan invalid          |
+| Draft close             | Isi customer lalu Escape dan buka ulang                                            | Draft kosong tanpa konfirmasi, UI-02                                    | Browser reproduction pada customer, dialog pickup serupa hanya source review   |
+| Customer picker         | Buka combobox pada Buat Pickup                                                     | Dialog bernama, data/page tersedia; asosiasi label caller kurang, UI-09 | Tidak membuat task dari picker                                                 |
+| Shipment filtered/empty | Status DELIVERED dan query yang sengaja tidak ada                                  | Filtered rows dan empty state tertangkap                                | Tidak menguji semua kombinasi service/server/date                              |
+| Sorting                 | Hasil Pickup monitoring=pickup, klik header customer                               | URL sort/direction berubah; TH tanpa aria-sort, UI-08                   | Tidak menyimpulkan urutan backend salah                                        |
+| Sheet keyboard          | Shipment quick detail, 12 Tab, Escape, tunggu hidden                               | Focus trap dan return ke action trigger lulus                           | Bukan screen-reader audit dan bukan semua overlay                              |
+| Dialog states           | Customer mobile/desktop, customer picker, report run Detail & log                  | Named title/description; log fixture tersedia                           | Semua editor schedule/user/profile belum dibuka dalam tiap error state         |
+| Handover mobile         | Session 12 task, pilih pertama                                                     | Panel verification top 1.997,5 px, scrollY 0; UI-04                     | Tidak mengirim verify/close/reopen                                             |
+| Theme                   | Actual header light/dark toggle; Appearance controls                               | Tema berubah; kontras dan selected semantics UI-01/UI-11                | Tidak mengukur semua status/hover/focus themes                                 |
+| Keyboard bypass         | Tab pertama dashboard dan inspeksi shell                                           | Tidak ada skip link; main landmark tersedia, UI-10                      | Tidak diberi label WCAG failure otomatis                                       |
+| POP flow                | Pickup staff task fixture: outcome, simpan kunjungan, jumlah 2, ke bukti           | Sampai tahap photo/signature berhasil; bukti screenshot                 | Tidak menggambar tanda tangan, upload file, review final, atau mengirim POP    |
+| Security confirmation   | Password confirmation akun fixture                                                 | Gate berhasil dilewati, form security dirender                          | Password/profile tidak diubah; tidak menghapus akun                            |
+| Reset form              | Token audit invalid                                                                | Form dirender                                                           | Tidak meminta email reset atau membuktikan token valid                         |
+| 404                     | Route audit yang sengaja tidak ada                                                 | Default 404 tanpa app recovery, UI-12                                   | Bukan tautan menu rusak atau bukti error 500 sama                              |
 
 ## Pengukuran kontras dan batasnya
 
@@ -106,18 +106,18 @@ Screenshot mendukung konteks visual; angka rasio berasal dari computed colors, b
 
 ## Bukti terstruktur
 
-| File | Isi |
-| --- | --- |
-| [routes.json](evidence/routes.json) | Seluruh 135 route definitions dari Artisan, termasuk method/name/middleware |
-| [frontend-inventory.json](evidence/frontend-inventory.json) | 215 file; import/tag/control/line dan kandidat state; bukan daftar defect otomatis |
-| [browser-results.json](evidence/browser-results.json) | 59 baseline records: URL, viewport, headings, dialog/label candidates, overflow, screenshot dan error events |
-| [interaction-results.json](evidence/interaction-results.json) | 23 record termasuk live-app unavailable, validation, loading/error injection, draft, filters, focus, contrast, 404 |
-| [follow-up-results.json](evidence/follow-up-results.json) | Security, reset preview, appearance semantics, mobile dialog, 320 px, text enlargement, keyboard/picker; juga catatan interruption harness |
-| [extra-results.json](evidence/extra-results.json) | POP yang dilanjutkan dari state tersimpan hingga bukti dan reduced-motion computed style |
-| [source-baseline.json](evidence/source-baseline.json) | Hash sumber sebelum audit |
-| [source-integrity.json](evidence/source-integrity.json) | Perbandingan 284 hash, source unchanged, status git snapshot |
-| [build-parity.json](evidence/build-parity.json) | Metadata timestamp enam source area JNE versus manifest; risiko source/build parity, bukan defect aplikasi yang disimpulkan |
-| [document-validation.json](evidence/document-validation.json) | Pemeriksaan enam dokumen, tautan lokal, batas nomor baris, ID temuan dan jumlah screenshot |
+| File                                                          | Isi                                                                                                                                        |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| [routes.json](evidence/routes.json)                           | Seluruh 135 route definitions dari Artisan, termasuk method/name/middleware                                                                |
+| [frontend-inventory.json](evidence/frontend-inventory.json)   | 215 file; import/tag/control/line dan kandidat state; bukan daftar defect otomatis                                                         |
+| [browser-results.json](evidence/browser-results.json)         | 59 baseline records: URL, viewport, headings, dialog/label candidates, overflow, screenshot dan error events                               |
+| [interaction-results.json](evidence/interaction-results.json) | 23 record termasuk live-app unavailable, validation, loading/error injection, draft, filters, focus, contrast, 404                         |
+| [follow-up-results.json](evidence/follow-up-results.json)     | Security, reset preview, appearance semantics, mobile dialog, 320 px, text enlargement, keyboard/picker; juga catatan interruption harness |
+| [extra-results.json](evidence/extra-results.json)             | POP yang dilanjutkan dari state tersimpan hingga bukti dan reduced-motion computed style                                                   |
+| [source-baseline.json](evidence/source-baseline.json)         | Hash sumber sebelum audit                                                                                                                  |
+| [source-integrity.json](evidence/source-integrity.json)       | Perbandingan 284 hash, source unchanged, status git snapshot                                                                               |
+| [build-parity.json](evidence/build-parity.json)               | Metadata timestamp enam source area JNE versus manifest; risiko source/build parity, bukan defect aplikasi yang disimpulkan                |
+| [document-validation.json](evidence/document-validation.json) | Pemeriksaan enam dokumen, tautan lokal, batas nomor baris, ID temuan dan jumlah screenshot                                                 |
 
 Kendala harness yang dibedakan dari defect aplikasi: percobaan awal menggunakan locator login yang tidak sesuai label Indonesia, konfigurasi cwd webserver awal, write ulang JSON yang sempat terkunci setelah 59 capture tersimpan, dan locator POP yang mengasumsikan task masih di langkah awal. Setup/locator dikoreksi; tahap POP dilanjutkan pada run extra. Catatan interruption disimpan sebagai transparansi, **tidak dipakai sebagai bukti app crash**. Screenshot setup/interruption yang menyesatkan dipindahkan ke output sementara, bukan galeri hasil aplikasi.
 
@@ -125,20 +125,20 @@ Kendala harness yang dibedakan dari defect aplikasi: percobaan awal menggunakan 
 
 Tersedia **97 PNG** dalam [screenshots](screenshots/). Sebagian berupa full-page screenshot yang jauh lebih tinggi daripada viewport; ukuran viewport ada di JSON. Pilihan berikut mencakup keluarga tugas dan state utama. Gambar adalah aplikasi aktual dengan fixture, bukan mockup.
 
-| Bukti | Screenshot |
-| --- | --- |
-| Dashboard desktop / actual dark / mobile | [Desktop](screenshots/dashboard.png), [Dark](screenshots/dashboard-actual-dark.png), [Mobile](screenshots/dashboard-mobile.png) |
-| Pickup task / create / staff | [Daftar](screenshots/pickup-operations.png), [Form](screenshots/pickup-create.png), [Tugas petugas](screenshots/staff-tasks.png) |
-| POP | [Langkah jumlah](screenshots/pop-quantity-resumed.png), [Bukti](screenshots/pop-evidence-step.png) |
-| Hasil pickup / detail | [Monitoring](screenshots/pickup-results.png), [Detail](screenshots/pickup-result-detail.png), [Sorting](screenshots/pickup-sorted.png) |
-| Handover / discrepancies | [Desktop](screenshots/handover-detail.png), [Mobile selection](screenshots/handover-mobile-selection.png), [Selisih](screenshots/discrepancies.png) |
-| Customer state | [Default](screenshots/customers.png), [Dialog](screenshots/customer-dialog.png), [422](screenshots/customer-server-validation.png), [Draft setelah Escape](screenshots/customer-draft-after-escape.png) |
-| Loading / error / retry | [Loading](screenshots/customer-loading.png), [Injected error](screenshots/customer-error.png), [Recovered](screenshots/customer-error-recovered.png) |
-| JNE shipment | [Daftar](screenshots/shipments.png), [Filtered](screenshots/shipments-filtered.png), [Empty](screenshots/shipments-empty.png), [Sheet](screenshots/shipment-sheet.png), [Detail](screenshots/shipment-detail.png) |
-| Customer analytics / reconciliation | [Dashboard customer](screenshots/customer-dashboard.png), [Rekonsiliasi](screenshots/reconciliation.png) |
-| Report operations | [Tarik manual](screenshots/report-request.png), [Aturan otomatis](screenshots/report-settings.png), [Riwayat](screenshots/report-history.png), [Log](screenshots/report-run-dialog.png), [AWB](screenshots/report-awbs.png) |
-| Administration / settings | [Pengguna](screenshots/admin-users.png), [Alias](screenshots/shipper-aliases.png), [Security](screenshots/settings-security.png), [Theme state](screenshots/appearance-selected-state.png) |
-| Responsive / keyboard / recovery | [320 px](screenshots/dashboard-320.png), [Tablet](screenshots/pickup-operations-tablet.png), [Landscape](screenshots/pickup-landscape.png), [Text enlargement](screenshots/text-zoom-overflow-detail.png), [Keyboard](screenshots/keyboard-first-tab.png), [404](screenshots/not-found.png) |
+| Bukti                                    | Screenshot                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard desktop / actual dark / mobile | [Desktop](screenshots/dashboard.png), [Dark](screenshots/dashboard-actual-dark.png), [Mobile](screenshots/dashboard-mobile.png)                                                                                                                                                             |
+| Pickup task / create / staff             | [Daftar](screenshots/pickup-operations.png), [Form](screenshots/pickup-create.png), [Tugas petugas](screenshots/staff-tasks.png)                                                                                                                                                            |
+| POP                                      | [Langkah jumlah](screenshots/pop-quantity-resumed.png), [Bukti](screenshots/pop-evidence-step.png)                                                                                                                                                                                          |
+| Hasil pickup / detail                    | [Monitoring](screenshots/pickup-results.png), [Detail](screenshots/pickup-result-detail.png), [Sorting](screenshots/pickup-sorted.png)                                                                                                                                                      |
+| Handover / discrepancies                 | [Desktop](screenshots/handover-detail.png), [Mobile selection](screenshots/handover-mobile-selection.png), [Selisih](screenshots/discrepancies.png)                                                                                                                                         |
+| Customer state                           | [Default](screenshots/customers.png), [Dialog](screenshots/customer-dialog.png), [422](screenshots/customer-server-validation.png), [Draft setelah Escape](screenshots/customer-draft-after-escape.png)                                                                                     |
+| Loading / error / retry                  | [Loading](screenshots/customer-loading.png), [Injected error](screenshots/customer-error.png), [Recovered](screenshots/customer-error-recovered.png)                                                                                                                                        |
+| JNE shipment                             | [Daftar](screenshots/shipments.png), [Filtered](screenshots/shipments-filtered.png), [Empty](screenshots/shipments-empty.png), [Sheet](screenshots/shipment-sheet.png), [Detail](screenshots/shipment-detail.png)                                                                           |
+| Customer analytics / reconciliation      | [Dashboard customer](screenshots/customer-dashboard.png), [Rekonsiliasi](screenshots/reconciliation.png)                                                                                                                                                                                    |
+| Report operations                        | [Tarik manual](screenshots/report-request.png), [Aturan otomatis](screenshots/report-settings.png), [Riwayat](screenshots/report-history.png), [Log](screenshots/report-run-dialog.png), [AWB](screenshots/report-awbs.png)                                                                 |
+| Administration / settings                | [Pengguna](screenshots/admin-users.png), [Alias](screenshots/shipper-aliases.png), [Security](screenshots/settings-security.png), [Theme state](screenshots/appearance-selected-state.png)                                                                                                  |
+| Responsive / keyboard / recovery         | [320 px](screenshots/dashboard-320.png), [Tablet](screenshots/pickup-operations-tablet.png), [Landscape](screenshots/pickup-landscape.png), [Text enlargement](screenshots/text-zoom-overflow-detail.png), [Keyboard](screenshots/keyboard-first-tab.png), [404](screenshots/not-found.png) |
 
 ## Belum diverifikasi dan risiko tersisa
 

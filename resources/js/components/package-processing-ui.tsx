@@ -26,11 +26,11 @@ export const quantity = (value: number | string | null | undefined) =>
 export function ProcessingStatus({ status }: { status: string }) {
     const color =
         status === 'RECONCILIATION_REQUIRED' || status === 'PENDING'
-            ? 'border-amber-200 bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-200'
+            ? 'border-warning/20 bg-warning/10 text-warning bg-warning/10 text-warning'
             : status === 'FAILED'
-              ? 'border-red-200 bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200'
+              ? 'border-destructive/20 bg-destructive/10 text-destructive bg-destructive/10 text-destructive'
               : status === 'MANUAL_RECORDED'
-                ? 'border-blue-200 bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200'
+                ? 'border-primary/20 bg-primary/10 text-primary bg-primary/10 text-primary'
                 : 'bg-muted text-muted-foreground';
     return (
         <Badge
@@ -101,7 +101,7 @@ export function ProcessingMetrics({
             'Perlu Perhatian',
             summary.attention_count,
             'Kategori pickup · konflik, gagal, atau outcome hilang',
-            'text-amber-700 dark:text-amber-300',
+            'text-warning',
         ],
     ] as const;
     return (

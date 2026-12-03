@@ -55,13 +55,14 @@ class ReportRunController extends Controller
         return Inertia::render('jne-report-runs', [
             'runs' => $runs->through(fn (ReportJob $job): array => [
                 ...$job->only(['id', 'source', 'report_type', 'customer_account', 'jne_report_profile_id', 'status', 'worker_id', 'attempt_count', 'row_count', 'source_row_count', 'awb_count', 'file_size', 'file_checksum', 'error_message', 'review_note', 'import_status', 'import_error', 'projection_error']),
-                'workflow_stage' => $job->workflowStage(), 'national_account' => $job->national_account,
+                'workflow_stage' => $job->workflowStage(), 'result_kind' => $job->resultKind(), 'national_account' => $job->national_account,
                 'date_from' => $job->date_from->toDateString(), 'date_thru' => $job->date_thru->toDateString(),
                 'created_at' => $job->created_at->toIso8601String(), 'started_at' => $job->started_at?->toIso8601String(),
                 'completed_at' => $job->completed_at?->toIso8601String(), 'reviewed_at' => $job->reviewed_at?->toIso8601String(),
                 'events' => $eventPayload($job->id),
                 'sources' => $sources->get($job->id, collect())->map(fn (ReportJob $source): array => [
                     ...$source->only(['id', 'source', 'report_type', 'status', 'source_row_count', 'awb_count', 'error_message', 'attempt_count', 'retry_classification']),
+                    'result_kind' => $source->resultKind(),
                     'cycle_attempt' => $retry->cycleAttempt($source), 'max_attempts' => $retry->cycleLimit($source),
                     'retry_available_at' => $source->retry_available_at?->toIso8601String(),
                     'error_stage' => $source->parameters['hybrid_retry']['last_failure']['stage'] ?? null,

@@ -16,6 +16,25 @@ const entry = (
     ...patch,
 });
 
+test('a marketplace cancellation stays visible as a rejection instead of claiming success', () => {
+    expect(
+        cashlessScanStatus(
+            entry({
+                status: 'MARKETPLACE_CANCELLED',
+                batch_status: 'PARTIAL',
+                approved_at: '2026-10-28T16:00:00Z',
+                message:
+                    'Connote CM87859076932 sudah dicancel oleh marketplace',
+            }),
+        ),
+    ).toMatchObject({
+        label: 'Dibatalkan marketplace',
+        variant: 'destructive',
+        complete: false,
+        detail: 'Connote CM87859076932 sudah dicancel oleh marketplace',
+    });
+});
+
 test('recorded scans without a job are distinct from queued and active processing', () => {
     expect(cashlessScanStatus(null).label).toBe('Tercatat');
     expect(cashlessScanStatus(entry()).label).toBe('Dalam antrean');

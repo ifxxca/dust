@@ -2,11 +2,10 @@ import { Head, Link, router, useForm, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
 import {
     Clock3,
-    CheckCheck,
     ChevronDown,
     CircleAlert,
     Code2,
-    Layers3,
+    Minus,
     Copy,
     Download,
     Play,
@@ -17,6 +16,7 @@ import {
 import JneRunList, { type JneRun } from '@/components/jne-run-list';
 import {
     JneRunState,
+    JneRunResult,
     JneRunProgress,
     JneHybridSources,
 } from '@/components/jne-run-state';
@@ -118,9 +118,9 @@ export default function ReportRuns({
         });
     const problem =
         selected &&
-        (selected.error_message ||
-            selected.import_error ||
-            selected.projection_error);
+        (selected.import_error ||
+            selected.projection_error ||
+            selected.error_message);
     const page = (number: number) =>
         routes.index.url({ query: { ...filters, page: number } });
 
@@ -156,11 +156,6 @@ export default function ReportRuns({
                 scope="Ringkasan status dihitung dari run pada halaman ini."
                 items={[
                     {
-                        label: 'Run di halaman ini',
-                        value: runs.data.length,
-                        icon: Layers3,
-                    },
-                    {
                         label: 'Sedang diproses',
                         value: runs.data.filter(
                             (run) =>
@@ -176,21 +171,25 @@ export default function ReportRuns({
                         icon: Clock3,
                     },
                     {
-                        label: 'Siap dimonitor',
+                        label: 'Kosong terkonfirmasi',
                         value: runs.data.filter(
-                            (run) => run.workflow_stage === 'READY',
+                            (run) => run.result_kind === 'EMPTY',
                         ).length,
-                        icon: CheckCheck,
+                        icon: Minus,
                     },
                     {
-                        label: 'Perlu diperiksa',
+                        label: 'Hasil belum lengkap',
+                        value: runs.data.filter(
+                            (run) => run.result_kind === 'INCOMPLETE',
+                        ).length,
+                        icon: CircleAlert,
+                    },
+                    {
+                        label: 'Gagal teknis',
                         value: runs.data.filter(
                             (run) =>
                                 !run.reviewed_at &&
-                                (run.workflow_stage === 'ATTENTION' ||
-                                    ['FAILED', 'NEEDS_ATTENTION'].includes(
-                                        run.status,
-                                    )),
+                                run.result_kind === 'FAILED',
                         ).length,
                         icon: CircleAlert,
                     },
@@ -550,19 +549,7 @@ export default function ReportRuns({
                             >
                                 <JneRunState run={selected} />
                             </div>
-                            {problem && (
-                                <div
-                                    role="alert"
-                                    className="space-y-2 rounded-lg border border-destructive/20 bg-destructive/5 p-3"
-                                >
-                                    <p className="text-sm font-medium text-destructive">
-                                        Error yang perlu diperiksa
-                                    </p>
-                                    <p className="text-sm break-words text-destructive">
-                                        {problem}
-                                    </p>
-                                </div>
-                            )}
+                            <JneRunResult run={selected} />
                             {selected.source === 'hybrid' &&
                                 selected.status === 'NEEDS_ATTENTION' &&
                                 (selected.error_message?.startsWith(

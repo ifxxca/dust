@@ -4,23 +4,23 @@ Updated 25 October 2026. All engineering scenarios use synthetic data and dispos
 
 ## Required business scenarios
 
-| # | Scenario | Positive and false-positive protection | Executable evidence |
-|---|---|---|---|
-| 1 | Vanny 100 CSS + 3 Cashless + 0 Manual | Separate customer/pickup/category confidence; requires explicit completeness; equal counts with uncertain pointers stay REVIEW | JneConfiguredReconciliationTest, JnePopReconciliationTest |
-| 2 | Account shared by customers | Verified code/alias/Sertim evidence resolves individually; account-only row has no owner | JneConfiguredIdentityTest, JneShipperAliasTest |
-| 3 | Multiple sender names | Registered aliases resolve; conflicting owners across reports remain conflict | JneIdentityEvidenceTest, JneShipperAliasTest |
-| 4 | Registered 4000A/4000B | Exact verified aliases match 4000 customer; 4000C prefix alone does not | JneConfiguredIdentityTest |
-| 5 | 400O/400OB typo | Candidate suggestions only, originals unchanged | JneConfiguredIdentityTest |
-| 6 | Misspelled shipper | Bounded candidates, no confirmed ownership/pickup | JneIdentityEvidenceTest, jne-customer-candidates.test.tsx |
-| 7 | Marketplace identity absent | Tokopedia/Shopee alone do not resolve; uncontested explicit Sertim may | SertimCashlessTest, JneConfiguredIdentityTest |
-| 8 | Sertim before delayed Hybrid | No registry shipment invented by scan; late source matches after close | SertimCashlessTest |
-| 9 | Same AWB in multiple reports | One canonical registry row across accounts; source rows/observations retained | JneAwbRegistryTest, JneSourceEvidenceTest |
-| 10 | Two customer claims | Global active-AWB uniqueness and transactional rollback; contradictory source evidence flagged | SertimCashlessConcurrencyTest, SertimCashlessTest, JneConfiguredIdentityTest |
-| 11 | Halfway import failure | Atomic import/retry, checksum idempotency and no duplicate AWBs | JneReportAwbImportTest |
-| 12 | APEX arrives late | Saved successful sources retained; exact-set final import; old/unknown later source invalidates completeness | CombinedHybridReportTest, HybridApexPipelineTest, ApexBatchRecoveryTest, JneConfiguredReconciliationTest |
-| 13 | Older tracking refresh | Newer status retained; receipt distinguished; duplicate times do not confirm terminal status | JneRefreshPolicyTest, JneConfiguredRefreshPolicyTest, JneMonitoringTest |
-| 14 | Equal POP counts, ambiguous identity | Uncertain/wrong-owner pointers excluded and final reconciliation blocked | JnePopReconciliationTest, JneConfiguredReconciliationTest, JneOperationalVisibilityTest |
-| 15 | Corrected alias after matching | Fenced replay; contrary historical evidence and reviewed result flagged; sources unchanged | JneIdentityEvidenceTest, JneExceptionReviewTest, JneConfiguredIdentityTest |
+| #   | Scenario                              | Positive and false-positive protection                                                                                         | Executable evidence                                                                                      |
+| --- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 1   | Vanny 100 CSS + 3 Cashless + 0 Manual | Separate customer/pickup/category confidence; requires explicit completeness; equal counts with uncertain pointers stay REVIEW | JneConfiguredReconciliationTest, JnePopReconciliationTest                                                |
+| 2   | Account shared by customers           | Verified code/alias/Sertim evidence resolves individually; account-only row has no owner                                       | JneConfiguredIdentityTest, JneShipperAliasTest                                                           |
+| 3   | Multiple sender names                 | Registered aliases resolve; conflicting owners across reports remain conflict                                                  | JneIdentityEvidenceTest, JneShipperAliasTest                                                             |
+| 4   | Registered 4000A/4000B                | Exact verified aliases match 4000 customer; 4000C prefix alone does not                                                        | JneConfiguredIdentityTest                                                                                |
+| 5   | 400O/400OB typo                       | Candidate suggestions only, originals unchanged                                                                                | JneConfiguredIdentityTest                                                                                |
+| 6   | Misspelled shipper                    | Bounded candidates, no confirmed ownership/pickup                                                                              | JneIdentityEvidenceTest, jne-customer-candidates.test.tsx                                                |
+| 7   | Marketplace identity absent           | Tokopedia/Shopee alone do not resolve; uncontested explicit Sertim may                                                         | SertimCashlessTest, JneConfiguredIdentityTest                                                            |
+| 8   | Sertim before delayed Hybrid          | No registry shipment invented by scan; late source matches after close                                                         | SertimCashlessTest                                                                                       |
+| 9   | Same AWB in multiple reports          | One canonical registry row across accounts; source rows/observations retained                                                  | JneAwbRegistryTest, JneSourceEvidenceTest                                                                |
+| 10  | Two customer claims                   | Global active-AWB uniqueness and transactional rollback; contradictory source evidence flagged                                 | SertimCashlessConcurrencyTest, SertimCashlessTest, JneConfiguredIdentityTest                             |
+| 11  | Halfway import failure                | Atomic import/retry, checksum idempotency and no duplicate AWBs                                                                | JneReportAwbImportTest                                                                                   |
+| 12  | APEX arrives late                     | Saved successful sources retained; exact-set final import; old/unknown later source invalidates completeness                   | CombinedHybridReportTest, HybridApexPipelineTest, ApexBatchRecoveryTest, JneConfiguredReconciliationTest |
+| 13  | Older tracking refresh                | Newer status retained; receipt distinguished; duplicate times do not confirm terminal status                                   | JneRefreshPolicyTest, JneConfiguredRefreshPolicyTest, JneMonitoringTest                                  |
+| 14  | Equal POP counts, ambiguous identity  | Uncertain/wrong-owner pointers excluded and final reconciliation blocked                                                       | JnePopReconciliationTest, JneConfiguredReconciliationTest, JneOperationalVisibilityTest                  |
+| 15  | Corrected alias after matching        | Fenced replay; contrary historical evidence and reviewed result flagged; sources unchanged                                     | JneIdentityEvidenceTest, JneExceptionReviewTest, JneConfiguredIdentityTest                               |
 
 ## Additional implementation acceptance
 

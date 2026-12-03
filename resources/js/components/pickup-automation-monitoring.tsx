@@ -8,7 +8,7 @@ import {
     usePage,
     usePoll,
 } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     CalendarDays,
     ListChecks,
@@ -1281,15 +1281,19 @@ export default function PickupAutomationMonitoring({
                                                 />
                                             </TableCell>
                                             <TableCell className="max-w-60 whitespace-normal">
-                                                <button
+                                                <Button
+                                                    variant="ghost"
                                                     type="button"
-                                                    className="text-left leading-5 font-semibold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                                                    className={cn(
+                                                        'h-auto min-h-11 justify-start whitespace-normal',
+                                                        'text-left leading-5 font-semibold outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring',
+                                                    )}
                                                     onClick={() =>
                                                         select(row.id)
                                                     }
                                                 >
                                                     {row.customer_name}
-                                                </button>
+                                                </Button>
                                                 <p className="mt-0.5 text-[11px] break-all text-muted-foreground">
                                                     {row.reference}
                                                 </p>

@@ -60,6 +60,20 @@ test('review rejects unauthorized mixed stale and contrary Sertim decisions atom
     expect($first->fresh()->customer_id)->toBeNull();
 });
 
+test('a registered alias supporting a reviewed owner does not invalidate that decision', function () {
+    [$admin, $customer, $rows, $payload] = reviewFixture();
+    $this->actingAs($admin)->post(route('jne-exceptions.store'), $payload)->assertRedirect();
+    $reviewed = $rows->first()->fresh();
+    JneShipperAlias::factory()->create(['shipper_name' => 'Unknown verified label', 'customer_id' => $customer->id]);
+
+    app(ReevaluateJneAwbs::class)->handle($rows->pluck('awb')->all());
+
+    expect($reviewed->fresh()->customer_id)->toBe($customer->id)
+        ->and($reviewed->fresh()->customer_match_status)->toBe('MATCHED')
+        ->and($reviewed->fresh()->match_method)->toBe('REVIEW')
+        ->and($reviewed->fresh()->identity_review_hash)->toBe($reviewed->identity_review_hash);
+});
+
 test('review category corrections and release preserve all original source cells', function () {
     [$admin, $customer, $rows, $payload] = reviewFixture();
     $this->actingAs($admin)->post(route('jne-exceptions.store'), [...$payload, 'category' => 'css_orion'])->assertRedirect();

@@ -4,6 +4,7 @@ import { DataTablePagination } from '@/components/data-table';
 import PageContainer from '@/components/page-container';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
+import { JneRunResult } from '@/components/jne-run-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,6 +20,7 @@ import {
 import * as reports from '@/routes/jne-reports';
 import * as monitoring from '@/routes/jne-monitoring';
 import { reportStage } from '@/lib/jne-report-flow';
+import type { ReportResultKind } from '@/lib/scraping';
 import { focusFormError } from '@/lib/utils';
 
 type Awb = {
@@ -38,6 +40,7 @@ type Report = {
     date_from: string;
     date_thru: string;
     status: string;
+    result_kind?: ReportResultKind;
     projection_status?: string;
     projection_error?: string | null;
     error_message?: string | null;
@@ -103,15 +106,17 @@ export default function JneReportAwbs({
             </div>
             <Card className="gap-0 py-0">
                 <CardContent className="space-y-3 p-4">
-                    <Badge variant={stage.issue ? 'destructive' : 'secondary'}>
+                    <Badge
+                        variant={
+                            stage.issue && report.result_kind !== 'INCOMPLETE'
+                                ? 'destructive'
+                                : 'secondary'
+                        }
+                    >
                         {stage.label}
                     </Badge>
 
-                    {(report.error_message || report.projection_error) && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {report.error_message || report.projection_error}
-                        </p>
-                    )}
+                    <JneRunResult run={report} />
                     {report.status === 'COMPLETED' &&
                         report.import_status === 'IMPORTED' &&
                         report.projection_status !== 'PROJECTED' && (

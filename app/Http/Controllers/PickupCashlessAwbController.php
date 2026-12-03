@@ -12,14 +12,15 @@ use App\Models\PickupTask;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class PickupCashlessAwbController extends Controller
 {
     public function index(Request $request, PickupTask $task, QueryCashlessReconciliation $reconciliation): JsonResponse
     {
         Gate::authorize('viewCashlessAwb', $task);
-        $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
-        $records = PickupCashlessAwb::where('pickup_task_id', $task->id)->withCount('events')->orderByDesc('id')->paginate(50);
+        $data = $request->validate(['page' => ['sometimes', 'integer', 'min:1'], 'per_page' => ['sometimes', Rule::in([10, 25, 50])]]);
+        $records = PickupCashlessAwb::where('pickup_task_id', $task->id)->withCount('events')->orderByDesc('id')->paginate((int) ($data['per_page'] ?? 50));
         $shipments = JneShipment::whereIn('awb', $records->pluck('awb')->filter())->get(['id', 'awb', 'customer_match_status', 'match_status', 'customer_id', 'pickup_task_id'])->keyBy('awb');
         $events = PickupCashlessAwbEvent::whereIn('pickup_cashless_awb_id', $records->pluck('id'))->orderByDesc('id')->limit(100)->get()->groupBy('pickup_cashless_awb_id');
 
@@ -27,7 +28,7 @@ class PickupCashlessAwbController extends Controller
             ...$record->only(['id', 'awb', 'raw_awb', 'original_awb', 'version', 'customer_id', 'pickup_task_id', 'created_at', 'events_count']),
             'shipment' => $record->awb ? $shipments->get($record->awb) : null,
             'events' => $events->get($record->id, collect())->map(fn ($event): array => $event->only(['id', 'revision', 'previous_awb', 'awb', 'previous_raw_awb', 'raw_awb', 'actor_id', 'reason', 'created_at', 'affected_results']))]),
-            'meta' => ['current_page' => $records->currentPage(), 'last_page' => $records->lastPage(), 'total' => $records->total()],
+            'meta' => ['current_page' => $records->currentPage(), 'last_page' => $records->lastPage(), 'total' => $records->total(), 'per_page' => $records->perPage(), 'from' => $records->firstItem(), 'to' => $records->lastItem()],
             'can' => ['record' => $request->user()->can('recordCashlessAwb', $task), 'correct' => $request->user()->can('correctCashlessAwb', $task)],
             'reconciliation' => $reconciliation->handle($task)]);
     }

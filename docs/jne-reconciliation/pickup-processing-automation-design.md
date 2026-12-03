@@ -8,31 +8,31 @@ Irfan mengambil paket customer Vanny berkode 4000. Gudang memverifikasi 66 Manua
 
 **Satuan hitung yang dikonfirmasi pengguna: jumlah resi/AWB unik.** Angka 66 Manual + 100 Orion berarti 166 AWB, bukan penjumlahan `QTY` atau jumlah koli fisik. `QTY` tetap disimpan sebagai metadata report. Satu AWB dengan `QTY = 3` tetap berkontribusi satu pada perhitungan ini.
 
-| Keputusan | Aturan rancangan |
-|---|---|
-| Identitas customer | Kode customer yang terbaca dari sumber terverifikasi; alias aktif yang terdaftar tetap didukung |
-| Hubungan otomatis normal | Customer terkonfirmasi + tanggal paket yang sesuai + tepat satu pickup yang memenuhi syarat |
-| Target perhitungan | Jumlah per kategori pada verifikasi gudang yang sudah sah dan sesuai revisi POP |
-| Lengkap | Semua kategori tepat sama, tanpa konflik, dengan sumber yang memenuhi kontrak kelengkapan |
-| Pengiriman | Satu paket dokumen berisi daftar AWB milik pickup tersebut, setelah lolos pemeriksaan kesiapan |
-| Format | Excel `.xlsx` dan/atau PDF; dipisahkan dari mesin hubungan dan perhitungan |
-| Kanal pengiriman | Belum dipilih; tidak menghalangi pembangunan mesin hubungan/perhitungan |
-| Pengecualian | Iqbal/Admin menangani kasus ambigu, bukan memasukkan ulang total rutin |
+| Keputusan                | Aturan rancangan                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| Identitas customer       | Kode customer yang terbaca dari sumber terverifikasi; alias aktif yang terdaftar tetap didukung |
+| Hubungan otomatis normal | Customer terkonfirmasi + tanggal paket yang sesuai + tepat satu pickup yang memenuhi syarat     |
+| Target perhitungan       | Jumlah per kategori pada verifikasi gudang yang sudah sah dan sesuai revisi POP                 |
+| Lengkap                  | Semua kategori tepat sama, tanpa konflik, dengan sumber yang memenuhi kontrak kelengkapan       |
+| Pengiriman               | Satu paket dokumen berisi daftar AWB milik pickup tersebut, setelah lolos pemeriksaan kesiapan  |
+| Format                   | Excel `.xlsx` dan/atau PDF; dipisahkan dari mesin hubungan dan perhitungan                      |
+| Kanal pengiriman         | Belum dipilih; tidak menghalangi pembangunan mesin hubungan/perhitungan                         |
+| Pengecualian             | Iqbal/Admin menangani kasus ambigu, bukan memasukkan ulang total rutin                          |
 
 Rancangan ini menambah kebijakan baru `CUSTOMER_CODE_DATE`. Dokumen `matching-rules.md` dan `business-rules.md` sebelumnya tetap menjelaskan perilaku/gates yang sudah diimplementasikan. Pernyataan lama bahwa tanggal hanya konteks tidak menggambarkan target baru ini: setelah kode terverifikasi dan syarat keunikan terpenuhi, tanggal akan menjadi bagian aturan hubungan otomatis. Perubahan itu belum diterapkan oleh dokumen ini.
 
 ## 2. Fondasi yang dipakai dan celah implementasi
 
-| Bagian | Sudah tersedia | Pekerjaan berikutnya |
-|---|---|---|
-| Penarikan | Profil terjadwal, worker Hybrid/APEX, file sumber dan checksum, impor serta projection | Verifikasi report nyata mencakup Manual dan Orion serta kolom yang diperlukan |
-| Identitas | `ResolveJneCustomers`, kode/alias melalui kontrak sumber, audit bukti | Aktivasi kontrak sumber yang benar; jangan menganggap `ID_ACCOUNT` sebagai kode Retail |
-| Pickup | `MatchJneShipments`: referensi tepat dan Sertim, perlindungan keputusan manual | Tambah aturan kode + tanggal + satu pickup |
-| Kategori | `ResolveJneCategories`, kategori dan konflik berbasis bukti | Kontrak nyata Manual/Cashless/Orion; jangan memakai prefix AWB saja sebagai bukti final |
-| Perhitungan | `BuildJnePickupReconciliation`, kategori dan pemeriksaan kelengkapan | Gunakan baseline gudang yang disahkan; sambungkan ke monitor pemrosesan |
-| Monitor pemrosesan | `QueryPackageProcessing` mencatat deklarasi Admin; `confirmed_quantity` saat ini null | Tampilkan hitungan eksternal dari rekonsiliasi, terpisah dari deklarasi manual |
-| Dokumen/pengiriman | `SendPickupReceipt` untuk bukti pickup | Manifest daftar AWB, Excel/PDF, outbox pengiriman dan riwayat khusus |
-| Simulasi | `JnePickupSimulationSeeder`: 14 kasus, 15 pickup, 16 report, 3.590 AWB unik | Tambah contoh Vanny 66 Manual + 100 Orion, unit AWB, revisi, dan pengiriman |
+| Bagian             | Sudah tersedia                                                                         | Pekerjaan berikutnya                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Penarikan          | Profil terjadwal, worker Hybrid/APEX, file sumber dan checksum, impor serta projection | Verifikasi report nyata mencakup Manual dan Orion serta kolom yang diperlukan           |
+| Identitas          | `ResolveJneCustomers`, kode/alias melalui kontrak sumber, audit bukti                  | Aktivasi kontrak sumber yang benar; jangan menganggap `ID_ACCOUNT` sebagai kode Retail  |
+| Pickup             | `MatchJneShipments`: referensi tepat dan Sertim, perlindungan keputusan manual         | Tambah aturan kode + tanggal + satu pickup                                              |
+| Kategori           | `ResolveJneCategories`, kategori dan konflik berbasis bukti                            | Kontrak nyata Manual/Cashless/Orion; jangan memakai prefix AWB saja sebagai bukti final |
+| Perhitungan        | `BuildJnePickupReconciliation`, kategori dan pemeriksaan kelengkapan                   | Gunakan baseline gudang yang disahkan; sambungkan ke monitor pemrosesan                 |
+| Monitor pemrosesan | `QueryPackageProcessing` mencatat deklarasi Admin; `confirmed_quantity` saat ini null  | Tampilkan hitungan eksternal dari rekonsiliasi, terpisah dari deklarasi manual          |
+| Dokumen/pengiriman | `SendPickupReceipt` untuk bukti pickup                                                 | Manifest daftar AWB, Excel/PDF, outbox pengiriman dan riwayat khusus                    |
+| Simulasi           | `JnePickupSimulationSeeder`: 14 kasus, 15 pickup, 16 report, 3.590 AWB unik            | Tambah contoh Vanny 66 Manual + 100 Orion, unit AWB, revisi, dan pengiriman             |
 
 Temuan pemeriksaan lokal: belum ada kontrak sumber aktif/terverifikasi pada saat rancangan ditulis. Terdapat report dengan `QTY > 1`; keputusan menghitung AWB di atas menghindari perubahan arti jumlah pickup. Prefix pada dashboard (`JneAwbSource`) adalah pengelompokan asal untuk analisis, bukan sertifikasi kategori pemrosesan.
 
@@ -64,15 +64,15 @@ flowchart TD
 
 Ambil contoh report nyata Manual dan Orion yang dapat dilacak ke pickup yang diketahui. Petakan melalui mekanisme kontrak sumber yang sudah tersedia:
 
-| Bukti | Syarat |
-|---|---|
-| AWB | Nomor utuh, disimpan sebagai teks; nol di depan tidak hilang |
-| Kode customer | Kolom/pemetaan yang terbukti menunjuk customer Retail, termasuk cakupan alias |
-| Kategori | Nilai kolom atau asal proses yang terverifikasi untuk Manual, Cashless, dan CSS/Orion |
-| Tanggal bisnis | Arti tanggal: tanggal pickup/paket atau tanggal entry; zona waktu dan batas kalender jelas |
-| Referensi pickup/batch | Jika tersedia, untuk kasus beberapa pickup atau input terlambat |
-| Pembatalan/validitas | Penanganan void/cancel dan bukti yang saling bertentangan |
-| Cakupan report | Sumber, account, kategori, periode, kelengkapan halaman/batch dan proses unduh yang berhasil |
+| Bukti                  | Syarat                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| AWB                    | Nomor utuh, disimpan sebagai teks; nol di depan tidak hilang                                 |
+| Kode customer          | Kolom/pemetaan yang terbukti menunjuk customer Retail, termasuk cakupan alias                |
+| Kategori               | Nilai kolom atau asal proses yang terverifikasi untuk Manual, Cashless, dan CSS/Orion        |
+| Tanggal bisnis         | Arti tanggal: tanggal pickup/paket atau tanggal entry; zona waktu dan batas kalender jelas   |
+| Referensi pickup/batch | Jika tersedia, untuk kasus beberapa pickup atau input terlambat                              |
+| Pembatalan/validitas   | Penanganan void/cancel dan bukti yang saling bertentangan                                    |
+| Cakupan report         | Sumber, account, kategori, periode, kelengkapan halaman/batch dan proses unduh yang berhasil |
 
 Jangan menganggap header `CUSTOMER_CODE` atau `SIM_CATEGORY` dalam CSV seeder sudah ada pada report produksi. Jangan menganggap kolom Hybrid asli otomatis bertahan pada keluaran APEX. Jika bukti kode/kategori hilang saat pengayaan APEX, pertahankan melalui provenance/join AWB dari sumber asli dengan checksum dan revisi yang dapat ditelusuri.
 
@@ -120,26 +120,26 @@ excess[c] = max(confirmed[c] - expected[c], 0)
 
 Contoh Vanny:
 
-| Manual | Orion | Keadaan |
-|---:|---:|---|
-| 0/66 | 0/100 | Menunggu data |
-| 60/66 | 100/100 | Sebagian; menunggu bukti 6 Manual |
-| 66/66 | 100/100 | Cocok hitungan; evaluasi kesiapan selesai |
-| 67/66 | 99/100 | Perlu diperiksa walaupun total 166 |
-| 66/66 | 100/100 + resi belum terklasifikasi | Perlu diperiksa |
+| Manual |                               Orion | Keadaan                                   |
+| -----: | ----------------------------------: | ----------------------------------------- |
+|   0/66 |                               0/100 | Menunggu data                             |
+|  60/66 |                             100/100 | Sebagian; menunggu bukti 6 Manual         |
+|  66/66 |                             100/100 | Cocok hitungan; evaluasi kesiapan selesai |
+|  67/66 |                              99/100 | Perlu diperiksa walaupun total 166        |
+|  66/66 | 100/100 + resi belum terklasifikasi | Perlu diperiksa                           |
 
 Kategori ketiga tetap dievaluasi: target Cashless 0 berarti tidak boleh ada Cashless yang salah masuk. Pickup kosong dengan seluruh target 0 tidak otomatis menghasilkan manifest/pengiriman.
 
 Status bisnis yang ditampilkan:
 
-| Status | Arti |
-|---|---|
-| `AWAITING_VERIFICATION` | Belum ada baseline gudang yang sah |
-| `WAITING_DATA` | Belum ada AWB terkonfirmasi untuk target positif |
-| `PARTIAL` | Ada AWB terkonfirmasi tetapi masih kurang |
-| `COUNTS_MATCHED` | Semua hitungan sesuai; pemeriksaan kelengkapan sumber masih berjalan |
-| `REVIEW` | Ambigu, konflik, berlebih, baseline berubah atau bukti tidak sah |
-| `DONE` | Semua kategori sesuai dan pemeriksaan kesiapan lolos |
+| Status                  | Arti                                                                 |
+| ----------------------- | -------------------------------------------------------------------- |
+| `AWAITING_VERIFICATION` | Belum ada baseline gudang yang sah                                   |
+| `WAITING_DATA`          | Belum ada AWB terkonfirmasi untuk target positif                     |
+| `PARTIAL`               | Ada AWB terkonfirmasi tetapi masih kurang                            |
+| `COUNTS_MATCHED`        | Semua hitungan sesuai; pemeriksaan kelengkapan sumber masih berjalan |
+| `REVIEW`                | Ambigu, konflik, berlebih, baseline berubah atau bukti tidak sah     |
+| `DONE`                  | Semua kategori sesuai dan pemeriksaan kesiapan lolos                 |
 
 Ini status pemrosesan turunan. Jangan mengganti status siklus pickup `PICKED_UP` dengan `DONE`, atau menyamakan `DONE` dengan pengiriman paket ke penerima akhir.
 
@@ -192,15 +192,15 @@ NOT_READY -> READY -> QUEUED -> SENDING -> ACCEPTED -> DELIVERED
 
 Gunakan tabel sumber, registry AWB, bukti pickup/gudang, alias, source contracts dan match events yang sudah ada. Tambahan berikut adalah rancangan migrasi, belum dibuat:
 
-| Tabel | Isi/kunci penting |
-|---|---|
-| `pickup_processing_reconciliations` | Satu current projection per pickup; unique `pickup_task_id`, revision, unit `AWB`, baseline revisions, counts/status, coverage/evidence hash, policy revision |
-| `pickup_processing_reconciliation_events` | Snapshot evaluasi/perubahan append-only; unique `(pickup_task_id, revision)`, sebab, actor sistem/manusia, before/after dan referensi bukti |
-| `pickup_awb_manifests` | Snapshot ekspor; unique `(pickup_task_id, content_hash, template_version)`, revision, baseline/evidence, status, file paths/checksums |
-| `pickup_awb_manifest_items` | Daftar AWB dan nilai yang dibekukan; unique `(manifest_id, awb)`, kategori, sumber/bukti yang digunakan |
-| `pickup_awb_deliveries` | Durable outbox; unique `(manifest_id, channel, recipient_hash)`, reconciliation/preference revision, status, lease/idempotency dan provider ID |
-| `pickup_awb_delivery_attempts` | Riwayat append-only setiap percobaan, hasil provider dan waktu |
-| `customer_awb_delivery_preferences` | Tujuan/kanal/format, auto-send enablement, revision dan pencatat perubahan; tidak memakai kontak staff sebagai tujuan |
+| Tabel                                     | Isi/kunci penting                                                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pickup_processing_reconciliations`       | Satu current projection per pickup; unique `pickup_task_id`, revision, unit `AWB`, baseline revisions, counts/status, coverage/evidence hash, policy revision |
+| `pickup_processing_reconciliation_events` | Snapshot evaluasi/perubahan append-only; unique `(pickup_task_id, revision)`, sebab, actor sistem/manusia, before/after dan referensi bukti                   |
+| `pickup_awb_manifests`                    | Snapshot ekspor; unique `(pickup_task_id, content_hash, template_version)`, revision, baseline/evidence, status, file paths/checksums                         |
+| `pickup_awb_manifest_items`               | Daftar AWB dan nilai yang dibekukan; unique `(manifest_id, awb)`, kategori, sumber/bukti yang digunakan                                                       |
+| `pickup_awb_deliveries`                   | Durable outbox; unique `(manifest_id, channel, recipient_hash)`, reconciliation/preference revision, status, lease/idempotency dan provider ID                |
+| `pickup_awb_delivery_attempts`            | Riwayat append-only setiap percobaan, hasil provider dan waktu                                                                                                |
+| `customer_awb_delivery_preferences`       | Tujuan/kanal/format, auto-send enablement, revision dan pencatat perubahan; tidak memakai kontak staff sebagai tujuan                                         |
 
 Tambahkan indeks pada pasangan customer/tanggal pickup dan filter status kerja sesuai query nyata. Penyimpanan file privat; unduhan harus melewati otorisasi yang memeriksa manifest milik pickup/customer tersebut.
 
@@ -214,16 +214,16 @@ Tarikan identik atau perubahan metadata tracking yang tidak mengubah isi ekspor 
 
 ## 10. Titik integrasi aplikasi
 
-| Komponen | Rencana perubahan |
-|---|---|
-| `ImportJneReportAwbs` / `ProjectJneShipments` | Setelah impor/projection berhasil dan commit, jadwalkan evaluasi pickup yang terpengaruh; kegagalan impor tidak memicu kirim |
-| `MatchJneShipments` | Tambah metode kode/tanggal dengan audit dan perlindungan konflik yang sama; tidak membuat matcher kedua yang bersaing |
-| `ResolveJneCategories` | Tetap sumber keputusan kategori; jalankan sebelum perhitungan akhir |
-| `BuildJnePickupReconciliation` | Refactor perhitungan bersama ke satu mesin; bedakan baseline POP dan gudang; hindari dua rumus berbeda |
-| `QueryPackageProcessing` | Baca projection eksternal untuk `confirmed_quantity`; deklarasi Admin tidak diubah menjadi konfirmasi eksternal |
-| Koreksi POP/gudang, Sertim, alias, kontrak dan review | Invalidate dan enqueue pickup lama/baru yang terdampak setelah commit |
-| Scheduler | Gunakan profil tarikan yang ada dan tambahkan penyapu evaluasi/outbox; tidak membuat profil operasional duplikat |
-| Pengiriman | Pipeline manifest/outbox khusus daftar AWB; `SendPickupReceipt` tetap bukti pickup |
+| Komponen                                              | Rencana perubahan                                                                                                            |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ImportJneReportAwbs` / `ProjectJneShipments`         | Setelah impor/projection berhasil dan commit, jadwalkan evaluasi pickup yang terpengaruh; kegagalan impor tidak memicu kirim |
+| `MatchJneShipments`                                   | Tambah metode kode/tanggal dengan audit dan perlindungan konflik yang sama; tidak membuat matcher kedua yang bersaing        |
+| `ResolveJneCategories`                                | Tetap sumber keputusan kategori; jalankan sebelum perhitungan akhir                                                          |
+| `BuildJnePickupReconciliation`                        | Refactor perhitungan bersama ke satu mesin; bedakan baseline POP dan gudang; hindari dua rumus berbeda                       |
+| `QueryPackageProcessing`                              | Baca projection eksternal untuk `confirmed_quantity`; deklarasi Admin tidak diubah menjadi konfirmasi eksternal              |
+| Koreksi POP/gudang, Sertim, alias, kontrak dan review | Invalidate dan enqueue pickup lama/baru yang terdampak setelah commit                                                        |
+| Scheduler                                             | Gunakan profil tarikan yang ada dan tambahkan penyapu evaluasi/outbox; tidak membuat profil operasional duplikat             |
+| Pengiriman                                            | Pipeline manifest/outbox khusus daftar AWB; `SendPickupReceipt` tetap bukti pickup                                           |
 
 Nama action/job yang diusulkan: `ReconcilePickupProcessing`, `ReconcilePickupProcessingJob`, `BuildPickupAwbManifest`, `RenderPickupAwbManifest`, `DeliverPickupAwbManifest`. Nama final mengikuti sibling code saat implementasi.
 
@@ -235,14 +235,14 @@ Scheduler menentukan kapan pekerjaan masuk antrean; queue worker yang terus berj
 
 Penjadwalan yang sudah ada di `routes/console.php`: `jne-reports:queue-due` dipanggil setiap menit dengan `withoutOverlapping(10)`. Ini memeriksa profil yang jatuh tempo, bukan berarti setiap report ditarik sekali per menit. Worker penarikan JNE yang ada tetap bertugas mengambil report; Laravel queue menangani impor, rekonsiliasi, dokumen dan pengiriman.
 
-| Pekerjaan | Pemicu/jadwal rancangan | Yang dikerjakan |
-|---|---|---|
-| Antrekan tarikan report | Scheduler setiap menit, memakai command/profil existing | Antrekan profil yang jatuh tempo; usulan interval profil 5 menit hanya jika disetujui kebijakan sumber, kapasitas dan batas JNE |
-| Rekonsiliasi utama | Segera setelah impor/projection atau koreksi berhasil commit | Tandai input berubah dan antrekan `ReconcilePickupProcessingJob` untuk pickup/customer-periode yang terdampak |
-| Penyapu rekonsiliasi | Setiap 1 menit | Antrekan input yang berubah, pekerjaan yang terlewat, atau pickup yang sudah jatuh tempo untuk diperiksa; query dibatasi dan diproses per chunk |
-| Pemulihan antrean | Setiap 5 menit | Pulihkan lease kedaluwarsa, evaluasi/outbox yang belum terantre, serta kegagalan sementara yang memang sudah boleh dicoba kembali |
-| Pembuatan Excel/PDF | Setelah transisi ke DONE yang valid | Worker dokumen memproses manifest yang belum tersedia |
-| Antrekan pengiriman | Setelah dokumen siap, ditambah penyapu setiap 1 menit | Ambil outbox READY yang konfigurasi/tujuan/revisinya sah; jangan mengambil hasil UNKNOWN untuk blind retry |
+| Pekerjaan               | Pemicu/jadwal rancangan                                      | Yang dikerjakan                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antrekan tarikan report | Scheduler setiap menit, memakai command/profil existing      | Antrekan profil yang jatuh tempo; usulan interval profil 5 menit hanya jika disetujui kebijakan sumber, kapasitas dan batas JNE                 |
+| Rekonsiliasi utama      | Segera setelah impor/projection atau koreksi berhasil commit | Tandai input berubah dan antrekan `ReconcilePickupProcessingJob` untuk pickup/customer-periode yang terdampak                                   |
+| Penyapu rekonsiliasi    | Setiap 1 menit                                               | Antrekan input yang berubah, pekerjaan yang terlewat, atau pickup yang sudah jatuh tempo untuk diperiksa; query dibatasi dan diproses per chunk |
+| Pemulihan antrean       | Setiap 5 menit                                               | Pulihkan lease kedaluwarsa, evaluasi/outbox yang belum terantre, serta kegagalan sementara yang memang sudah boleh dicoba kembali               |
+| Pembuatan Excel/PDF     | Setelah transisi ke DONE yang valid                          | Worker dokumen memproses manifest yang belum tersedia                                                                                           |
+| Antrekan pengiriman     | Setelah dokumen siap, ditambah penyapu setiap 1 menit        | Ambil outbox READY yang konfigurasi/tujuan/revisinya sah; jangan mengambil hasil UNKNOWN untuk blind retry                                      |
 
 Nama command tambahan yang diusulkan: `pickups:queue-reconciliation`, `pickups:recover-reconciliation`, dan `pickups:queue-awb-deliveries`. Command ini belum dibuat/didaftarkan; jadwal produksi belum diubah oleh rancangan.
 
@@ -287,33 +287,33 @@ Tidak ada penulisan total otomatis melalui endpoint deklarasi manual `POST /api/
 
 Untuk tahap pertama, perluas read model di detail/quick detail pickup yang sudah ada dengan `reconciliation` dan `awb_delivery`; additive, tanpa mengubah struktur field lama. Tambahkan endpoint berikut bila daftar manifest/riwayat membutuhkan pagination sendiri:
 
-| Operasi yang diusulkan | Hak dan efek |
-|---|---|
-| `GET /api/v1/pickup-tasks/{task}/awb-manifests` | Existing task-view policy; manifest dan riwayat terpaginasikan, tanpa mengirim |
-| `GET /api/v1/pickup-tasks/{task}/awb-manifests/{manifest}/files/{format}` | Cek task-view + kepemilikan manifest, format XLSX/PDF yang tersedia; stream privat |
+| Operasi yang diusulkan                                                     | Hak dan efek                                                                                               |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/pickup-tasks/{task}/awb-manifests`                            | Existing task-view policy; manifest dan riwayat terpaginasikan, tanpa mengirim                             |
+| `GET /api/v1/pickup-tasks/{task}/awb-manifests/{manifest}/files/{format}`  | Cek task-view + kepemilikan manifest, format XLSX/PDF yang tersedia; stream privat                         |
 | `POST /api/v1/pickup-tasks/{task}/awb-manifests/{manifest}/delivery-retry` | Active Admin, reason, UUID submission key dan expected delivery version; hanya kegagalan yang aman diulang |
 
 Read model contoh, seluruh nilai di sini merupakan ilustrasi target:
 
 ```json
 {
-  "reconciliation": {
-    "revision": 1,
-    "unit": "AWB",
-    "status": "DONE",
-    "categories": {
-      "manual_hybrid": { "expected": 66, "confirmed": 66 },
-      "cashless_hybrid": { "expected": 0, "confirmed": 0 },
-      "css_orion": { "expected": 100, "confirmed": 100 }
+    "reconciliation": {
+        "revision": 1,
+        "unit": "AWB",
+        "status": "DONE",
+        "categories": {
+            "manual_hybrid": { "expected": 66, "confirmed": 66 },
+            "cashless_hybrid": { "expected": 0, "confirmed": 0 },
+            "css_orion": { "expected": 100, "confirmed": 100 }
+        },
+        "coverage_status": "COMPLETE",
+        "reasons": []
     },
-    "coverage_status": "COMPLETE",
-    "reasons": []
-  },
-  "awb_delivery": {
-    "manifest_revision": 1,
-    "status": "AWAITING_CONFIGURATION",
-    "available_formats": ["xlsx", "pdf"]
-  }
+    "awb_delivery": {
+        "manifest_revision": 1,
+        "status": "AWAITING_CONFIGURATION",
+        "available_formats": ["xlsx", "pdf"]
+    }
 }
 ```
 
@@ -323,15 +323,15 @@ Kontrak executable mengikuti feature tests Laravel yang sudah menjadi sumber pen
 
 ## 12. Rencana eksekusi berurutan
 
-| Tahap | Pekerjaan konkret | Selesai jika |
-|---|---|---|
-| A — Bukti sumber | Telusuri contoh Vanny yang diketahui, header kode/kategori/tanggal, jalur Manual/Orion dan coverage; catat kontrak terverifikasi | AWB/customer/kategori/tanggal dapat dijelaskan dari sumber asli; unit hitung AWB tetap |
-| B — Hubungan | Tambah `CUSTOMER_CODE_DATE`, kandidat pickup, batas zona waktu, proteksi multi-pickup/delayed input dan audit/replay | Kasus customer/tanggal tunggal otomatis terkait; kasus tidak pasti tidak dipaksakan |
-| C — Perhitungan | Migrasi projection/events, baseline gudang, mesin kategori bersama, coverage otomatis dan invalidation | Vanny 66/66 + 100/100 menjadi DONE; kekurangan/kelebihan/konflik terlihat benar |
-| D — Tampilan operasional | Tambahkan hasil eksternal dan alasan status pada halaman pemrosesan/detail yang ada; pertahankan deklarasi manual | Iqbal melihat hasil otomatis dan hanya menangani pengecualian; baseline/sumber mudah ditelusuri |
-| E — Dokumen | Manifest snapshot, item unik, renderer Excel/PDF privat dari data yang sama | Dua format memiliki daftar AWB/jumlah/versi yang identik dan nol di depan tetap utuh |
-| F — Pengiriman | Preferensi customer, provider adapter, outbox/attempts/lease/idempotency, retry dan hasil UNKNOWN | Satu manifest diproses tanpa pengiriman berulang karena replay; hasil provider terpisah dari DONE |
-| G — UAT dan aktivasi | Jalankan simulasi, replay read-only untuk membandingkan, aktifkan customer terbatas lalu perluas | Hasil diverifikasi operator; fallback/review dan observabilitas berfungsi |
+| Tahap                    | Pekerjaan konkret                                                                                                                | Selesai jika                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| A — Bukti sumber         | Telusuri contoh Vanny yang diketahui, header kode/kategori/tanggal, jalur Manual/Orion dan coverage; catat kontrak terverifikasi | AWB/customer/kategori/tanggal dapat dijelaskan dari sumber asli; unit hitung AWB tetap            |
+| B — Hubungan             | Tambah `CUSTOMER_CODE_DATE`, kandidat pickup, batas zona waktu, proteksi multi-pickup/delayed input dan audit/replay             | Kasus customer/tanggal tunggal otomatis terkait; kasus tidak pasti tidak dipaksakan               |
+| C — Perhitungan          | Migrasi projection/events, baseline gudang, mesin kategori bersama, coverage otomatis dan invalidation                           | Vanny 66/66 + 100/100 menjadi DONE; kekurangan/kelebihan/konflik terlihat benar                   |
+| D — Tampilan operasional | Tambahkan hasil eksternal dan alasan status pada halaman pemrosesan/detail yang ada; pertahankan deklarasi manual                | Iqbal melihat hasil otomatis dan hanya menangani pengecualian; baseline/sumber mudah ditelusuri   |
+| E — Dokumen              | Manifest snapshot, item unik, renderer Excel/PDF privat dari data yang sama                                                      | Dua format memiliki daftar AWB/jumlah/versi yang identik dan nol di depan tetap utuh              |
+| F — Pengiriman           | Preferensi customer, provider adapter, outbox/attempts/lease/idempotency, retry dan hasil UNKNOWN                                | Satu manifest diproses tanpa pengiriman berulang karena replay; hasil provider terpisah dari DONE |
+| G — UAT dan aktivasi     | Jalankan simulasi, replay read-only untuk membandingkan, aktifkan customer terbatas lalu perluas                                 | Hasil diverifikasi operator; fallback/review dan observabilitas berfungsi                         |
 
 Mulai B–C dengan fixtures terverifikasi tanpa menunggu pilihan provider. Tahap A harus lolos sebelum memakai hasilnya untuk customer nyata. Pemilihan library XLSX/PDF dan dependency tambahan dilakukan pada E dengan persetujuan dependency sesuai aturan proyek, bukan dipasang saat merancang.
 
@@ -341,32 +341,32 @@ Aktivasi fitur dibuat terpisah untuk hubungan, hitungan, pembuatan dokumen dan p
 
 Perluas seeder yang sudah ada dengan skenario di bawah. Jangan mengisi hasil akhir/match status secara langsung untuk membuat demo terlihat berhasil; jalankan importer, matcher, rekonsiliasi dan outbox yang sebenarnya. Pengujian provider memakai lingkungan palsu/simulasi, bukan mengirim ke customer nyata.
 
-| Kasus | Hasil yang wajib |
-|---|---|
-| Vanny 66 Manual + 100 Orion, lengkap | 166 AWB terkonfirmasi, DONE setelah coverage sah; satu manifest |
-| Manual 60/66, Orion 100/100 | PARTIAL, kurang 6 Manual, tanpa kirim |
-| Manual 67, Orion 99 | REVIEW meski total 166 |
-| `QTY = 3` pada satu resi | Tetap satu kontribusi hitungan AWB |
-| Tarik ulang report identik / observasi lintas report | Tidak menggandakan AWB, manifest atau pengiriman |
-| Satu customer satu pickup tanggal sama | Hubungan metode kode/tanggal otomatis |
-| Customer sama, dua pickup satu tanggal | Ambigu tanpa referensi kuat, tidak dibagi berdasar sisa target |
-| Referensi kuat atau Sertim berlawanan dengan aturan tanggal | Konflik/review; tidak diam-diam ditimpa |
-| Impor besok, tanggal bisnis tetap hari pickup | Mengisi pickup asal |
-| Entry besok dan tidak ada referensi kuat | Tidak ditebak ke pickup kemarin |
-| Batas hari zona waktu sumber | Kandidat ditentukan oleh kalender sumber secara konsisten |
-| Kode tidak dikenal, tanggal/kategori hilang | WAITING/REVIEW dengan alasan, bukan DONE |
-| Target Cashless 0 tetapi ada Cashless | REVIEW; kategori nol tetap diperiksa |
-| Belum verifikasi atau selisih POP/gudang belum diselesaikan | Tidak DONE dan tidak kirim |
-| Koreksi verifikasi/POP/alias/Sertim/kontrak setelah cocok | Rehitung kedua sisi yang terdampak; revision lama tidak dikirim |
-| Resi tambahan datang setelah selesai | Rehitung; REVIEW bila berlebih/konflik; file terkirim tetap ada |
-| Report gagal atau cakupan sumber belum lengkap | Tidak kirim; tidak menyatakan paket hilang hanya karena waktu |
-| Dua worker paralel / worker mati setelah commit | Satu current revision/outbox logis; pekerjaan dapat dipulihkan |
-| XLSX dan PDF | AWB/category/count/version sama, nomor diperlakukan sebagai teks |
-| Kanal/tujuan belum tersedia | Pemrosesan boleh DONE, dokumen READY, pengiriman menunggu konfigurasi |
-| Provider pasti gagal sebelum menerima | Retry terbatas dan tercatat |
-| Provider mungkin menerima lalu timeout | UNKNOWN, tanpa blind retry |
-| Ganti tujuan atau data setelah queued | Periksa revision; jangan kirim snapshot yang tidak lagi sah |
-| Akses file/riwayat customer lain | Ditolak tanpa membocorkan data |
+| Kasus                                                       | Hasil yang wajib                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| Vanny 66 Manual + 100 Orion, lengkap                        | 166 AWB terkonfirmasi, DONE setelah coverage sah; satu manifest       |
+| Manual 60/66, Orion 100/100                                 | PARTIAL, kurang 6 Manual, tanpa kirim                                 |
+| Manual 67, Orion 99                                         | REVIEW meski total 166                                                |
+| `QTY = 3` pada satu resi                                    | Tetap satu kontribusi hitungan AWB                                    |
+| Tarik ulang report identik / observasi lintas report        | Tidak menggandakan AWB, manifest atau pengiriman                      |
+| Satu customer satu pickup tanggal sama                      | Hubungan metode kode/tanggal otomatis                                 |
+| Customer sama, dua pickup satu tanggal                      | Ambigu tanpa referensi kuat, tidak dibagi berdasar sisa target        |
+| Referensi kuat atau Sertim berlawanan dengan aturan tanggal | Konflik/review; tidak diam-diam ditimpa                               |
+| Impor besok, tanggal bisnis tetap hari pickup               | Mengisi pickup asal                                                   |
+| Entry besok dan tidak ada referensi kuat                    | Tidak ditebak ke pickup kemarin                                       |
+| Batas hari zona waktu sumber                                | Kandidat ditentukan oleh kalender sumber secara konsisten             |
+| Kode tidak dikenal, tanggal/kategori hilang                 | WAITING/REVIEW dengan alasan, bukan DONE                              |
+| Target Cashless 0 tetapi ada Cashless                       | REVIEW; kategori nol tetap diperiksa                                  |
+| Belum verifikasi atau selisih POP/gudang belum diselesaikan | Tidak DONE dan tidak kirim                                            |
+| Koreksi verifikasi/POP/alias/Sertim/kontrak setelah cocok   | Rehitung kedua sisi yang terdampak; revision lama tidak dikirim       |
+| Resi tambahan datang setelah selesai                        | Rehitung; REVIEW bila berlebih/konflik; file terkirim tetap ada       |
+| Report gagal atau cakupan sumber belum lengkap              | Tidak kirim; tidak menyatakan paket hilang hanya karena waktu         |
+| Dua worker paralel / worker mati setelah commit             | Satu current revision/outbox logis; pekerjaan dapat dipulihkan        |
+| XLSX dan PDF                                                | AWB/category/count/version sama, nomor diperlakukan sebagai teks      |
+| Kanal/tujuan belum tersedia                                 | Pemrosesan boleh DONE, dokumen READY, pengiriman menunggu konfigurasi |
+| Provider pasti gagal sebelum menerima                       | Retry terbatas dan tercatat                                           |
+| Provider mungkin menerima lalu timeout                      | UNKNOWN, tanpa blind retry                                            |
+| Ganti tujuan atau data setelah queued                       | Periksa revision; jangan kirim snapshot yang tidak lagi sah           |
+| Akses file/riwayat customer lain                            | Ditolak tanpa membocorkan data                                        |
 
 Definition of done implementasi: acceptance di atas lulus; satuan AWB dan contoh Vanny teruji; field monitor tidak lagi menyamakan deklarasi manual dengan bukti JNE; hasil pemrosesan serta pengiriman terpisah; dokumen/file/attempt dapat ditelusuri; tidak ada kewajiban input ulang jumlah pada alur normal.
 
@@ -399,26 +399,26 @@ Setiap ringkasan mengikuti filter/cohort yang sama dengan tabel. Jika menampilka
 
 ### Kolom tabel dan arti angka
 
-| Kolom | Isi |
-|---|---|
-| Pickup | Referensi dan tanggal pickup aktual; waktu pengambilan/source timezone dapat dibuka di detail |
-| Customer | Nama dan kode customer terkonfirmasi |
-| Staff | Staff pickup; operator input JNE hanya ditampilkan jika ada bukti sumber |
-| Manual | `AWB cocok / target gudang` |
-| Cashless | `AWB cocok / target gudang` |
-| Orion | `AWB cocok / target gudang` |
-| Selisih pemrosesan | Kekurangan/kelebihan per kategori, bukan hanya satu selisih total bersih |
-| Proses | Menunggu verifikasi, menunggu data, sebagian, cocok hitungan, perlu diperiksa, selesai |
-| Pengiriman | Belum siap, siap, menunggu konfigurasi, antre, diproses, diterima provider, terkirim, gagal atau belum pasti |
-| Aksi | `Lihat detail`, `Unduh Excel/PDF` jika tersedia, serta aksi review/retry yang diizinkan |
+| Kolom              | Isi                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Pickup             | Referensi dan tanggal pickup aktual; waktu pengambilan/source timezone dapat dibuka di detail                |
+| Customer           | Nama dan kode customer terkonfirmasi                                                                         |
+| Staff              | Staff pickup; operator input JNE hanya ditampilkan jika ada bukti sumber                                     |
+| Manual             | `AWB cocok / target gudang`                                                                                  |
+| Cashless           | `AWB cocok / target gudang`                                                                                  |
+| Orion              | `AWB cocok / target gudang`                                                                                  |
+| Selisih pemrosesan | Kekurangan/kelebihan per kategori, bukan hanya satu selisih total bersih                                     |
+| Proses             | Menunggu verifikasi, menunggu data, sebagian, cocok hitungan, perlu diperiksa, selesai                       |
+| Pengiriman         | Belum siap, siap, menunggu konfigurasi, antre, diproses, diterima provider, terkirim, gagal atau belum pasti |
+| Aksi               | `Lihat detail`, `Unduh Excel/PDF` jika tersedia, serta aksi review/retry yang diizinkan                      |
 
 Label `terbaca / target gudang` harus terlihat, tidak hanya tooltip. Contoh ilustrasi berikut mengasumsikan bukti sumber/baseline sah dan kategori Cashless bertarget nol:
 
-| Pickup / customer | Manual | Orion | Selisih | Proses | Pengiriman |
-|---|---:|---:|---|---|---|
-| PU001 / Vanny 4000 | 66/66 | 100/100 | Cocok | Selesai | Siap |
-| PU002 / Toko B | 40/50 | 20/20 | Kurang 10 Manual | Sebagian | Belum siap |
-| PU003 / Toko C | 12/10 | 0/0 | Lebih 2 Manual | Perlu diperiksa | Belum siap |
+| Pickup / customer  | Manual |   Orion | Selisih          | Proses          | Pengiriman |
+| ------------------ | -----: | ------: | ---------------- | --------------- | ---------- |
+| PU001 / Vanny 4000 |  66/66 | 100/100 | Cocok            | Selesai         | Siap       |
+| PU002 / Toko B     |  40/50 |   20/20 | Kurang 10 Manual | Sebagian        | Belum siap |
+| PU003 / Toko C     |  12/10 |     0/0 | Lebih 2 Manual   | Perlu diperiksa | Belum siap |
 
 Target `0/0` berarti tidak ada AWB yang diharapkan pada kategori itu. Baseline yang belum diverifikasi ditampilkan `—`/`Belum diverifikasi`, bukan `0`, dan tidak dianggap cocok. Selisih `+5 Manual` dan `-5 Orion` tetap dua pengecualian meskipun selisih total nol.
 

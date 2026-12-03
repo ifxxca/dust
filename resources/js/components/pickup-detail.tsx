@@ -198,13 +198,13 @@ export default function PickupDetail({
                             </Button>
                         )}
                     {proof && (
-                        <div className="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-lg bg-blue-50 px-3 py-2.5 text-blue-700 sm:basis-auto dark:bg-blue-950/50 dark:text-blue-300">
+                        <div className="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-lg bg-primary/10 px-3 py-2.5 text-primary sm:basis-auto">
                             <CheckCircle2 className="size-5 shrink-0" />
                             <div className="min-w-0 text-sm">
                                 <p className="font-medium">
                                     Pickup berhasil diselesaikan
                                 </p>
-                                <p className="mt-0.5 text-xs text-blue-700/80 dark:text-blue-300/80">
+                                <p className="mt-0.5 text-xs text-primary/80">
                                     {proof.total} paket · {photos.length} foto ·{' '}
                                     {signatures.length} tanda tangan
                                 </p>
@@ -415,7 +415,7 @@ export default function PickupDetail({
                                                     </dd>
                                                 </div>
                                             ))}
-                                            <div className="flex justify-between gap-3 bg-blue-50/70 px-3 py-2 font-semibold dark:bg-blue-950/30">
+                                            <div className="flex justify-between gap-3 bg-primary/10 px-3 py-2 font-semibold">
                                                 <dt>Total Paket</dt>
                                                 <dd className="tabular-nums">
                                                     {proof.total}
@@ -480,7 +480,7 @@ export default function PickupDetail({
                                         </p>
                                     </div>
                                 )}
-                                <div className="flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-3 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                                <div className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-3 text-primary">
                                     <Info className="mt-0.5 size-4 shrink-0" />
                                     <p className="text-xs leading-relaxed">
                                         POP sudah final · versi{' '}
@@ -574,13 +574,13 @@ export default function PickupDetail({
                             Belum ada aktivitas yang dapat ditampilkan.
                         </p>
                     ) : (
-                        <ol className="mt-6 ml-2 space-y-6 border-l border-blue-200 dark:border-blue-900">
+                        <ol className="mt-6 ml-2 space-y-6 border-l border-primary/20">
                             {task.events.map((event, index) => (
                                 <li
                                     key={`${event.occurred_at}-${index}`}
                                     className="relative pl-5"
                                 >
-                                    <span className="absolute top-1.5 -left-1.5 size-3.5 rounded-full border-2 border-card bg-blue-600" />
+                                    <span className="absolute top-1.5 -left-1.5 size-3.5 rounded-full border-2 border-card bg-primary" />
                                     <p className="text-sm font-medium">
                                         {eventLabels[event.action] ??
                                             event.action}

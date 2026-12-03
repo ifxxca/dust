@@ -223,7 +223,10 @@ export function createOperationsMonitor({
             }
             if (runtime === 'Node Hybrid') {
                 state.active_jobs = active.size;
-                state.job_started_at = [...started.values()].sort()[0] ?? null;
+                state.job_started_at =
+                    [...started.values()].sort((left, right) =>
+                        left > right ? 1 : left < right ? -1 : 0,
+                    )[0] ?? null;
             }
             if (state.state !== 'BUSY') state.job_started_at = null;
             void flush();

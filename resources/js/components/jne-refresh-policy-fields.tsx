@@ -1,3 +1,11 @@
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+} from '@/components/ui/table';
 import { NativeCheckbox } from '@/components/ui/native-checkbox';
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import { useEffect, useRef } from 'react';
@@ -192,35 +200,35 @@ export default function JneRefreshPolicyFields({
                         </DisclosureSummary>
                         <div className="mt-3 flex flex-col gap-4">
                             <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr>
-                                            <th className="text-left font-medium">
+                                <Table className="w-full text-sm">
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="text-left font-medium">
                                                 Status
-                                            </th>
-                                            <th className="p-2 font-medium">
+                                            </TableHead>
+                                            <TableHead className="p-2 font-medium">
                                                 Terminal
-                                            </th>
-                                            <th className="p-2 font-medium">
+                                            </TableHead>
+                                            <TableHead className="p-2 font-medium">
                                                 Prioritas
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {Object.entries(trackingLabels).map(
                                             ([status, label]) => (
-                                                <tr
+                                                <TableRow
                                                     key={status}
                                                     className="border-t"
                                                 >
-                                                    <th className="py-2 text-left font-normal">
+                                                    <TableHead className="py-2 text-left font-normal">
                                                         {label}
-                                                    </th>
+                                                    </TableHead>
                                                     {[
                                                         'terminal_statuses',
                                                         'priority_statuses',
                                                     ].map((key) => (
-                                                        <td
+                                                        <TableCell
                                                             key={key}
                                                             className="text-center"
                                                         >
@@ -258,13 +266,13 @@ export default function JneRefreshPolicyFields({
                                                                     }
                                                                 />
                                                             </label>
-                                                        </td>
+                                                        </TableCell>
                                                     ))}
-                                                </tr>
+                                                </TableRow>
                                             ),
                                         )}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
                             {numberField(
                                 'terminal_confirmations',

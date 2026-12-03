@@ -33,7 +33,7 @@ class RenderPickupAwbManifest
         $base = 'pickup-awb-manifests/'.$manifest->id.'/v'.$manifest->revision.'-'.Str::uuid();
         try {
             $items = DB::table('pickup_awb_manifest_items')->where('pickup_awb_manifest_id', $manifestId)->orderBy('awb')->get()
-                ->map(function (object $item) use ($manifest): object {
+                ->map(function (\stdClass $item) use ($manifest): \stdClass {
                     $details = $manifest->snapshot['shipment_details']['awb:'.$item->awb] ?? [];
                     $item->shipper_name = $details['shipper_name'] ?? null;
                     $item->consignee_address = $details['consignee_address'] ?? null;
@@ -50,7 +50,7 @@ class RenderPickupAwbManifest
             if (! $disk->put($base.'.html', $html)) {
                 throw new RuntimeException('HTML manifest tidak dapat disimpan.');
             }
-            $this->xlsx($disk->path($base.'.xlsx'), $manifest, $items->all());
+            $this->xlsx($disk->path($base.'.xlsx'), $manifest, array_values($items->all()));
             $process = Process::timeout(55)->run([config('pickup.automation.node_binary'), base_path('workers/jne-report/src/render-pickup-manifest.mjs'), $disk->path($base.'.html'), $disk->path($base.'.pdf')]);
             if (! $process->successful() || ! $disk->exists($base.'.pdf') || ! str_starts_with($disk->get($base.'.pdf'), '%PDF-')) {
                 throw new RuntimeException('PDF gagal dibuat. Periksa Node dan browser Playwright pada worker dokumen.');
@@ -70,7 +70,7 @@ class RenderPickupAwbManifest
         }
     }
 
-    /** @param list<object> $items */
+    /** @param list<\stdClass> $items */
     private function xlsx(string $path, PickupAwbManifest $manifest, array $items): void
     {
         $snapshot = $manifest->snapshot;

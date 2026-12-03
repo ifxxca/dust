@@ -1,3 +1,9 @@
+import { Line, LineChart, XAxis, YAxis } from 'recharts';
+import {
+    ChartContainer,
+    ChartTooltip,
+    ChartTooltipContent,
+} from '@/components/ui/chart';
 import { Activity, Cpu, HardDrive, MemoryStick, Server } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,44 +68,50 @@ function CpuHistory({ host }: { host: MonitorHost }) {
                 Mengumpulkan riwayat CPU…
             </p>
         );
-    const first = Date.parse(rows[0].observed_at);
-    const span = Math.max(1, Date.parse(rows.at(-1)!.observed_at) - first);
-    let connected = false;
-    const line = rows
-        .map((row) => {
-            if (row.cpu_percent === null) {
-                connected = false;
-                return '';
-            }
-            const point = `${((Date.parse(row.observed_at) - first) / span) * 300},${48 - (row.cpu_percent / 100) * 44}`;
-            const command = connected ? 'L' : 'M';
-            connected = true;
-            return `${command}${point}`;
-        })
-        .join(' ');
     return (
         <div className="flex flex-col gap-1">
-            <svg
-                viewBox="0 0 300 52"
-                className="h-14 w-full text-primary"
-                role="img"
+            <ChartContainer
+                config={{
+                    cpu_percent: { label: 'CPU %', color: 'var(--primary)' },
+                }}
+                className="h-14 w-full"
                 aria-label={`Riwayat CPU server ${host.host}, ${rows.length} sampel, skala 0 sampai 100 persen`}
-                preserveAspectRatio="none"
             >
-                <path
-                    d="M0,48 H300 M0,4 H300"
-                    className="stroke-border"
-                    fill="none"
-                    strokeWidth="1"
-                />
-                <path
-                    d={line}
-                    stroke="currentColor"
-                    fill="none"
-                    strokeWidth="2"
-                    vectorEffect="non-scaling-stroke"
-                />
-            </svg>
+                <LineChart
+                    accessibilityLayer
+                    data={rows.map((row) => ({
+                        ...row,
+                        observedTime: Date.parse(row.observed_at),
+                    }))}
+                >
+                    <XAxis
+                        dataKey="observedTime"
+                        type="number"
+                        domain={['dataMin', 'dataMax']}
+                        hide
+                    />
+                    <YAxis domain={[0, 100]} hide />
+                    <ChartTooltip
+                        content={
+                            <ChartTooltipContent
+                                labelFormatter={(value) =>
+                                    new Date(Number(value)).toLocaleTimeString(
+                                        'id-ID',
+                                    )
+                                }
+                            />
+                        }
+                    />
+                    <Line
+                        dataKey="cpu_percent"
+                        stroke="var(--color-cpu_percent)"
+                        strokeWidth={2}
+                        dot={false}
+                        connectNulls={false}
+                        isAnimationActive={false}
+                    />
+                </LineChart>
+            </ChartContainer>
             <p className="flex justify-between gap-2 text-xs text-muted-foreground">
                 <span>CPU · {rows.length} sampel</span>
                 <span>Skala 0–100%</span>

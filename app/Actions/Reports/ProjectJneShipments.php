@@ -62,7 +62,7 @@ class ProjectJneShipments
                 $completeDateReport = ($contract?->definition['collection_mode'] ?? null) === 'complete_date_report' && empty(data_get($job->getAttribute('parameters'), 'awbs'));
                 DB::afterCommit(function () use ($customers, $job, $completeDateReport): void {
                     $upperId = PickupTask::max('id') ?? 0;
-                    if ($completeDateReport && $job->date_from && $job->date_thru) {
+                    if ($completeDateReport && filled($job->date_from) && filled($job->date_thru)) {
                         QueueHistoricalPickupReconciliationsJob::dispatch($upperId, dateFrom: $job->date_from->subDay()->toDateString(), dateTo: $job->date_thru->toDateString());
 
                         return;

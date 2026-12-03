@@ -1,3 +1,4 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useState, type ReactNode } from 'react';
 import {
     Activity,
@@ -130,119 +131,130 @@ export function DataGrid({
     const [page, setPage] = useState(1);
     const current = Math.min(page, Math.max(1, Math.ceil(rows.length / 20)));
     return (
-        <section
-            className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs"
-            aria-label={title}
-        >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-                <div className="flex min-w-0 items-start gap-3">
-                    {Icon && (
-                        <Icon
-                            aria-hidden="true"
-                            className="mt-0.5 size-5 shrink-0 text-primary"
-                        />
-                    )}
-                    <div className="min-w-0">
-                        <h2 className="text-sm font-semibold">{title}</h2>
-                        {note && (
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                                {note}
-                            </p>
-                        )}
-                    </div>
-                </div>
-                {toolbar}
-            </div>
-            <div
-                tabIndex={0}
+        <section>
+            <Card
                 role="region"
-                aria-label={`Tabel ${title}, geser untuk kolom lainnya`}
-                className={cn(
-                    'overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                    mobileRows && 'hidden md:block',
-                )}
+                className="min-w-0 gap-0 overflow-hidden rounded-xl border bg-card py-0 shadow-xs"
+                aria-label={title}
             >
-                <Table>
-                    <TableHeader className="bg-muted/40">
-                        <TableRow>
-                            {headers.map((header) => (
-                                <TableHead
-                                    key={header}
-                                    scope="col"
-                                    className="px-4 text-xs"
-                                >
-                                    {header}
-                                </TableHead>
-                            ))}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {rows.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={headers.length}>
-                                    Tidak ada catatan dalam sampel ini.
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            rows
-                                .slice((current - 1) * 20, current * 20)
-                                .map((row, index) => (
-                                    <TableRow key={index}>
-                                        {row.map((cell, column) => (
-                                            <TableCell
-                                                key={column}
-                                                className="max-w-96 px-4 py-2.5 align-top whitespace-normal"
-                                            >
-                                                {cell}
-                                            </TableCell>
-                                        ))}
-                                    </TableRow>
-                                ))
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-            {mobileRows && (
-                <ul
-                    className="divide-y md:hidden"
-                    aria-label={`Daftar ${title}`}
-                >
-                    {mobileRows.map((row, index) => (
-                        <li key={index} className="p-4">
-                            {row}
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {rows.length > 20 && (
-                <div className="flex items-center justify-between gap-3 border-t p-3">
-                    <p className="text-xs text-muted-foreground">
-                        {rows.length} catatan · halaman {current}
-                    </p>
-                    <div className="flex gap-2">
-                        <Button
-                            className="min-h-11 min-w-11"
-                            variant="outline"
-                            size="icon"
-                            aria-label={`${title} sebelumnya`}
-                            disabled={current === 1}
-                            onClick={() => setPage(current - 1)}
-                        >
-                            <ArrowLeft aria-hidden="true" />
-                        </Button>
-                        <Button
-                            className="min-h-11 min-w-11"
-                            variant="outline"
-                            size="icon"
-                            aria-label={`${title} berikutnya`}
-                            disabled={current * 20 >= rows.length}
-                            onClick={() => setPage(current + 1)}
-                        >
-                            <ArrowRight aria-hidden="true" />
-                        </Button>
+                <CardHeader className="p-0">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                            {Icon && (
+                                <Icon
+                                    aria-hidden="true"
+                                    className="mt-0.5 size-5 shrink-0 text-primary"
+                                />
+                            )}
+                            <div className="min-w-0">
+                                <CardTitle>
+                                    <h2 className="text-sm font-semibold">
+                                        {title}
+                                    </h2>
+                                </CardTitle>
+                                {note && (
+                                    <p className="mt-0.5 text-xs text-muted-foreground">
+                                        {note}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                        {toolbar}
                     </div>
-                </div>
-            )}
+                </CardHeader>
+                <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                    <div
+                        tabIndex={0}
+                        role="region"
+                        aria-label={`Tabel ${title}, geser untuk kolom lainnya`}
+                        className={cn(
+                            'overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                            mobileRows && 'hidden md:block',
+                        )}
+                    >
+                        <Table>
+                            <TableHeader className="bg-muted/40">
+                                <TableRow>
+                                    {headers.map((header) => (
+                                        <TableHead
+                                            key={header}
+                                            scope="col"
+                                            className="px-4 text-xs"
+                                        >
+                                            {header}
+                                        </TableHead>
+                                    ))}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {rows.length === 0 ? (
+                                    <TableRow>
+                                        <TableCell colSpan={headers.length}>
+                                            Tidak ada catatan dalam sampel ini.
+                                        </TableCell>
+                                    </TableRow>
+                                ) : (
+                                    rows
+                                        .slice((current - 1) * 20, current * 20)
+                                        .map((row, index) => (
+                                            <TableRow key={index}>
+                                                {row.map((cell, column) => (
+                                                    <TableCell
+                                                        key={column}
+                                                        className="max-w-96 px-4 py-2.5 align-top whitespace-normal"
+                                                    >
+                                                        {cell}
+                                                    </TableCell>
+                                                ))}
+                                            </TableRow>
+                                        ))
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                    {mobileRows && (
+                        <ul
+                            className="divide-y md:hidden"
+                            aria-label={`Daftar ${title}`}
+                        >
+                            {mobileRows.map((row, index) => (
+                                <li key={index} className="p-4">
+                                    {row}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    {rows.length > 20 && (
+                        <div className="flex items-center justify-between gap-3 border-t p-3">
+                            <p className="text-xs text-muted-foreground">
+                                {rows.length} catatan · halaman {current}
+                            </p>
+                            <div className="flex gap-2">
+                                <Button
+                                    className="min-h-11 min-w-11"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label={`${title} sebelumnya`}
+                                    disabled={current === 1}
+                                    onClick={() => setPage(current - 1)}
+                                >
+                                    <ArrowLeft aria-hidden="true" />
+                                </Button>
+                                <Button
+                                    className="min-h-11 min-w-11"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label={`${title} berikutnya`}
+                                    disabled={current * 20 >= rows.length}
+                                    onClick={() => setPage(current + 1)}
+                                >
+                                    <ArrowRight aria-hidden="true" />
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
         </section>
     );
 }

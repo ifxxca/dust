@@ -2,7 +2,6 @@
 
 namespace App\Actions\Pickup;
 
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 class QueryPickupOperations
@@ -41,12 +40,16 @@ class QueryPickupOperations
         $backlog = $this->processing->summary($olderReceipts);
         $olderPop = $this->pickups->handle([...$identity, 'scope' => 'backlog_origin'])->whereNotNull('finalized_at');
         $reconciliation = $this->processing->handle([...$identity, 'scope' => 'backlog'])->where('reconciliation_required', 1)->count();
+        $backlogCounts = (clone $olderPop)->selectRaw("count(case when session_id is null then 1 end) as waiting_handover,
+            count(case when session_id is not null and (verification_status = 'PENDING' or needs_review = 1) then 1 end) as waiting_verification")->first();
+        $activity = $this->pickups->handle([...$identity, ...$period])->selectRaw("count(*) as scheduled,
+            count(case when period_source in ('PICKUP', 'VISIT_OUTCOME', 'VISIT_STARTED') then 1 end) as visited")->first();
 
         return [
             'presets' => PickupResultPeriod::presets(), 'today' => $today->toDateString(),
             'activity' => [
-                'scheduled' => $this->pickups->handle([...$identity, ...$period])->count(),
-                'visited' => $this->pickups->handle([...$identity, ...$period])->whereIn('period_source', ['PICKUP', 'VISIT_OUTCOME', 'VISIT_STARTED'])->count(),
+                'scheduled' => (int) $activity->scheduled,
+                'visited' => (int) $activity->visited,
                 'pop_quantity' => $receipt['pop_quantity'],
                 'received_quantity' => $receipt['received_quantity'],
                 'received_cohort_manual_remaining' => $receipt['manual_remaining_quantity'],
@@ -56,8 +59,8 @@ class QueryPickupOperations
             'backlog' => [
                 'unconfirmed_quantity' => $backlog['unconfirmed_quantity'],
                 'manual_remaining_quantity' => $backlog['manual_remaining_quantity'],
-                'waiting_handover' => (clone $olderPop)->whereNull('session_id')->count(),
-                'waiting_verification' => (clone $olderPop)->whereNotNull('session_id')->where(fn (Builder $query) => $query->where('verification_status', 'PENDING')->orWhere('needs_review', 1))->count(),
+                'waiting_handover' => (int) $backlogCounts->waiting_handover,
+                'waiting_verification' => (int) $backlogCounts->waiting_verification,
                 'reconciliation_count' => $reconciliation,
             ],
         ];

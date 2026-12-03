@@ -12,6 +12,7 @@ export type { CashlessResult } from '@/types/cashless-handover';
 const labels: Record<string, string> = {
     PREVIOUSLY_ENTERED: 'Sudah pernah diproses',
     ORION_REJECTED: 'Ditolak: sudah dientry di Orion',
+    MARKETPLACE_CANCELLED: 'Dibatalkan marketplace · dilewati',
     NOT_FOUND: 'Resi tidak ditemukan',
     NEEDS_DATA: 'Data perlu dilengkapi',
     INVALID: 'Nomor resi tidak valid',

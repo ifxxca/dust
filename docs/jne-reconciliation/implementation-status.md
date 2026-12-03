@@ -14,17 +14,17 @@ The complete PHP suite also passed: 756 passed, five existing skips, 7,067 asser
 
 ## Milestone states
 
-| Milestone | Implemented | Automated tests | Ready for UAT | Operationally verified / external gate |
-|---|---|---|---|---|
-| M0 | Discovery and current continuation inventory complete | Actual code/routes/schema inspected | Yes | Historical audit retained |
-| M1 | Four-source integrity/recovery and durable APEX batches | Passed PHP/worker/Chromium fixtures | Yes | Pending B1/B2 source acceptance |
-| M2 | Canonical AWB, original values, multiple observations and provenance | Passed import/registry/provenance regressions | Yes | Production source extraction gated |
-| M3 | Registered codes/aliases, scopes, candidates/conflicts, verified configuration and replay | Passed identity/negative-scope/draft activation tests and real forms | Yes | Pending B3/B4 actual columns/scopes |
-| M4 | Existing delivered Sertim reused; Admin correction/closure rules intact | Passed role/audit/late import/reopen/duplicate MySQL and Chromium regressions | Yes | Operational UAT pending; business authority already confirmed |
-| M5 | Three-category evidence and audited independent external collection completion | Passed synthetic Vanny 0/3/100, equal-count false positives, late/conflicting/failed evidence | Yes | Pending B6/B7 actual category/completeness contracts |
-| M6 | Individual/equivalent-evidence batch review, correction/release and complete audit pagination | Passed role/group/version/atomicity/replay/changed-evidence tests and browser forms | Yes | Actual exception decisions require operator evidence |
-| M7 | Configurable verified interval/SLA/priority/source-hours/terminal/backoff policies | Passed legacy/configured/chronology/scheduling regressions and policy draft UI | Yes | Pending B8 semantics; gates/policies default disabled |
-| M8 | Actionable filtered confidence, category/observation grain, global failures/Sertim pending and drill-down | Passed backend/frontend/responsive Chromium verification | Yes | Metrics remain unknown/provisional until configured evidence is accepted |
+| Milestone | Implemented                                                                                               | Automated tests                                                                               | Ready for UAT | Operationally verified / external gate                                   |
+| --------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------ |
+| M0        | Discovery and current continuation inventory complete                                                     | Actual code/routes/schema inspected                                                           | Yes           | Historical audit retained                                                |
+| M1        | Four-source integrity/recovery and durable APEX batches                                                   | Passed PHP/worker/Chromium fixtures                                                           | Yes           | Pending B1/B2 source acceptance                                          |
+| M2        | Canonical AWB, original values, multiple observations and provenance                                      | Passed import/registry/provenance regressions                                                 | Yes           | Production source extraction gated                                       |
+| M3        | Registered codes/aliases, scopes, candidates/conflicts, verified configuration and replay                 | Passed identity/negative-scope/draft activation tests and real forms                          | Yes           | Pending B3/B4 actual columns/scopes                                      |
+| M4        | Existing delivered Sertim reused; Admin correction/closure rules intact                                   | Passed role/audit/late import/reopen/duplicate MySQL and Chromium regressions                 | Yes           | Operational UAT pending; business authority already confirmed            |
+| M5        | Three-category evidence and audited independent external collection completion                            | Passed synthetic Vanny 0/3/100, equal-count false positives, late/conflicting/failed evidence | Yes           | Pending B6/B7 actual category/completeness contracts                     |
+| M6        | Individual/equivalent-evidence batch review, correction/release and complete audit pagination             | Passed role/group/version/atomicity/replay/changed-evidence tests and browser forms           | Yes           | Actual exception decisions require operator evidence                     |
+| M7        | Configurable verified interval/SLA/priority/source-hours/terminal/backoff policies                        | Passed legacy/configured/chronology/scheduling regressions and policy draft UI                | Yes           | Pending B8 semantics; gates/policies default disabled                    |
+| M8        | Actionable filtered confidence, category/observation grain, global failures/Sertim pending and drill-down | Passed backend/frontend/responsive Chromium verification                                      | Yes           | Metrics remain unknown/provisional until configured evidence is accepted |
 
 Implemented and ready for UAT does not mean live source semantics are certified. See uat-plan.md and uat-readiness.md.
 
@@ -56,13 +56,13 @@ The original delivery's four migrations implemented global unique normalized AWB
 
 Five new additive continuation migrations remain PENDING in the operational database, verified read-only on 25 October:
 
-| Migration suffix | Change |
-|---|---|
-| 164204_create_report_job_batches_table | Durable unique job/batch checkpoints, start UUID, private checksum/result and recovery actor/reason |
-| 165233_create_jne_evidence_configuration_tables | Source contracts/code aliases, shipper scope/verification, nullable original_customer_code/source_evidence |
-| 165910_add_evidence_review_audit_to_jne_mapping_runs | Fenced reapply_all and append-only configuration rule events |
-| 171745_add_jne_category_and_collection_evidence | Shipment category/confidence/review fingerprints; unique pickup collection window and immutable attestation events |
-| 194118_add_refresh_policy_to_jne_report_profiles | Nullable verified/draft refresh-policy JSON |
+| Migration suffix                                     | Change                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 164204_create_report_job_batches_table               | Durable unique job/batch checkpoints, start UUID, private checksum/result and recovery actor/reason                |
+| 165233_create_jne_evidence_configuration_tables      | Source contracts/code aliases, shipper scope/verification, nullable original_customer_code/source_evidence         |
+| 165910_add_evidence_review_audit_to_jne_mapping_runs | Fenced reapply_all and append-only configuration rule events                                                       |
+| 171745_add_jne_category_and_collection_evidence      | Shipment category/confidence/review fingerprints; unique pickup collection window and immutable attestation events |
+| 194118_add_refresh_policy_to_jne_report_profiles     | Nullable verified/draft refresh-policy JSON                                                                        |
 
 All migration filenames start 2026_10_24_. Disposable SQLite and MySQL fixtures exercise schema installation; operational tables were not migrated. Current projections versus immutable ledgers are intentional for uniqueness, current-state queries and historical traceability.
 

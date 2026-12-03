@@ -1,3 +1,4 @@
+import type { ReceiptRecipientStatuses } from '../../js/components/receipt-recipient-status';
 export type Account = {
     id: number;
     name: string;
@@ -92,9 +93,7 @@ export type Proof = {
     }[];
     receipt: {
         status: string;
-        recipient_statuses?:
-            | import('@/components/receipt-recipient-status').ReceiptRecipientStatuses
-            | null;
+        recipient_statuses?: ReceiptRecipientStatuses | null;
         proof_revision?: number;
         accepted_at?: string | null;
         delivered_at?: string | null;

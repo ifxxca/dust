@@ -4,16 +4,16 @@ Date: 2 November 2026. Repository: `S:/2026/dust`.
 
 ## Result and acceptance
 
-| Area | Status |
-| --- | --- |
-| OVERVIEW | **COMPLETE**, supported metrics; customer linkage summary replaces the unsupported historical trend |
-| ALL SHIPMENTS | **COMPLETE** |
-| SHIPMENT DETAIL | **COMPLETE**, read-only snapshot/evidence experience |
-| ATTENTION QUEUE | **COMPLETE**, evidence-backed review categories only |
-| RESPONSIVE UI | **PASS**, desktop, laptop, tablet and mobile acceptance |
-| BACKEND REGRESSION | **PASS**, focused monitoring plus pickup/handover/reconciliation suites |
-| FRONTEND REGRESSION | **PASS**, TypeScript, unit tests, scoped lint, build and browser acceptance |
-| RELEASE STATUS | **NOT DEPLOYED** |
+| Area                | Status                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| OVERVIEW            | **COMPLETE**, supported metrics; customer linkage summary replaces the unsupported historical trend |
+| ALL SHIPMENTS       | **COMPLETE**                                                                                        |
+| SHIPMENT DETAIL     | **COMPLETE**, read-only snapshot/evidence experience                                                |
+| ATTENTION QUEUE     | **COMPLETE**, evidence-backed review categories only                                                |
+| RESPONSIVE UI       | **PASS**, desktop, laptop, tablet and mobile acceptance                                             |
+| BACKEND REGRESSION  | **PASS**, focused monitoring plus pickup/handover/reconciliation suites                             |
+| FRONTEND REGRESSION | **PASS**, TypeScript, unit tests, scoped lint, build and browser acceptance                         |
+| RELEASE STATUS      | **NOT DEPLOYED**                                                                                    |
 
 Completion refers to the implemented, verified subset below. It does not establish production readiness, a complete carrier-event feed, verified failed-final classification, or a historical daily trend.
 
@@ -49,12 +49,12 @@ This is an implementation following the approved design and supported data, not 
 
 ## Implemented structure and navigation
 
-| View | Route name / path | Main source |
-| --- | --- | --- |
-| Overview | `shipment-monitoring.overview` — `/admin/shipment-monitoring/overview` | `resources/js/pages/shipment-monitoring-overview.tsx` |
-| All Shipments | Existing `shipment-monitoring.index` — `/admin/shipment-monitoring` | `resources/js/pages/shipment-monitoring.tsx` |
-| Attention Queue | `shipment-monitoring.attention` — `/admin/shipment-monitoring/attention` | `resources/js/pages/shipment-monitoring-attention.tsx` |
-| Detail | Existing `shipment-monitoring.show` — `/admin/shipment-monitoring/{shipment}` | `resources/js/pages/shipment-monitoring-detail.tsx` |
+| View            | Route name / path                                                             | Main source                                            |
+| --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Overview        | `shipment-monitoring.overview` — `/admin/shipment-monitoring/overview`        | `resources/js/pages/shipment-monitoring-overview.tsx`  |
+| All Shipments   | Existing `shipment-monitoring.index` — `/admin/shipment-monitoring`           | `resources/js/pages/shipment-monitoring.tsx`           |
+| Attention Queue | `shipment-monitoring.attention` — `/admin/shipment-monitoring/attention`      | `resources/js/pages/shipment-monitoring-attention.tsx` |
+| Detail          | Existing `shipment-monitoring.show` — `/admin/shipment-monitoring/{shipment}` | `resources/js/pages/shipment-monitoring-detail.tsx`    |
 
 The existing sidebar “Monitoring resi” entry opens Overview. Module navigation links Overview, All Shipments and Attention; breadcrumbs preserve their common parent. Existing list URLs continue to work. Links use generated Wayfinder functions. Detail links carry the list's validated filters and origin page; Back restores the shipment or attention list, including its selected category/page. An allow-listed origin is used rather than accepting an arbitrary return URL.
 
@@ -107,20 +107,20 @@ No new REST API, external API, schema, model, policy, job, queue, worker, projec
 
 ### Request parameters
 
-| Parameter | Semantics |
-| --- | --- |
-| `q` | Existing literal AWB prefix, trimmed/case-normalized by the query; max 100 characters; SQL wildcard characters escaped; not a newly invented customer-name search |
-| `customer_id` | Existing customer ID relationship; no shared-account ownership inference |
-| `customer_link` | New `linked` / `unlinked`, using non-null / null `customer_id` |
-| `status` | Existing normalized allow-list: DELIVERED, CANCELLED, RETURNED, IN_TRANSIT, EXCEPTION, UNKNOWN |
-| `lifecycle` | Existing `active` / `terminal` tracking classification |
-| `date_from`, `date_thru` | Entry-AWB operational-day range, inclusive selected dates using 05:00 Asia/Jakarta boundaries |
-| `freshness` | Existing `stale` / `unobserved` |
-| `freshness_hours` | Explicit integer 1–8760; required for `freshness=stale` or `attention=stale` |
-| `attention` | New `all`, `unknown`, `exception`, `unlinked`, `unobserved`, `stale` |
-| `per_page`, `page` | Existing 20/50 list sizes and positive page |
-| `history` | Existing `changes` / `all`, detail only |
-| `back`, `return_page` | New safe return context: `shipments` / `attention` and positive origin page |
+| Parameter                | Semantics                                                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `q`                      | Existing literal AWB prefix, trimmed/case-normalized by the query; max 100 characters; SQL wildcard characters escaped; not a newly invented customer-name search |
+| `customer_id`            | Existing customer ID relationship; no shared-account ownership inference                                                                                          |
+| `customer_link`          | New `linked` / `unlinked`, using non-null / null `customer_id`                                                                                                    |
+| `status`                 | Existing normalized allow-list: DELIVERED, CANCELLED, RETURNED, IN_TRANSIT, EXCEPTION, UNKNOWN                                                                    |
+| `lifecycle`              | Existing `active` / `terminal` tracking classification                                                                                                            |
+| `date_from`, `date_thru` | Entry-AWB operational-day range, inclusive selected dates using 05:00 Asia/Jakarta boundaries                                                                     |
+| `freshness`              | Existing `stale` / `unobserved`                                                                                                                                   |
+| `freshness_hours`        | Explicit integer 1–8760; required for `freshness=stale` or `attention=stale`                                                                                      |
+| `attention`              | New `all`, `unknown`, `exception`, `unlinked`, `unobserved`, `stale`                                                                                              |
+| `per_page`, `page`       | Existing 20/50 list sizes and positive page                                                                                                                       |
+| `history`                | Existing `changes` / `all`, detail only                                                                                                                           |
+| `back`, `return_page`    | New safe return context: `shipments` / `attention` and positive origin page                                                                                       |
 
 Overview deliberately consumes only period and optional freshness hours. List and Attention consume the shared filtering contract. Detail retains its history contract and adds safe origin context.
 
@@ -137,19 +137,19 @@ Summary aggregation is one conditional scalar aggregate over current `jne_shipme
 
 ## Metric support and attention rules
 
-| Metric / category | Definition / boundary |
-| --- | --- |
-| Total | One current shipment per unique stored AWB in the selected cohort |
-| Masih Dipantau | Current tracking status not DELIVERED/CANCELLED; includes RETURNED, EXCEPTION and UNKNOWN |
-| Delivered / cancelled / unknown | Exact verified normalized status, without raw FAILED coalescing |
-| Distribution | Current-state counts, not daily observations, daily transitions or a historical delivery rate |
-| Customer linkage | Existing customer relationship present/absent; absence is data quality, not a delivery failure |
-| Delivery attention | Normalized EXCEPTION, labelled “Kendala dilaporkan sumber”; no inferred attempt count or failed-final meaning |
-| Unknown attention | UNKNOWN; data-quality review |
-| Unlinked attention | Null customer relationship; data-quality review, including terminal shipments when applicable |
-| Unobserved attention | Non-terminal with no observation timestamp; source-evidence review |
-| Stale attention | Non-terminal, observation strictly older than `now - chosen hours`; null observation handled separately |
-| All attention | Union of supported predicates, counted once per shipment; category counts may overlap and must not be summed |
+| Metric / category               | Definition / boundary                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Total                           | One current shipment per unique stored AWB in the selected cohort                                             |
+| Masih Dipantau                  | Current tracking status not DELIVERED/CANCELLED; includes RETURNED, EXCEPTION and UNKNOWN                     |
+| Delivered / cancelled / unknown | Exact verified normalized status, without raw FAILED coalescing                                               |
+| Distribution                    | Current-state counts, not daily observations, daily transitions or a historical delivery rate                 |
+| Customer linkage                | Existing customer relationship present/absent; absence is data quality, not a delivery failure                |
+| Delivery attention              | Normalized EXCEPTION, labelled “Kendala dilaporkan sumber”; no inferred attempt count or failed-final meaning |
+| Unknown attention               | UNKNOWN; data-quality review                                                                                  |
+| Unlinked attention              | Null customer relationship; data-quality review, including terminal shipments when applicable                 |
+| Unobserved attention            | Non-terminal with no observation timestamp; source-evidence review                                            |
+| Stale attention                 | Non-terminal, observation strictly older than `now - chosen hours`; null observation handled separately       |
+| All attention                   | Union of supported predicates, counted once per shipment; category counts may overlap and must not be summed  |
 
 The existing list `freshness=unobserved` filter retains its original semantics. The dedicated queue's missing-source category is explicitly non-terminal. Terminal rows are never marked stale. No delay/SLA decision, no-status-change threshold, failed-final count, complete event timeline, assignment, acknowledgment, closure or WhatsApp workflow is introduced.
 
@@ -159,31 +159,31 @@ Evidence directory: [shipment-monitoring-v1.2-20261102](S:/2026/dust/output/ship
 
 The V1.2 fixture extends the existing safe browser-fixture generator with 28 snapshot observations, retained unchanged/late evidence, explicit stale/unobserved rows, and verified display fields. It creates a new SQLite file under `output` and refuses to overwrite existing fixtures. The first attempt hit the source report/AWB unique constraint; it was corrected to create separate report identities and rerun in `browser-v2.sqlite`. No operational record or tracking history was touched.
 
-| View | Desktop | Mobile |
-| --- | --- | --- |
-| Overview | [1440×900](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/overview-1440.png) | [390×844](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/overview-390.png) |
+| View          | Desktop                                                                              | Mobile                                                                             |
+| ------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Overview      | [1440×900](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/overview-1440.png)  | [390×844](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/overview-390.png)  |
 | All Shipments | [1440×900](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/shipments-1440.png) | [390×844](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/shipments-390.png) |
-| Detail | [1440×900](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/detail-1440.png) | [390×844](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/detail-390.png) |
-| Attention | [1440×900](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/attention-1440.png) | [390×844](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/attention-390.png) |
+| Detail        | [1440×900](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/detail-1440.png)    | [390×844](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/detail-390.png)    |
+| Attention     | [1440×900](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/attention-1440.png) | [390×844](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/attention-390.png) |
 
 The same four views have `-1366.png` laptop and `-820.png` tablet captures. [Source evidence](S:/2026/dust/output/shipment-monitoring-v1.2-20261102/detail-source.png) is captured separately. V1.1 before/after evidence remains in `output/global-ui-ux-f87af83d`; it is not relabelled as a V1.2 baseline.
 
 ## Tests and verification
 
-| Check | Result |
-| --- | --- |
-| Focused backend final | **41 tests / 576 assertions passed**, monitoring V1.1/V1.2, including the extra attention-facet regression |
-| Broader backend regression | **73 tests / 909 assertions passed** before that additional facet test: monitoring, HandoverV2, HandoverVerification, PickupExecution, JnePopReconciliation and JneConfiguredReconciliation |
-| No unintended mutations | Existing finalized proof/handover/revision and matching-audit invariant test now also reads Overview/Attention; no queued jobs/outbound HTTP from monitoring reads |
-| Frontend unit tests | **25 files / 183 tests passed**; KPI query scopes, linkage chips, status transitions between tabs, attention reasons, accessible distribution/empty data and existing date/reset/navigation tests |
-| TypeScript | `npm run types:check` passed for web and mobile |
-| Scoped lint | Edited monitoring/navigation/header modules and browser scripts passed `npx vp lint … --deny-warnings` |
-| Frontend build | `npm run build` passed; existing optional fontaine/plugin-timing advisories only |
-| PHP style | `php vendor/bin/pint --dirty --format agent` passed after formatting changed files |
-| Scoped PHPStan | Monitoring query/controller/request passed, zero errors |
-| V1.2 browser acceptance | `tests/Browser/shipment-monitoring-operations.mjs`: **23 checkpoints**, real sidebar/module/KPI/detail navigation, 16 page/viewport combinations, search/status/customer-linkage/date/freshness/reset, history/source evidence, empty/loading/503 recovery, keyboard focus return, zero JavaScript page errors |
-| V1.1 browser compatibility | Updated `tests/Browser/shipment-monitoring.mjs` passes with the current filter Sheet and accessible reload action |
-| Existing workflow browser regression | `tests/Browser/ui-ux-remediation.mjs`: **18/18 passed**, including customer drafts/422/keyboard/URL history, mobile handover quantities, sorting, 200% dashboard text, role access, assigned pickup and task-first source setup |
+| Check                                | Result                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Focused backend final                | **41 tests / 576 assertions passed**, monitoring V1.1/V1.2, including the extra attention-facet regression                                                                                                                                                                                                     |
+| Broader backend regression           | **73 tests / 909 assertions passed** before that additional facet test: monitoring, HandoverV2, HandoverVerification, PickupExecution, JnePopReconciliation and JneConfiguredReconciliation                                                                                                                    |
+| No unintended mutations              | Existing finalized proof/handover/revision and matching-audit invariant test now also reads Overview/Attention; no queued jobs/outbound HTTP from monitoring reads                                                                                                                                             |
+| Frontend unit tests                  | **25 files / 183 tests passed**; KPI query scopes, linkage chips, status transitions between tabs, attention reasons, accessible distribution/empty data and existing date/reset/navigation tests                                                                                                              |
+| TypeScript                           | `npm run types:check` passed for web and mobile                                                                                                                                                                                                                                                                |
+| Scoped lint                          | Edited monitoring/navigation/header modules and browser scripts passed `npx vp lint … --deny-warnings`                                                                                                                                                                                                         |
+| Frontend build                       | `npm run build` passed; existing optional fontaine/plugin-timing advisories only                                                                                                                                                                                                                               |
+| PHP style                            | `php vendor/bin/pint --dirty --format agent` passed after formatting changed files                                                                                                                                                                                                                             |
+| Scoped PHPStan                       | Monitoring query/controller/request passed, zero errors                                                                                                                                                                                                                                                        |
+| V1.2 browser acceptance              | `tests/Browser/shipment-monitoring-operations.mjs`: **23 checkpoints**, real sidebar/module/KPI/detail navigation, 16 page/viewport combinations, search/status/customer-linkage/date/freshness/reset, history/source evidence, empty/loading/503 recovery, keyboard focus return, zero JavaScript page errors |
+| V1.1 browser compatibility           | Updated `tests/Browser/shipment-monitoring.mjs` passes with the current filter Sheet and accessible reload action                                                                                                                                                                                              |
+| Existing workflow browser regression | `tests/Browser/ui-ux-remediation.mjs`: **18/18 passed**, including customer drafts/422/keyboard/URL history, mobile handover quantities, sorting, 200% dashboard text, role access, assigned pickup and task-first source setup                                                                                |
 
 The previous audit's disabled-activation assertion passes when the isolated server explicitly sets `JNE_EVIDENCE_POLICIES_ENABLED=false`, matching its fixture contract. No production flag was changed and no assertion was weakened. Other specialized scripts requiring different reconciliation/category fixtures were not represented as passing merely because this fixture rendered those routes.
 
@@ -201,11 +201,11 @@ Focused axe results are stored as `a11y-*.json`. After the local contrast fix, t
 
 The feature test creates **30,000 synthetic current shipments** in isolated in-memory SQLite and measures real authenticated Inertia responses. Final recorded sample in `backend-monitoring-final.txt`:
 
-| View | HTTP time | SQL time | Queries | Rows returned |
-| --- | ---: | ---: | ---: | ---: |
-| Overview | 25.74 ms | 13.70 ms | 2 | 5 preview rows |
-| All Shipments | 29.14 ms | 16.95 ms | 3 | 20 |
-| Attention | 47.89 ms | 34.92 ms | 4 | 20 |
+| View          | HTTP time | SQL time | Queries |  Rows returned |
+| ------------- | --------: | -------: | ------: | -------------: |
+| Overview      |  25.74 ms | 13.70 ms |       2 | 5 preview rows |
+| All Shipments |  29.14 ms | 16.95 ms |       3 |             20 |
+| Attention     |  47.89 ms | 34.92 ms |       4 |             20 |
 
 These counts are for this simple synthetic distribution without full source/customer/observation history on every benchmark row. Source-backed fixture regression and browser tests exercise eager relations and populated history separately. They do not establish 30,000-row production latency, concurrent capacity or large-history performance.
 

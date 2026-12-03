@@ -401,7 +401,7 @@ export default function PickupResultActions({
                                                     <span
                                                         className={
                                                             difference
-                                                                ? 'text-amber-800 dark:text-amber-300'
+                                                                ? 'text-warning'
                                                                 : ''
                                                         }
                                                     >
@@ -540,7 +540,7 @@ export default function PickupResultActions({
                             {stale && (
                                 <p
                                     role="alert"
-                                    className="text-sm text-amber-800 dark:text-amber-300"
+                                    className="text-sm text-warning"
                                 >
                                     Versi data berubah. Tinjau baseline terbaru;
                                     input Anda tetap tersimpan.

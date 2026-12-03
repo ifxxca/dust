@@ -227,7 +227,7 @@ export function MonitoringMetric({
                 {label}
             </span>
             <p
-                className={`shrink-0 font-semibold tabular-nums ${value === null ? 'text-xs' : 'text-xl'} ${warning ? 'text-amber-800 dark:text-amber-300' : ''}`}
+                className={`shrink-0 font-semibold tabular-nums ${value === null ? 'text-xs' : 'text-xl'} ${warning ? 'text-warning' : ''}`}
             >
                 {value === null
                     ? 'Belum tersedia'

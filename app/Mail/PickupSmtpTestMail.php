@@ -56,6 +56,9 @@ class PickupSmtpTestMail extends Mailable
     public function csv(): string
     {
         $stream = fopen('php://temp', 'w+');
+        if ($stream === false) {
+            throw new \RuntimeException('Temporary CSV stream tidak dapat dibuka.');
+        }
         $customer = preg_match('/^[=+\-@\t\r]/u', $this->customerName) ? "'".$this->customerName : $this->customerName;
         fwrite($stream, "\xEF\xBB\xBF");
         fputcsv($stream, ['Resi contoh', 'Kategori', 'Customer', 'Referensi pickup', 'Waktu pickup (WIB)', 'Jenis data'], ',', '"', '');

@@ -200,7 +200,9 @@ class ManageReportJobs
             $disk = Storage::disk('jne_reports');
             if ($job->status === 'COMPLETED') {
                 abort_unless(hash_equals($job->file_checksum, $checksum) && $disk->exists($job->file_path), 409, 'CSV yang berbeda sudah tersimpan atau file tidak tersedia.');
-                abort_unless($collectionEvidence === [] || Arr::sortRecursive($job->parameters['collection_evidence'] ?? []) === Arr::sortRecursive($collectionEvidence), 409, 'Bukti koleksi tersimpan tidak boleh diganti melalui replay upload.');
+                $storedEvidence = $job->parameters['collection_evidence'] ?? [];
+                abort_unless(is_array($storedEvidence), 409, 'Bukti koleksi tersimpan tidak valid.');
+                abort_unless($collectionEvidence === [] || Arr::sortRecursive($storedEvidence) === Arr::sortRecursive($collectionEvidence), 409, 'Bukti koleksi tersimpan tidak boleh diganti melalui replay upload.');
                 $this->enqueueImport($job);
 
                 return $job;
@@ -251,7 +253,9 @@ class ManageReportJobs
             if ($job->source_file_path) {
                 abort_unless($job->source_worker_id === $workerId && $claimToken !== '' && is_string($job->source_claim_token) && hash_equals($job->source_claim_token, $claimToken), 403);
                 abort_unless(hash_equals($job->source_file_checksum, $checksum), 409, 'CSV sumber berbeda sudah tersimpan.');
-                abort_unless($collectionEvidence === [] || Arr::sortRecursive($job->parameters['collection_evidence'] ?? []) === Arr::sortRecursive($collectionEvidence), 409, 'Bukti koleksi tersimpan tidak boleh diganti melalui replay upload.');
+                $storedEvidence = $job->parameters['collection_evidence'] ?? [];
+                abort_unless(is_array($storedEvidence), 409, 'Bukti koleksi tersimpan tidak valid.');
+                abort_unless($collectionEvidence === [] || Arr::sortRecursive($storedEvidence) === Arr::sortRecursive($collectionEvidence), 409, 'Bukti koleksi tersimpan tidak boleh diganti melalui replay upload.');
                 abort_unless(Storage::disk('jne_reports')->putFileAs('report-jobs/'.$job->id, $file, 'source-'.$checksum.'.csv', ['visibility' => 'private']) === $job->source_file_path, 503, 'Pemulihan CSV sumber gagal. Ulangi upload file asli yang sama.');
                 $this->confirmCashlessReportAfterCommit($job);
 

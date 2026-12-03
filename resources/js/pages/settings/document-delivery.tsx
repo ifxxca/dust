@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import { Head, router, useForm } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -139,7 +140,7 @@ export default function DocumentDeliverySettings({
                             <p
                                 id="waha-session-error"
                                 role="alert"
-                                className="text-sm text-destructive dark:text-red-400"
+                                className="text-sm text-destructive"
                             >
                                 {form.errors.session}
                             </p>
@@ -190,10 +191,10 @@ export default function DocumentDeliverySettings({
                         </p>
                     )}
                 </form>
-                <details className="rounded-md border p-3 text-sm">
-                    <summary className="cursor-pointer font-medium">
+                <Disclosure className="rounded-md border p-3 text-sm">
+                    <DisclosureSummary className="cursor-pointer font-medium">
                         Batas pengiriman WhatsApp
-                    </summary>
+                    </DisclosureSummary>
                     <div className="mt-3 flex flex-col gap-2 text-muted-foreground">
                         <p>
                             Jam kirim:{' '}
@@ -228,7 +229,7 @@ export default function DocumentDeliverySettings({
                             bebas pembatasan dari WhatsApp.
                         </p>
                     </div>
-                </details>
+                </Disclosure>
             </div>
         </>
     );

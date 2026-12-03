@@ -114,7 +114,12 @@ export async function runJob(job, api, apex, config, shutdownSignal) {
         await pending;
         controller.signal.throwIfAborted();
         await progress('DOWNLOADING');
-        const result = await api.upload(job, filePath, 'upload', job.report_mode === 'P' ? apex.collectionEvidence : undefined);
+        const result = await api.upload(
+            job,
+            filePath,
+            'upload',
+            job.report_mode === 'P' ? apex.collectionEvidence : undefined,
+        );
         if (result?.status !== 'COMPLETED')
             throw new ReportError(
                 'UPLOAD_UNCONFIRMED',

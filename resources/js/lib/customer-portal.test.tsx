@@ -60,13 +60,13 @@ const base: PortalProps = {
     summary: {
         total: 50,
         pickups: 2,
-        active: 8,
+        active: 10,
         delivered: 40,
+        active_sla: { on_sla: 6, over_sla: 3, unknown: 1 },
         updated_at: '2026-11-20T08:00:00Z',
         by_status: [
             { status: 'DELIVERED', total: 40 },
-            { status: 'IN_TRANSIT', total: 8 },
-            { status: 'EXCEPTION', total: 2 },
+            { status: 'IN_TRANSIT', total: 10 },
         ],
         groups: {
             manual: 20,
@@ -84,8 +84,13 @@ function render(props: PortalProps): string {
     const html = renderToStaticMarkup(<CustomerPortal {...props} />);
     if (process.env.CUSTOMER_PORTAL_PREVIEW) {
         mkdirSync('output/customer-portal', { recursive: true });
+        const previewName =
+            props.section === 'monitoring' &&
+            props.shipments?.data.some((row) => row.sla_status === 'OVER_SLA')
+                ? 'monitoring-sla'
+                : props.section;
         writeFileSync(
-            `output/customer-portal/${props.section}.html`,
+            `output/customer-portal/${previewName}.html`,
             `<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body class="font-sans antialiased">${html}</body></html>`,
         );
     }
@@ -107,8 +112,83 @@ test('customer dashboard exposes three navigation pages and actionable scoped su
     expect(html).toContain('Pickup terbaru');
     expect(html).toContain('Status kiriman');
     expect(html).toContain('80%');
+    expect(html).toContain('ON SLA');
+    expect(html).toContain('OVER SLA');
+    expect(html).toContain('sla=ON_TIME');
+    expect(html).toContain('sla=OVER_SLA');
+    expect(html).toContain('1 resi belum dapat dinilai SLA-nya.');
+    expect(html).not.toContain('Dibatalkan');
+    expect(html).not.toContain('Dikembalikan');
     expect(html).not.toContain('Pilih customer');
     expect(html).not.toContain('Kembali ke admin');
+});
+
+test('in-process portal shipments show native SLA and sourced estimates without exposing additional shipment statuses', () => {
+    const rows = [
+        {
+            status: 'EXCEPTION',
+            sla: 'OVER_SLA' as const,
+            etd: 3,
+            service: 'REG23',
+        },
+        {
+            status: 'IN_TRANSIT',
+            sla: 'ON_TIME' as const,
+            etd: 0,
+            service: 'REG23',
+        },
+        {
+            status: 'RETURNED',
+            sla: 'UNKNOWN' as const,
+            etd: null,
+            service: 'REG23',
+        },
+        {
+            status: 'IN_TRANSIT',
+            sla: 'OVER_SLA' as const,
+            etd: 1,
+            service: 'YES',
+        },
+    ];
+    const html = render({
+        ...base,
+        section: 'monitoring',
+        shipments: {
+            current_page: 1,
+            last_page: 1,
+            total: 4,
+            data: rows.map((row, index) => ({
+                id: index + 1,
+                awb: `CM000000000${index}`,
+                shipper_name: 'Irfan',
+                consignee_name: 'Penerima',
+                category: 'cashless_hybrid',
+                tracking_status: row.status,
+                sla_status: row.sla,
+                etd_days: row.etd,
+                service: row.service,
+                amount_cents: 0,
+                entry_at: null,
+                picked_up_at: null,
+                pickup_id: null,
+                pickup_reference: null,
+            })),
+        },
+    });
+    expect(html).toContain('ON SLA');
+    expect(html).toContain('OVER SLA');
+    expect(html).toContain('3 hari kerja');
+    expect(html).toContain('0 hari kerja');
+    expect(html).toContain('1 hari');
+    expect(html).not.toContain('1 hari kerja');
+    expect(html).toContain('Belum tersedia');
+    expect(html).toContain('SLA belum tersedia');
+    expect(html).toContain('aria-label="Tentang estimasi hari kerja"');
+    expect(html).not.toContain('Bermasalah');
+    expect(html).not.toContain('Dikembalikan');
+    expect(html).not.toContain('value="EXCEPTION"');
+    expect(html).not.toContain('value="RETURNED"');
+    expect(html).not.toContain('value="CANCELLED"');
 });
 
 test('dashboard shows COD and non-COD only when manual COD exists in the selected range', () => {

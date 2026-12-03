@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
+ * @property-read PickupRecord|null $proof
+ * @property-read HandoverItem|null $handoverItem
  * @property CarbonImmutable $scheduled_at
  * @property CarbonImmutable|null $execution_started_at
  */

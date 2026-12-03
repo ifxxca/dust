@@ -10,6 +10,8 @@ export function cashlessOutcome(message, awb) {
         return 'PREVIOUSLY_ENTERED';
     if (message === `Connote ${awb} sudah dientry di orion`)
         return 'ORION_REJECTED';
+    if (message === `Connote ${awb} sudah dicancel oleh marketplace`)
+        return 'MARKETPLACE_CANCELLED';
     if (message === `Connote ${awb} tidak ditemukan.`) return 'NOT_FOUND';
     if (message === 'Nomor resi melebihi batas input Hybrid (16 karakter).')
         return 'INVALID';
@@ -52,6 +54,8 @@ function assertHo(value) {
     }
     return value;
 }
+
+const hoCreationLanes = new Map();
 
 export class HybridCashlessPage {
     constructor(client) {
@@ -104,13 +108,15 @@ export class HybridCashlessPage {
     async openExistingHo(ho, confirmApproval = false) {
         assertHo(ho);
         if (!this.client.session || this.client.needsDailyLogin())
-            throw new ReportError(
-                'CASHLESS_SESSION',
-                'Sesi HO sebelumnya tidak tersedia; periksa HO sebelum melanjutkan.',
-            );
+            await this.client.authenticate();
         this.page = this.client.page;
         await this.protectMutations();
-        await this.page.goto(this.client.sessionUrl('80').toString(), {
+        const target = this.client.sessionUrl('80');
+        target.searchParams.set(
+            'p',
+            `113:80:${this.client.session}::NO:RP,80:P80_NO:${ho}`,
+        );
+        await this.page.goto(target.toString(), {
             waitUntil: 'domcontentloaded',
         });
         await this.assertCurrentHo(ho);
@@ -129,6 +135,30 @@ export class HybridCashlessPage {
             );
     }
     async newHo(freshSession = false) {
+        const origin = new URL(this.client.profile.loginUrl).origin;
+        if (!hoCreationLanes.has(origin)) {
+            hoCreationLanes.set(origin, {
+                pending: Promise.resolve(),
+                lastAttemptAt: 0,
+            });
+        }
+        const lane = hoCreationLanes.get(origin);
+        const attempt = lane.pending.then(async () => {
+            if (lane.lastAttemptAt) {
+                await sleep(
+                    Math.max(0, 1100 - (Date.now() - lane.lastAttemptAt)),
+                );
+            }
+            try {
+                return await this.createHo(freshSession);
+            } finally {
+                lane.lastAttemptAt = Date.now();
+            }
+        });
+        lane.pending = attempt.catch(() => {});
+        return attempt;
+    }
+    async createHo(freshSession) {
         const client = this.client;
         if (freshSession || !client.session || client.needsDailyLogin())
             await client.authenticate();
@@ -149,6 +179,27 @@ export class HybridCashlessPage {
         }
         await this.page.locator('#P80_NO').waitFor();
         await this.assertPageIdentity();
+        const unapprovedRows = await this.page
+            .locator('[id="Connote Reports"] .a-IRR-table td')
+            .count();
+        const pendingApproval = await this.page
+            .getByRole('button', { name: 'Approve', exact: true })
+            .isVisible();
+        const filtered = await this.page
+            .locator('[id="Connote Reports"] .a-IRR-controls-item--filter')
+            .count();
+        const search = await this.page
+            .locator('[id="Connote Reports"] .a-IRR-search-field')
+            .inputValue();
+        if (
+            filtered ||
+            search.trim() ||
+            (unapprovedRows > 0 && pendingApproval)
+        )
+            throw new ReportError(
+                'CASHLESS_PREVIOUS_HO',
+                'HO sebelumnya belum di-approve. Selesaikan HO asal sebelum membuat HO baru.',
+            );
         if (client.lastCashlessNewAt)
             await sleep(
                 Math.max(0, 1100 - (Date.now() - client.lastCashlessNewAt)),
@@ -244,11 +295,14 @@ export class HybridCashlessPage {
             { timeout: this.client.config.navigationTimeout },
         );
         const [response] = await Promise.all([reply, scan.press('Enter')]);
-        if (!response.ok())
-            throw new ReportError(
+        if (!response.ok()) {
+            const error = new ReportError(
                 'CASHLESS_RESPONSE',
                 'Server belum mengonfirmasi hasil input.',
             );
+            error.retryAfter = response.headers()['retry-after'];
+            throw error;
+        }
         const body = await response.json();
         const message = body.item?.find((item) => item.id === 'P80_ERR')?.value;
         if (typeof message !== 'string' || message.length > 1000)
@@ -297,7 +351,12 @@ export class HybridCashlessPage {
             );
         this.page = this.client.page;
         await this.protectMutations(true);
-        await this.page.goto(this.client.sessionUrl('80').toString(), {
+        const target = this.client.sessionUrl('80');
+        target.searchParams.set(
+            'p',
+            `113:80:${this.client.session}::NO:RP,80:P80_NO:${ho}`,
+        );
+        await this.page.goto(target.toString(), {
             waitUntil: 'domcontentloaded',
         });
         await this.assertCurrentHo(ho);
@@ -331,18 +390,96 @@ export class HybridCashlessPage {
                                   /^\d+\s*[-–]\s*\d+\s+(?:of|dari)\s+(\d+)$/i,
                               )
                         : null;
-                if (!empty && !match)
+                const range =
+                    labels.length === 1
+                        ? labels[0]
+                              .replace(/,/g, '')
+                              .match(/^1\s*[-–]\s*(\d+)$/)
+                        : null;
+                const paginations = [
+                    ...region.querySelectorAll('.a-IRR-pagination'),
+                ].filter((element) => element.getClientRects().length);
+                const singlePage =
+                    range &&
+                    paginations.length > 0 &&
+                    paginations.every((pagination) => {
+                        const items = pagination.querySelectorAll(
+                            '.a-IRR-pagination-item',
+                        );
+                        return (
+                            items.length === 3 &&
+                            items[0].classList.contains('is-disabled') &&
+                            items[2].classList.contains('is-disabled')
+                        );
+                    }) &&
+                    [...region.querySelectorAll('.a-IRR-table tr')].filter(
+                        (row) => row.querySelector('td'),
+                    ).length === Number(range[1]);
+                if (!empty && !match && !singlePage)
                     throw new Error('HO total is not verifiable');
-                return empty ? 0 : Number(match[1]);
+                return empty ? 0 : Number(match ? match[1] : range[1]);
             });
         const before = await scope();
-        const awbs = await this.verifiedAwbs(ho, true);
+        const visibleAwbs = () =>
+            this.page.evaluate((total) => {
+                const tables = [
+                    ...document.querySelectorAll(
+                        '[id="Connote Reports"] .a-IRR-table',
+                    ),
+                ];
+                const dataTables = tables.filter((table) =>
+                    table.querySelector('td'),
+                );
+                if (dataTables.length > 1) return null;
+                const table =
+                    dataTables[0] ||
+                    tables.find((table) => table.querySelector('th'));
+                const rows = [...(table?.querySelectorAll('tr') || [])].filter(
+                    (row) => row.querySelector('td'),
+                );
+                if (!table || rows.length !== total) return null;
+                const headers = [...table.querySelectorAll('th')].map(
+                    (header) =>
+                        header.textContent
+                            .trim()
+                            .toLowerCase()
+                            .replace(/[.#]/g, '')
+                            .replace(/\s+/g, ' '),
+                );
+                const column = headers.findIndex((header) =>
+                    /^(cnote no|connote|connote no|cnote)$/.test(header),
+                );
+                if (column < 0) return null;
+                return rows.map((row) =>
+                    row
+                        .querySelectorAll('td')
+                        [column]?.textContent.trim()
+                        .replace(/^'/, ''),
+                );
+            }, before);
+        const displayed = await visibleAwbs();
+        const awbs = await this.verifiedAwbs(ho, displayed === null);
         await this.assertCurrentHo(ho);
         if (before !== awbs.length || before !== (await scope()))
             throw new ReportError(
                 'CASHLESS_CONTENT',
                 'Jumlah CSV tidak cocok dengan total HO atau isi berubah saat diperiksa.',
             );
+        if (displayed !== null) {
+            const after = await visibleAwbs();
+            const expected = new Set(awbs);
+            if (
+                !after ||
+                new Set(displayed).size !== before ||
+                displayed.some((awb) => !expected.has(awb)) ||
+                after.length !== displayed.length ||
+                after.some((awb, index) => awb !== displayed[index])
+            )
+                throw new ReportError(
+                    'CASHLESS_CONTENT',
+                    'Daftar resi pada halaman HO tidak sesuai dengan CSV atau berubah saat diperiksa.',
+                );
+        }
         const print = await this.page
             .getByRole('button', { name: 'Print', exact: true })
             .isVisible();
@@ -534,6 +671,7 @@ export async function processCashlessBatch(batch, api, adapter) {
                               'ACCEPTED',
                               'PREVIOUSLY_ENTERED',
                               'ORION_REJECTED',
+                              'MARKETPLACE_CANCELLED',
                               'NOT_FOUND',
                               'NEEDS_DATA',
                               'INVALID',
@@ -582,8 +720,16 @@ export async function processCashlessBatch(batch, api, adapter) {
             return await checkpoint('empty', { ho_number: ho });
         const verified = await adapter.verifiedAwbs(ho);
         if (
-            JSON.stringify([...verified].sort()) !==
-            JSON.stringify([...accepted].sort())
+            JSON.stringify(
+                [...verified].sort((left, right) =>
+                    left > right ? 1 : left < right ? -1 : 0,
+                ),
+            ) !==
+            JSON.stringify(
+                [...accepted].sort((left, right) =>
+                    left > right ? 1 : left < right ? -1 : 0,
+                ),
+            )
         )
             throw new ReportError(
                 'CASHLESS_CONTENT',
@@ -607,7 +753,17 @@ export async function processCashlessBatch(batch, api, adapter) {
             error instanceof ReportError
                 ? `${error.code}: ${error.message}`
                 : 'CASHLESS_UNKNOWN: Hasil input atau approval belum pasti. Periksa HO sebelum mengulang.';
-        await checkpoint('hold', { message }).catch(() => {});
+        const retryAfter = /^\d+$/.test(String(error?.retryAfter ?? ''))
+            ? Number(error.retryAfter)
+            : Math.ceil((Date.parse(error?.retryAfter) - Date.now()) / 1000);
+        await checkpoint('hold', {
+            message,
+            ...(Number.isFinite(retryAfter) &&
+            retryAfter >= 0 &&
+            retryAfter <= 31536000
+                ? { retry_after_seconds: retryAfter }
+                : {}),
+        }).catch(() => {});
         return { status: 'UNKNOWN', error: message };
     } finally {
         clearInterval(heartbeat);

@@ -1,4 +1,12 @@
-import { useId, useState } from 'react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import {
+    ChartContainer,
+    ChartTooltip,
+    ChartTooltipContent,
+    ChartLegend,
+    ChartLegendContent,
+} from '@/components/ui/chart';
+import { useState } from 'react';
 import { ArrowRight, BarChart3, MapPin, Package, Table2 } from 'lucide-react';
 import { OperationalPanel } from '@/components/operational-dashboard-charts';
 import { Button } from '@/components/ui/button';
@@ -46,32 +54,7 @@ const dayLabel = (date: string) =>
     }).format(new Date(date + 'T00:00:00Z'));
 
 export function CustomerDailyChart({ days }: { days: CustomerDashboardDay[] }) {
-    const id = useId();
     const [metric, setMetric] = useState<'shipments' | 'amount'>('shipments');
-    const [selected, setSelected] = useState<number | null>(null);
-    const maximum = Math.max(1, ...days.map((day) => day[metric] ?? 0));
-    const ceiling =
-        maximum <= 5
-            ? 5
-            : Math.ceil(
-                  maximum /
-                      4 /
-                      Math.pow(10, Math.floor(Math.log10(maximum / 4))),
-              ) *
-              Math.pow(10, Math.floor(Math.log10(maximum / 4))) *
-              4;
-    const step = 700 / Math.max(1, days.length);
-    const labels = Array.from(
-        { length: Math.min(6, days.length) },
-        (_, index) => {
-            const dayIndex = Math.round(
-                (index * (days.length - 1)) /
-                    Math.max(1, Math.min(6, days.length) - 1),
-            );
-            return { day: days[dayIndex], index: dayIndex };
-        },
-    );
-    const active = selected === null ? null : days[selected];
     const available =
         metric === 'shipments' || days.some((day) => day.amount_known > 0);
     return (
@@ -87,7 +70,6 @@ export function CustomerDailyChart({ days }: { days: CustomerDashboardDay[] }) {
                     onValueChange={(value) => {
                         if (value) {
                             setMetric(value as typeof metric);
-                            setSelected(null);
                         }
                     }}
                     aria-label="Metrik grafik"
@@ -107,58 +89,30 @@ export function CustomerDailyChart({ days }: { days: CustomerDashboardDay[] }) {
             }
         >
             {available ? (
-                <div className="flex flex-col gap-2">
-                    <div className="flex gap-3">
-                        <div
-                            className="flex h-48 w-10 shrink-0 flex-col justify-between text-right text-xs text-muted-foreground tabular-nums sm:h-52"
-                            aria-hidden="true"
-                        >
-                            {[4, 3, 2, 1, 0].map((level) => (
-                                <span key={level}>
-                                    {new Intl.NumberFormat('id-ID', {
-                                        notation: 'compact',
-                                        maximumFractionDigits: 1,
-                                    }).format((ceiling * level) / 4)}
-                                </span>
-                            ))}
-                        </div>
-                        <svg
-                            viewBox="0 0 700 180"
-                            preserveAspectRatio="none"
-                            className="h-48 min-w-0 flex-1 overflow-visible sm:h-52"
-                            role="group"
-                            aria-labelledby={id + '-title ' + id + '-desc'}
-                        >
-                            <title id={id + '-title'}>
-                                {metric === 'amount'
-                                    ? 'Amount APEX harian'
-                                    : 'Resi terkirim dan total resi harian'}
-                            </title>
-                            <desc id={id + '-desc'}>
-                                Pilih batang untuk melihat nilainya. Tabel
-                                lengkap tersedia melalui Lihat data harian.
-                            </desc>
-                            {[0, 45, 90, 135, 180].map((y) => (
-                                <line
-                                    key={y}
-                                    x1="0"
-                                    x2="700"
-                                    y1={y}
-                                    y2={y}
-                                    stroke="var(--border)"
-                                    strokeDasharray="3 3"
-                                    vectorEffect="non-scaling-stroke"
-                                />
-                            ))}
-                            {days.map((day, index) => {
-                                const value = day[metric];
-                                if (value === null) return null;
-                                const width = Math.max(0.5, step * 0.32);
-                                const x = step * index + step * 0.12;
-                                const totalHeight = (value / ceiling) * 180;
-                                const deliveredHeight =
-                                    (day.delivered / ceiling) * 180;
-                                const label =
+                <ChartContainer
+                    config={{
+                        shipments: {
+                            label: 'Total resi',
+                            color: 'var(--primary)',
+                        },
+                        delivered: {
+                            label: 'Terkirim',
+                            color: 'var(--success)',
+                        },
+                        amount: {
+                            label: 'Amount APEX',
+                            color: 'var(--primary)',
+                        },
+                    }}
+                    className="h-60 w-full"
+                    aria-label={
+                        (metric === 'amount'
+                            ? 'Amount APEX harian'
+                            : 'Resi terkirim dan total resi harian') +
+                        ': ' +
+                        days
+                            .map(
+                                (day) =>
                                     dayLabel(day.date) +
                                     ': ' +
                                     (metric === 'amount'
@@ -166,134 +120,56 @@ export function CustomerDailyChart({ days }: { days: CustomerDashboardDay[] }) {
                                         : dashboardNumber(day.delivered) +
                                           ' terkirim / ' +
                                           dashboardNumber(day.shipments) +
-                                          ' resi');
-                                return (
-                                    <g
-                                        key={day.date}
-                                        tabIndex={0}
-                                        role="button"
-                                        aria-label={label}
-                                        className="cursor-pointer outline-none focus-visible:stroke-foreground"
-                                        onFocus={() => setSelected(index)}
-                                        onBlur={() => setSelected(null)}
-                                        onPointerEnter={() =>
-                                            setSelected(index)
-                                        }
-                                        onPointerLeave={() => setSelected(null)}
-                                        onClick={() => setSelected(index)}
-                                        onKeyDown={(event) => {
-                                            if (
-                                                event.key === 'Enter' ||
-                                                event.key === ' '
-                                            ) {
-                                                event.preventDefault();
-                                                setSelected(index);
-                                            }
-                                        }}
-                                    >
-                                        <title>{label}</title>
-                                        <rect
-                                            x={step * index}
-                                            y="0"
-                                            width={step}
-                                            height="180"
-                                            fill="transparent"
-                                        />
-                                        <rect
-                                            x={
-                                                x +
-                                                (metric === 'shipments'
-                                                    ? width
-                                                    : 0)
-                                            }
-                                            y={180 - totalHeight}
-                                            width={
-                                                metric === 'amount'
-                                                    ? width * 2
-                                                    : width
-                                            }
-                                            height={totalHeight}
-                                            rx="2"
-                                            fill="var(--primary)"
-                                            fillOpacity={
-                                                metric === 'amount' ? 0.9 : 0.35
-                                            }
-                                        />
-                                        {metric === 'shipments' && (
-                                            <rect
-                                                x={x}
-                                                y={180 - deliveredHeight}
-                                                width={width}
-                                                height={deliveredHeight}
-                                                rx="2"
-                                                fill="var(--primary)"
-                                            />
-                                        )}
-                                    </g>
-                                );
-                            })}
-                        </svg>
-                    </div>
-                    <div
-                        className="relative ml-13 h-4 text-xs text-muted-foreground"
-                        aria-hidden="true"
-                    >
-                        {labels.map(({ day, index }) => (
-                            <span
-                                key={day.date}
-                                className="absolute whitespace-nowrap"
-                                style={{
-                                    left:
-                                        ((index + 0.5) / days.length) * 100 +
-                                        '%',
-                                    transform:
-                                        index === 0
-                                            ? undefined
-                                            : index === days.length - 1
-                                              ? 'translateX(-100%)'
-                                              : 'translateX(-50%)',
-                                }}
-                            >
-                                {dayLabel(day.date)}
-                            </span>
-                        ))}
-                    </div>
-                    <div
-                        className="ml-13 flex min-h-6 flex-wrap items-center justify-between gap-2 text-xs"
-                        aria-live="polite"
-                    >
-                        <div className="flex flex-wrap gap-4">
-                            <span className="flex items-center gap-2">
-                                <span
-                                    className="size-2.5 rounded-sm bg-primary"
-                                    aria-hidden="true"
+                                          ' resi'),
+                            )
+                            .join(', ')
+                    }
+                >
+                    <BarChart accessibilityLayer data={days}>
+                        <CartesianGrid vertical={false} />
+                        <XAxis
+                            dataKey="date"
+                            tickFormatter={dayLabel}
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={24}
+                        />
+                        <YAxis
+                            tickLine={false}
+                            axisLine={false}
+                            width={48}
+                            tickFormatter={(value: number) =>
+                                new Intl.NumberFormat('id-ID', {
+                                    notation: 'compact',
+                                }).format(value)
+                            }
+                        />
+                        <ChartTooltip
+                            content={
+                                <ChartTooltipContent
+                                    labelFormatter={(value) =>
+                                        dayLabel(String(value))
+                                    }
                                 />
-                                {metric === 'amount'
-                                    ? 'Amount APEX'
-                                    : 'Resi terkirim'}
-                            </span>
-                            {metric === 'shipments' && (
-                                <span className="flex items-center gap-2 text-muted-foreground">
-                                    <span
-                                        className="size-2.5 rounded-sm bg-primary/35"
-                                        aria-hidden="true"
-                                    />
-                                    Resi total
-                                </span>
-                            )}
-                        </div>
-                        {active && (
-                            <span className="text-muted-foreground tabular-nums">
-                                {dayLabel(active.date)} ·{' '}
-                                {metric === 'amount'
-                                    ? dashboardMoney(active.amount)
-                                    : dashboardNumber(active.delivered) +
-                                      ' / ' +
-                                      dashboardNumber(active.shipments)}
-                            </span>
+                            }
+                        />
+                        <ChartLegend content={<ChartLegendContent />} />
+                        {metric === 'shipments' && (
+                            <Bar
+                                dataKey="delivered"
+                                fill="var(--color-delivered)"
+                                radius={3}
+                                isAnimationActive={false}
+                            />
                         )}
-                    </div>
-                </div>
+                        <Bar
+                            dataKey={metric}
+                            fill={'var(--color-' + metric + ')'}
+                            radius={3}
+                            isAnimationActive={false}
+                        />
+                    </BarChart>
+                </ChartContainer>
             ) : (
                 <div className="flex h-60 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
                     <Package className="size-7" aria-hidden="true" />

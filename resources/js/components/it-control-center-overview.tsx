@@ -1,3 +1,4 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useState } from 'react';
 import {
     ArrowRight,
@@ -299,211 +300,223 @@ function ServiceInventory({ data }: { data: ControlCenterData }) {
     const [status, setStatus] = useState('');
     const services = filterMonitorServices(data.services, query, status);
     return (
-        <section
+        <Card
+            role="region"
             aria-label="Layanan sistem"
-            className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-xs"
+            className="min-w-0 gap-0 overflow-hidden rounded-xl border bg-card py-0 shadow-xs"
         >
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b p-4">
-                <div className="flex items-center gap-3">
-                    <Server
-                        aria-hidden="true"
-                        className="size-5 text-primary"
-                    />
-                    <div>
-                        <h2 className="text-sm font-semibold">
-                            Layanan sistem
-                        </h2>
-                        <p
-                            className="mt-0.5 text-xs text-muted-foreground"
-                            aria-live="polite"
-                        >
-                            {services.length} dari {data.services.length}{' '}
-                            layanan
-                        </p>
-                    </div>
-                </div>
-                <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-                    <div className="relative min-w-0 sm:w-56">
-                        <Label htmlFor="service-search" className="sr-only">
-                            Cari layanan
-                        </Label>
-                        <Search
+            <CardHeader className="p-0">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b p-4">
+                    <div className="flex items-center gap-3">
+                        <Server
                             aria-hidden="true"
-                            className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground"
+                            className="size-5 text-primary"
                         />
-                        <Input
-                            id="service-search"
-                            name="service_search"
-                            autoComplete="off"
-                            spellCheck={false}
-                            className="min-h-11 pl-9"
-                            placeholder="Cari layanan…"
-                            value={query}
-                            onChange={(event) => setQuery(event.target.value)}
-                        />
+                        <div>
+                            <CardTitle>
+                                <h2 className="text-sm font-semibold">
+                                    Layanan sistem
+                                </h2>
+                            </CardTitle>
+                            <p
+                                className="mt-0.5 text-xs text-muted-foreground"
+                                aria-live="polite"
+                            >
+                                {services.length} dari {data.services.length}{' '}
+                                layanan
+                            </p>
+                        </div>
                     </div>
-                    <div className="sm:w-52">
-                        <FilterSelect
-                            id="service-status"
-                            label="Status layanan"
-                            value={status}
-                            all="Semua status"
-                            options={[
-                                ['attention', 'Perlu ditinjau'],
-                                ['healthy', 'Runtime sehat'],
-                                ['unknown', 'Bukti belum lengkap'],
-                            ]}
-                            onChange={setStatus}
-                        />
+                    <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
+                        <div className="relative min-w-0 sm:w-56">
+                            <Label htmlFor="service-search" className="sr-only">
+                                Cari layanan
+                            </Label>
+                            <Search
+                                aria-hidden="true"
+                                className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground"
+                            />
+                            <Input
+                                id="service-search"
+                                name="service_search"
+                                autoComplete="off"
+                                spellCheck={false}
+                                className="min-h-11 pl-9"
+                                placeholder="Cari layanan…"
+                                value={query}
+                                onChange={(event) =>
+                                    setQuery(event.target.value)
+                                }
+                            />
+                        </div>
+                        <div className="sm:w-52">
+                            <FilterSelect
+                                id="service-status"
+                                label="Status layanan"
+                                value={status}
+                                all="Semua status"
+                                options={[
+                                    ['attention', 'Perlu ditinjau'],
+                                    ['healthy', 'Runtime sehat'],
+                                    ['unknown', 'Bukti belum lengkap'],
+                                ]}
+                                onChange={setStatus}
+                            />
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div
-                className="hidden overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:block"
-                role="region"
-                tabIndex={0}
-                aria-label="Tabel Layanan sistem, geser untuk kolom lainnya"
-            >
-                <Table className="min-w-200">
-                    <TableHeader className="bg-muted/40">
-                        <TableRow>
-                            {[
-                                'Layanan / runtime',
-                                'Runtime',
-                                'Readiness',
-                                'Execution',
-                                'Bukti',
-                            ].map((label) => (
-                                <TableHead
-                                    key={label}
-                                    className="px-4 text-xs"
-                                    scope="col"
-                                >
-                                    {label}
-                                </TableHead>
-                            ))}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {services.map((row) => {
-                            const Icon = serviceIcon(row);
-                            return (
-                                <TableRow key={row.name}>
-                                    <TableCell className="px-4 py-2.5 align-top">
-                                        <div className="flex items-start gap-3">
-                                            <Icon
-                                                aria-hidden="true"
-                                                className="mt-0.5 size-4 shrink-0 text-primary"
-                                            />
-                                            <div>
-                                                <p className="font-medium">
-                                                    {row.name}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {row.runtime}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="px-4 py-2.5 align-top">
-                                        <ServiceStatus
-                                            row={row}
-                                            dimension="runtime"
-                                        />
-                                    </TableCell>
-                                    <TableCell className="px-4 py-2.5 align-top">
-                                        <ServiceStatus
-                                            row={row}
-                                            dimension="readiness"
-                                        />
-                                    </TableCell>
-                                    <TableCell className="px-4 py-2.5 align-top">
-                                        <ServiceStatus
-                                            row={row}
-                                            dimension="execution"
-                                        />
-                                    </TableCell>
-                                    <TableCell className="px-3 py-1 align-top">
-                                        <ServiceEvidence row={row} />
-                                    </TableCell>
-                                </TableRow>
-                            );
-                        })}
-                        {services.length === 0 && (
+            </CardHeader>
+            <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                <div
+                    className="hidden overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:block"
+                    role="region"
+                    tabIndex={0}
+                    aria-label="Tabel Layanan sistem, geser untuk kolom lainnya"
+                >
+                    <Table className="min-w-200">
+                        <TableHeader className="bg-muted/40">
                             <TableRow>
-                                <TableCell
-                                    colSpan={5}
-                                    className="px-4 py-8 text-center text-muted-foreground"
-                                >
-                                    Tidak ada layanan yang cocok. Ubah pencarian
-                                    atau filter.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-            <ul className="divide-y md:hidden" aria-label="Daftar layanan">
-                {services.map((row) => {
-                    const Icon = serviceIcon(row);
-                    return (
-                        <li key={row.name} className="flex flex-col gap-2 p-4">
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="flex min-w-0 items-start gap-2">
-                                    <Icon
-                                        aria-hidden="true"
-                                        className="mt-0.5 size-4 shrink-0 text-primary"
-                                    />
-                                    <div className="min-w-0">
-                                        <h3 className="text-sm font-semibold">
-                                            {row.name}
-                                        </h3>
-                                        <p className="text-xs text-muted-foreground">
-                                            {row.runtime}
-                                        </p>
-                                    </div>
-                                </div>
-                                <ServiceEvidence row={row} compact />
-                            </div>
-                            <dl className="flex flex-col gap-1.5">
-                                {(
-                                    [
-                                        'runtime',
-                                        'readiness',
-                                        'execution',
-                                    ] as const
-                                ).map((dimension) => (
-                                    <div
-                                        key={dimension}
-                                        className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1"
+                                {[
+                                    'Layanan / runtime',
+                                    'Runtime',
+                                    'Readiness',
+                                    'Execution',
+                                    'Bukti',
+                                ].map((label) => (
+                                    <TableHead
+                                        key={label}
+                                        className="px-4 text-xs"
+                                        scope="col"
                                     >
-                                        <dt className="text-xs text-muted-foreground">
-                                            {dimension === 'runtime'
-                                                ? 'Runtime'
-                                                : dimension === 'readiness'
-                                                  ? 'Readiness'
-                                                  : 'Execution'}
-                                        </dt>
-                                        <dd className="text-right">
+                                        {label}
+                                    </TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {services.map((row) => {
+                                const Icon = serviceIcon(row);
+                                return (
+                                    <TableRow key={row.name}>
+                                        <TableCell className="px-4 py-2.5 align-top">
+                                            <div className="flex items-start gap-3">
+                                                <Icon
+                                                    aria-hidden="true"
+                                                    className="mt-0.5 size-4 shrink-0 text-primary"
+                                                />
+                                                <div>
+                                                    <p className="font-medium">
+                                                        {row.name}
+                                                    </p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {row.runtime}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-2.5 align-top">
                                             <ServiceStatus
                                                 row={row}
-                                                dimension={dimension}
+                                                dimension="runtime"
                                             />
-                                        </dd>
+                                        </TableCell>
+                                        <TableCell className="px-4 py-2.5 align-top">
+                                            <ServiceStatus
+                                                row={row}
+                                                dimension="readiness"
+                                            />
+                                        </TableCell>
+                                        <TableCell className="px-4 py-2.5 align-top">
+                                            <ServiceStatus
+                                                row={row}
+                                                dimension="execution"
+                                            />
+                                        </TableCell>
+                                        <TableCell className="px-3 py-1 align-top">
+                                            <ServiceEvidence row={row} />
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
+                            {services.length === 0 && (
+                                <TableRow>
+                                    <TableCell
+                                        colSpan={5}
+                                        className="px-4 py-8 text-center text-muted-foreground"
+                                    >
+                                        Tidak ada layanan yang cocok. Ubah
+                                        pencarian atau filter.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+                <ul className="divide-y md:hidden" aria-label="Daftar layanan">
+                    {services.map((row) => {
+                        const Icon = serviceIcon(row);
+                        return (
+                            <li
+                                key={row.name}
+                                className="flex flex-col gap-2 p-4"
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="flex min-w-0 items-start gap-2">
+                                        <Icon
+                                            aria-hidden="true"
+                                            className="mt-0.5 size-4 shrink-0 text-primary"
+                                        />
+                                        <div className="min-w-0">
+                                            <h3 className="text-sm font-semibold">
+                                                {row.name}
+                                            </h3>
+                                            <p className="text-xs text-muted-foreground">
+                                                {row.runtime}
+                                            </p>
+                                        </div>
                                     </div>
-                                ))}
-                            </dl>
+                                    <ServiceEvidence row={row} compact />
+                                </div>
+                                <dl className="flex flex-col gap-1.5">
+                                    {(
+                                        [
+                                            'runtime',
+                                            'readiness',
+                                            'execution',
+                                        ] as const
+                                    ).map((dimension) => (
+                                        <div
+                                            key={dimension}
+                                            className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1"
+                                        >
+                                            <dt className="text-xs text-muted-foreground">
+                                                {dimension === 'runtime'
+                                                    ? 'Runtime'
+                                                    : dimension === 'readiness'
+                                                      ? 'Readiness'
+                                                      : 'Execution'}
+                                            </dt>
+                                            <dd className="text-right">
+                                                <ServiceStatus
+                                                    row={row}
+                                                    dimension={dimension}
+                                                />
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </li>
+                        );
+                    })}
+                    {services.length === 0 && (
+                        <li className="p-6 text-sm text-muted-foreground">
+                            Tidak ada layanan yang cocok. Ubah pencarian atau
+                            filter.
                         </li>
-                    );
-                })}
-                {services.length === 0 && (
-                    <li className="p-6 text-sm text-muted-foreground">
-                        Tidak ada layanan yang cocok. Ubah pencarian atau
-                        filter.
-                    </li>
-                )}
-            </ul>
-        </section>
+                    )}
+                </ul>
+            </CardContent>
+        </Card>
     );
 }
 

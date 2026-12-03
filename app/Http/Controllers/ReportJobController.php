@@ -52,7 +52,7 @@ class ReportJobController extends Controller
             'jobs' => $jobs->map(fn (ReportJob $job): array => [
                 'id' => $job->id, 'customer_account' => $job->customer_account,
                 'date_from' => $job->date_from->toDateString(), 'date_thru' => $job->date_thru->toDateString(),
-                'status' => $job->status, 'workflow_stage' => $job->workflowStage(), 'request_key' => $job->request_key, 'attempt_count' => $job->attempt_count,
+                'status' => $job->status, 'workflow_stage' => $job->workflowStage(), 'result_kind' => $job->resultKind(), 'request_key' => $job->request_key, 'attempt_count' => $job->attempt_count,
                 'created_at' => $job->created_at->toIso8601String(), 'started_at' => $job->started_at?->toIso8601String(),
                 'completed_at' => $job->completed_at?->toIso8601String(), 'error_message' => $job->error_message,
                 'file_size' => $job->file_size, 'file_checksum' => $job->file_checksum,
@@ -135,7 +135,7 @@ class ReportJobController extends Controller
             'report' => [
                 'id' => $job->id, 'customer_account' => $job->customer_account,
                 'date_from' => $job->date_from->toDateString(), 'date_thru' => $job->date_thru->toDateString(),
-                'status' => $job->status, 'workflow_stage' => $job->workflowStage(),
+                'status' => $job->status, 'workflow_stage' => $job->workflowStage(), 'result_kind' => $job->resultKind(),
                 'projection_status' => $job->projection_status, 'projection_error' => $job->projection_error,
                 'error_message' => $job->error_message, 'review_note' => $job->review_note,
                 'reviewed_at' => $job->reviewed_at?->toIso8601String(), 'import_status' => $job->import_status,

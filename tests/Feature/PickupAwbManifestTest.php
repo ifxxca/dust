@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Pickup\BuildPickupAwbManifest;
 use App\Actions\Pickup\DeliverPickupAwbManifest;
 use App\Actions\Pickup\QueryPickupAutomation;
 use App\Actions\Pickup\ReconcilePickupProcessing;
@@ -7,6 +8,7 @@ use App\Actions\Pickup\RenderPickupAwbManifest;
 use App\Mail\PickupAwbManifestMail;
 use App\Models\CustomerAwbDeliveryPreference;
 use App\Models\JneReportAwb;
+use App\Models\JneShipment;
 use App\Models\PickupAwbDelivery;
 use App\Models\PickupAwbManifest;
 use App\Models\PickupCustomerReconciliation;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mime\Email;
 
@@ -304,4 +307,21 @@ test('locked documents retain approved recipient metadata without creating new v
     $this->assertDatabaseHas('pickup_awb_manifest_items', ['pickup_awb_manifest_id' => $original->id, 'awb' => '000MANUAL1', 'consignee_name' => 'Penerima 1']);
     $monitor = app(QueryPickupAutomation::class)->handle(['date_from' => '2026-10-26', 'date_to' => '2026-10-26']);
     expect($monitor['rows']->items()[0]['manifest_id'])->toBe($original->id);
+});
+
+test('an exception snapshot without its explanation cannot create a replacement manifest', function () {
+    $group = PickupCustomerReconciliation::sole();
+    $snapshot = $group->approval_snapshot;
+    $snapshot['mode'] = 'EXCEPTION';
+    unset($snapshot['exception']);
+    $group->update(['approval_snapshot' => $snapshot]);
+    $manifest = PickupAwbManifest::sole()->getAttributes();
+
+    expect(fn () => app(BuildPickupAwbManifest::class)->handle(
+        $this->fixture['task'], $group->categories,
+        JneShipment::where('pickup_task_id', $this->fixture['task']->id)->get(), $group,
+    ))->toThrow(HttpException::class, 'Snapshot penutupan belum memuat alasan exception.');
+
+    expect(PickupAwbManifest::sole()->getAttributes())->toBe($manifest);
+    $this->assertDatabaseCount('pickup_awb_manifest_items', 3);
 });

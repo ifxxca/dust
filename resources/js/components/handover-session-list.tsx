@@ -96,7 +96,7 @@ export function HandoverNavigation({
                                     ? 'Jumlah task dengan hasil verifikasi selisih'
                                     : undefined
                             }
-                            className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${tab.count > 0 ? 'bg-rose-500 text-white' : 'bg-muted text-muted-foreground'}`}
+                            className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${tab.count > 0 ? 'bg-destructive text-white' : 'bg-muted text-muted-foreground'}`}
                         >
                             {tab.count}
                         </span>
@@ -112,7 +112,7 @@ function SessionStatus({ row }: { row: SessionRow }) {
         <Badge
             variant="outline"
             title={row.status}
-            className="gap-1.5 border-emerald-200 bg-emerald-50 px-3 py-2 font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+            className="gap-1.5 border-success/20 bg-success/10 px-3 py-2 font-medium text-success"
         >
             <Check className="size-3.5" />
             Siap Ditutup
@@ -166,7 +166,7 @@ export default function HandoverSessionList({
         <Button
             variant="outline"
             asChild
-            className="h-11 border-blue-200 bg-blue-50/70 font-medium text-primary hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/50 dark:hover:bg-blue-950"
+            className="h-11 border-primary/20 bg-primary/10 font-medium text-primary hover:bg-primary/10"
         >
             <Link
                 href={handover(
@@ -464,7 +464,7 @@ export default function HandoverSessionList({
                                                     / {row.task_count ?? 0}
                                                 </p>
                                                 {!!row.review_count && (
-                                                    <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                                                    <p className="mt-1 text-xs text-warning">
                                                         {row.review_count} perlu
                                                         diperiksa ulang
                                                     </p>
@@ -477,7 +477,7 @@ export default function HandoverSessionList({
                                         header: 'Discrepancy',
                                         hideable: true,
                                         className: (row) =>
-                                            `px-4 py-5 tabular-nums ${row.discrepancy_count ? 'font-semibold text-rose-600 dark:text-rose-300' : ''}`,
+                                            `px-4 py-5 tabular-nums ${row.discrepancy_count ? 'font-semibold text-destructive' : ''}`,
                                         cell: (row) => (
                                             <>{row.discrepancy_count ?? 0}</>
                                         ),
@@ -550,7 +550,7 @@ export default function HandoverSessionList({
                                         </div>
                                     </div>
                                     <p
-                                        className={`text-xs ${row.discrepancy_count ? 'text-rose-600 dark:text-rose-300' : 'text-muted-foreground'}`}
+                                        className={`text-xs ${row.discrepancy_count ? 'text-destructive' : 'text-muted-foreground'}`}
                                     >
                                         {row.discrepancy_count ?? 0} discrepancy
                                         {row.review_count

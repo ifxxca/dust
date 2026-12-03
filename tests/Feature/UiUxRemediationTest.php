@@ -34,10 +34,10 @@ test('missing JSON routes preserve their machine readable error contract', funct
 test('web customer validation is Indonesian and preserves validation code fields and stored data', function () {
     app()->setLocale('en');
     $this->actingAs(User::factory()->create(['role' => 'cs']))
-        ->postJson(route('api.customers.store'), ['name' => 'Customer validasi', 'pickup_address' => 'Alamat pickup'])
+        ->postJson(route('api.customers.store'), ['name' => 'Customer validasi', 'pickup_address' => 'Alamat pickup', 'email' => 'invalid-email'])
         ->assertUnprocessable()
         ->assertJsonPath('code', 'VALIDATION_FAILED')
-        ->assertJsonPath('errors.contact.0', 'Isi minimal satu email, nomor telepon, atau kontak utama pickup.');
+        ->assertJsonPath('errors.email.0', 'Masukkan alamat email yang valid.');
 
     expect(Customer::count())->toBe(0)
         ->and(app()->getLocale())->toBe('en');

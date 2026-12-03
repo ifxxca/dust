@@ -92,6 +92,116 @@ function entryStart(CashlessEntryBatch $batch, array $claim): void
     entrySend($batch, $claim, 'created')->assertOk();
 }
 
+function recoverableEntryBatch(): CashlessEntryBatch
+{
+    $batch = entryBatch(['CMAUTORECOVER']);
+    PickupTask::findOrFail($batch->pickup_task_id)->update(['status' => 'PICKED_UP']);
+    PickupRecord::factory()->create(['pickup_task_id' => $batch->pickup_task_id, 'cashless_hybrid' => 1]);
+
+    return $batch;
+}
+
+test('automatic recovery delays safe unscanned retries and stops after three total attempts', function () {
+    $this->freezeTime();
+    $batch = recoverableEntryBatch();
+    $claim = entryClaim($batch);
+    entrySend($batch, $claim, 'creating')->assertOk();
+    entrySend($batch, $claim, 'hold', ['message' => 'API_UNAVAILABLE: Komunikasi gagal.'])->assertOk();
+    $manager = app(ManageCashlessEntryBatches::class);
+
+    expect($manager->recoverAutomatically($batch->id)['queued'])->toBe(1);
+    expect($manager->recoverAutomatically($batch->id)['queued'])->toBe(0);
+    $this->withHeaders(entryHeaders())->postJson(route('internal.cashless-entries.claim'), ['claim_key' => (string) Str::uuid()])->assertNoContent();
+    $this->travel(41)->seconds();
+    $second = entryClaim($batch);
+    entrySend($batch, $claim, 'heartbeat')->assertConflict();
+    entrySend($batch, $second, 'hold', ['message' => 'WORKER_ACTIVE: Browser masih ditutup.'])->assertOk();
+    expect($manager->recoverAutomatically($batch->id)['queued'])->toBe(1);
+    $this->travel(119)->seconds();
+    $this->withHeaders(entryHeaders())->postJson(route('internal.cashless-entries.claim'), ['claim_key' => (string) Str::uuid()])->assertNoContent();
+    $this->travel(12)->seconds();
+    $third = entryClaim($batch);
+    entrySend($batch, $third, 'hold', ['message' => 'API_UNAVAILABLE: Belum pulih.'])->assertOk();
+
+    expect($manager->recoverAutomatically($batch->id)['exhausted'])->toBe(1);
+    expect($manager->recoverAutomatically($batch->id)['exhausted'])->toBe(0);
+    expect($batch->fresh()->status)->toBe('UNKNOWN');
+    expect(DB::table('cashless_entry_events')->where('batch_id', $batch->id)->where('type', 'auto-recovery-queued')->count())->toBe(2);
+    $this->assertDatabaseCount('cashless_entry_batches', 1);
+});
+
+test('uncertain input is inspected on its original HO without permitting another scan or approval', function () {
+    $this->freezeTime();
+    $batch = recoverableEntryBatch();
+    $claim = entryClaim($batch);
+    entryStart($batch, $claim);
+    $item = $batch->items->first();
+    entrySend($batch, $claim, 'scan-start', ['item_id' => $item->id, 'awb' => $item->awb])->assertOk();
+    entrySend($batch, $claim, 'hold', ['message' => 'CASHLESS_UNKNOWN: Respons terputus.'])->assertOk();
+    $manager = app(ManageCashlessEntryBatches::class);
+
+    expect($manager->recoverAutomatically($batch->id)['inspecting'])->toBe(1);
+    $this->withHeaders(entryHeaders())->postJson(route('internal.cashless-entries.claim'), ['claim_key' => (string) Str::uuid()])->assertNoContent();
+    $this->travel(41)->seconds();
+    $next = entryClaim($batch);
+    expect($next['status'])->toBe('INSPECTING')->and($next['ho_number'])->toBe('HO-015-TEST-'.$batch->id);
+    entrySend($batch, $next, 'scan-start', ['item_id' => $item->id, 'awb' => $item->awb])->assertConflict();
+    entrySend($batch, $next, 'approval-start', ['verified_awbs' => [$item->awb]])->assertConflict();
+    entrySend($batch, $next, 'inspection-result', ['verified_awbs' => [$item->awb], 'ui_total' => 1,
+        'filters_clear' => true, 'print_available' => false, 'approve_available' => true])->assertOk();
+    expect($item->fresh()->status)->toBe('ACCEPTED');
+    expect($batch->fresh()->approved_at)->toBeNull();
+    expect($manager->recoverAutomatically($batch->id)['inspecting'])->toBe(0);
+});
+
+test('recovery respects retry after and never requeues a permanent configuration failure or changed AWB', function (string $condition) {
+    $this->freezeTime();
+    $batch = recoverableEntryBatch();
+    $claim = entryClaim($batch);
+    entrySend($batch, $claim, 'hold', ['message' => $condition === 'permanent' ? 'API_REJECTED: HTTP 422.' : 'API_UNAVAILABLE: HTTP 429.', 'retry_after_seconds' => 180])->assertOk();
+    if ($condition === 'changed') {
+        PickupCashlessAwb::findOrFail($batch->items->first()->pickup_cashless_awb_id)->update(['awb' => 'CMCHANGED']);
+    }
+    $counts = app(ManageCashlessEntryBatches::class)->recoverAutomatically($batch->id);
+    expect($counts['queued'])->toBe($condition === 'retry-after' ? 1 : 0);
+    if ($condition === 'retry-after') {
+        $this->travel(179)->seconds();
+        $this->withHeaders(entryHeaders())->postJson(route('internal.cashless-entries.claim'), ['claim_key' => (string) Str::uuid()])->assertNoContent();
+        $this->travel(1)->seconds();
+        entryClaim($batch);
+    }
+})->with(['retry-after', 'permanent', 'changed']);
+
+test('scheduled recovery releases an expired reservation and fences its old token without waiting for a new worker', function () {
+    $this->freezeTime();
+    $batch = recoverableEntryBatch();
+    $claim = entryClaim($batch);
+    $this->travel(301)->seconds();
+
+    $this->artisan('cashless:entries', ['--recover' => true, '--batch' => $batch->id])->assertSuccessful();
+
+    expect($batch->fresh()->status)->toBe('QUEUED');
+    entrySend($batch, $claim, 'creating')->assertConflict();
+    entryClaim($batch);
+});
+
+test('a held unapproved legacy HO blocks new input until the same HO is recovered and approved', function () {
+    $batch = entryBatch(['CMOLD']);
+    $claim = entryClaim($batch);
+    entryStart($batch, $claim);
+    $batch->items()->update(['status' => 'ACCEPTED']);
+    entrySend($batch, $claim, 'hold', ['message' => 'Ekspor belum selesai'])->assertOk();
+    $next = entryBatch(['CMNEXT']);
+
+    $this->withHeaders(entryHeaders())->postJson(route('internal.cashless-entries.claim'), ['claim_key' => (string) Str::uuid()])->assertNoContent();
+    expect($next->fresh()->status)->toBe('QUEUED');
+    $this->artisan('cashless:entries', ['--resume-verification' => $batch->id, '--reason' => 'Verifikasi HO lama dahulu'])->assertSuccessful();
+    $resumed = entryClaim($batch);
+    entrySend($batch, $resumed, 'approval-start', ['verified_awbs' => ['CMOLD']])->assertOk();
+    entrySend($batch, $resumed, 'approved', ['print_available' => true, 'approve_available' => false])->assertOk();
+    entryClaim($next);
+});
+
 test('book retry combines only latest safe failures and unbatched resi into one idempotent batch', function () {
     $staff = User::factory()->create(['role' => 'pickup_staff']);
     $first = entryBatch(['CMGOOD001', 'CMFAIL001', 'CMNEWGOOD']);
@@ -266,6 +376,7 @@ test('checksum or report date mismatch is rejected before changing cashless evid
 })->with([true, false]);
 
 test('report confirmation CLI defaults to dry run requires a checksum and scopes its writes to one pickup', function () {
+    $this->travelTo('2026-11-18 13:30:00 UTC');
     $storage = Storage::fake('local');
     $this->app->useStoragePath($storage->path('runtime'));
     $batch = entryBatch(['CMREPORT01']);
@@ -425,7 +536,7 @@ test('verification recovery refuses uncertain inputs an attempted approval or a 
     entrySend($batch, $claim, 'hold', ['message' => 'Periksa sebelum mengulang'])->assertOk();
     if ($condition === 'lane') {
         $other = entryBatch(['CMOTHER']);
-        entryClaim($other);
+        DB::table('cashless_entry_lanes')->where('source', $batch->source)->update(['active_batch_id' => $other->id]);
     }
 
     $this->artisan('cashless:entries', ['--resume-verification' => $batch->id, '--reason' => 'Periksa bukti'])->assertFailed();
@@ -546,7 +657,7 @@ test('unknown or expired work is quarantined while the next batch proceeds with 
     expect($batch->items()->sole()->status)->toBe('PENDING');
 })->with([true, false]);
 
-test('an unknown scan result releases only its own lane and leaves uncertain resi out of future batches', function () {
+test('an unknown scan result holds further input on the same account while another source proceeds', function () {
     $batch = entryBatch(['UNKNOWN1']);
     $next = entryBatch(['TGNEW']);
     $claim = entryClaim($batch);
@@ -555,13 +666,10 @@ test('an unknown scan result releases only its own lane and leaves uncertain res
     entrySend($batch, $claim, 'scan-start', ['item_id' => $item->id, 'awb' => $item->awb])->assertOk();
     entrySend($batch, $claim, 'scan-result', ['item_id' => $item->id, 'awb' => $item->awb, 'message' => 'Respons baru', 'outcome' => 'UNKNOWN'])->assertOk();
 
-    $nextClaim = entryClaim($next);
-
-    expect($nextClaim['fresh_session_required'])->toBeTrue();
-    expect($nextClaim['items'])->toHaveCount(1);
-    expect($nextClaim['items'][0]['awb'])->toBe('TGNEW');
+    $this->withHeaders(entryHeaders())->postJson(route('internal.cashless-entries.claim'), ['claim_key' => (string) Str::uuid()])->assertNoContent();
+    expect($next->fresh()->status)->toBe('QUEUED');
     entrySend($batch, $claim, 'heartbeat')->assertConflict();
-    expect(DB::table('cashless_entry_lanes')->where('source', 'roberto')->value('active_batch_id'))->toBe($next->id);
+    expect(DB::table('cashless_entry_lanes')->where('source', 'roberto')->value('active_batch_id'))->toBeNull();
     $puman = entryBatch(['TGSEPARATE'], 'nuralamt');
     expect(entryClaim($puman)['fresh_session_required'])->toBeFalse();
     expect($item->fresh()->status)->toBe('UNKNOWN');
@@ -575,7 +683,8 @@ test('a legacy unknown lane is released without replaying its batch and recovery
     $batch->update(['status' => 'UNKNOWN']);
     $next = entryBatch(['TGNEW']);
 
-    entryClaim($next);
+    $this->withHeaders(entryHeaders())->postJson(route('internal.cashless-entries.claim'), ['claim_key' => (string) Str::uuid()])->assertNoContent();
+    DB::table('cashless_entry_lanes')->where('source', 'roberto')->update(['active_batch_id' => $next->id]);
     $this->artisan('cashless:entries', ['--resume-verification' => $batch->id, '--reason' => 'Jangan ganggu batch aktif'])->assertFailed();
 
     expect($batch->fresh()->lease_until)->toBeNull();
@@ -602,16 +711,15 @@ test('retrying an acknowledged hold cannot release the next batch or duplicate i
     entrySend($next, $nextClaim, 'heartbeat')->assertOk();
 });
 
-test('resolving a quarantined Orion rejection keeps a newer batch active and queues only untried resi', function () {
+test('resolving a quarantined Orion rejection releases its account and queues only untried resi', function () {
     $batch = entryBatch(['TEST', 'TGPENDING']);
     entryStart($batch, entryClaim($batch));
     $batch->items->first()->update(['status' => 'UNKNOWN', 'message' => 'Connote TEST sudah dientry di orion']);
     $batch->update(['status' => 'UNKNOWN', 'error_message' => 'Respons Hybrid belum dikenali: Connote TEST sudah dientry di orion']);
     $next = entryBatch(['TGNEW']);
-    $nextClaim = entryClaim($next);
-
     $this->artisan('cashless:entries', ['--resolve-orion' => $batch->id, '--reason' => 'Klasifikasi penolakan sudah pasti'])->assertSuccessful();
 
+    $nextClaim = entryClaim($next);
     expect(DB::table('cashless_entry_lanes')->where('source', 'roberto')->value('active_batch_id'))->toBe($next->id);
     expect(CashlessEntryBatch::latest('id')->first()->items->pluck('awb')->all())->toBe(['TGPENDING']);
     entrySend($next, $nextClaim, 'heartbeat')->assertOk();
@@ -714,7 +822,30 @@ test('uncertain and previously entered resi cannot be blindly requeued', functio
         ->toThrow(HttpException::class);
     $this->artisan('cashless:entries', ['--retry' => $batch->id, '--reason' => 'Coba lagi'])->assertFailed();
     $this->assertDatabaseCount('cashless_entry_batches', 1);
-})->with(['UNKNOWN', 'PREVIOUSLY_ENTERED', 'ORION_REJECTED', 'ACCEPTED']);
+})->with(['UNKNOWN', 'PREVIOUSLY_ENTERED', 'ORION_REJECTED', 'MARKETPLACE_CANCELLED', 'ACCEPTED']);
+
+test('marketplace cancellation is a permanent rejection and does not stop later resi or approve the rejected AWB', function () {
+    $batch = entryBatch(['CM87859076932', 'TG2']);
+    $claim = entryClaim($batch);
+    entryStart($batch, $claim);
+    foreach ($batch->items as $index => $item) {
+        entrySend($batch, $claim, 'scan-start', ['item_id' => $item->id, 'awb' => $item->awb])->assertOk();
+        $evidence = ['item_id' => $item->id, 'awb' => $item->awb,
+            'message' => $index === 0 ? 'Connote CM87859076932 sudah dicancel oleh marketplace' : 'Data connote berhasil disimpan',
+            'outcome' => $index === 0 ? 'MARKETPLACE_CANCELLED' : 'ACCEPTED'];
+        if ($index === 0) {
+            entrySend($batch, $claim, 'scan-result', [...$evidence, 'outcome' => 'ACCEPTED'])->assertUnprocessable();
+            entrySend($batch, $claim, 'scan-result', [...$evidence, 'message' => 'Connote OTHER sudah dicancel oleh marketplace'])->assertUnprocessable();
+        }
+        entrySend($batch, $claim, 'scan-result', $evidence)->assertOk();
+    }
+    entrySend($batch, $claim, 'approval-start', ['verified_awbs' => ['CM87859076932', 'TG2']])->assertConflict();
+    entrySend($batch, $claim, 'approval-start', ['verified_awbs' => ['TG2']])->assertOk();
+    entrySend($batch, $claim, 'approved', ['print_available' => true, 'approve_available' => false])->assertOk()->assertJsonPath('data.status', 'PARTIAL');
+    $this->assertDatabaseHas('cashless_entry_items', ['batch_id' => $batch->id, 'awb' => 'CM87859076932', 'status' => 'MARKETPLACE_CANCELLED']);
+    expect(fn () => app(ManageCashlessEntryBatches::class)->retryFailures($batch->id, 'Ulangi resi batal'))->toThrow(HttpException::class);
+    $this->assertDatabaseCount('cashless_entry_batches', 1);
+});
 
 test('an Orion rejection remains an exception while the next resi can be entered and approved', function () {
     $batch = entryBatch(['TEST', 'TG2']);
@@ -812,4 +943,23 @@ test('a changed pending AWB rolls back Orion recovery instead of silently replay
     $this->assertDatabaseHas('cashless_entry_items', ['batch_id' => $batch->id, 'awb' => 'TG2', 'status' => 'PENDING']);
     $this->assertDatabaseCount('cashless_entry_batches', 1);
     expect(DB::table('cashless_entry_lanes')->where('source', 'roberto')->value('active_batch_id'))->toBe($batch->id);
+});
+
+test('recovery rejects a malformed stored audit batch identity without changing the original batch', function () {
+    $batch = entryBatch(['CMREPORT01']);
+    $batch->update(['status' => 'UNKNOWN']);
+    $actor = User::factory()->create(['role' => 'admin_supervisor']);
+    $key = (string) Str::uuid();
+    $reason = 'Inspect original evidence';
+    DB::table('cashless_entry_events')->insert([
+        'batch_id' => $batch->id, 'event_key' => $key, 'type' => 'recovery-requested',
+        'payload_hash' => hash('sha256', json_encode([$actor->id, 'inspect', $reason, 'UNKNOWN'], JSON_THROW_ON_ERROR)),
+        'evidence' => json_encode(['result_batch_id' => [$batch->id]], JSON_THROW_ON_ERROR), 'created_at' => now(),
+    ]);
+
+    expect(fn () => app(ManageCashlessEntryBatches::class)->recover($actor, $batch->id, 'inspect', $reason, $key, 'UNKNOWN'))
+        ->toThrow(HttpException::class, 'Audit pemulihan batch tidak valid.');
+
+    expect($batch->fresh()->status)->toBe('UNKNOWN');
+    $this->assertDatabaseCount('cashless_entry_events', 1);
 });

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Actions\Reports\ManageReportJobs;
 use App\Actions\Reports\ReportRetryPolicy;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\File;
 
 class RecoverReportJobs extends Command
 {
@@ -23,7 +24,7 @@ class RecoverReportJobs extends Command
 
                 return self::FAILURE;
             }
-            $history = json_decode(file_get_contents($file), true);
+            $history = json_decode(File::get($file), true);
             if (! is_array($history)) {
                 $this->error('Checkpoint History bukan objek JSON yang valid.');
 

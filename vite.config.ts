@@ -28,6 +28,7 @@ export default defineConfig({
             formVariants: true,
         }),
     ]),
+    test: { include: ['resources/js/**/*.test.{ts,tsx}'] },
     server: {
         watch: {
             ignored: [

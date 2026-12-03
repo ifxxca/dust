@@ -2,7 +2,9 @@
 
 namespace App\Actions\Pickup;
 
+use App\Actions\Reports\QueryShipmentMonitoring;
 use App\Actions\Reports\ResolveJneDestinationNames;
+use App\Models\JneShipment;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -87,12 +89,39 @@ class QueryOperationalDashboard
     /** @return array<string, mixed> */
     private function tracking(CarbonImmutable $from, CarbonImmutable $thru): array
     {
-        $query = DB::table('jne_shipments as s')->join('jne_report_awbs as a', 'a.id', '=', 's.latest_report_awb_id')->where('a.entry_at', '>=', $from->utc()->format('Y-m-d H:i:s'))->where('a.entry_at', '<', $thru->addDay()->utc()->format('Y-m-d H:i:s'));
-        $statuses = (clone $query)->selectRaw('s.tracking_status as group_key, COUNT(*) as total')->groupBy('s.tracking_status')->orderByDesc('total')->get()->map(fn ($row): array => ['key' => $row->group_key, 'value' => (int) $row->total])->all();
+        $sources = DB::table('jne_report_awbs')->select(['id', 'destination'])
+            ->where('entry_at', '>=', $from->utc()->format('Y-m-d H:i:s'))->where('entry_at', '<', $thru->addDay()->utc()->format('Y-m-d H:i:s'));
+        $scope = JneShipment::query()->whereIn('latest_report_awb_id', (clone $sources)->select('id'));
+        $shipments = app(QueryShipmentMonitoring::class)->population($scope);
+        $sources->limit(PHP_INT_MAX);
+        /** Reuse native SLA classification and aggregate the same latest-source cohort once. */
+        $rows = DB::query()->fromSub($shipments, 's')->joinSub($sources, 'a', 'a.id', '=', 's.latest_report_awb_id')
+            ->select(['s.tracking_status', 'a.destination', 's.sla_status', 's.potential_overdue'])->selectRaw('COUNT(*) AS total, MAX(s.last_observed_at) AS observed_at')
+            ->groupBy('s.tracking_status', 'a.destination', 's.sla_status', 's.potential_overdue')->get();
+        $statusCounts = [];
+        $slaCounts = array_fill_keys(JneShipment::SLA_STATUSES, 0);
+        $potentialOverdue = 0;
+        $destinationCounts = [];
+        $observedAt = null;
+        foreach ($rows as $row) {
+            $statusCounts[$row->tracking_status] = ($statusCounts[$row->tracking_status] ?? 0) + (int) $row->total;
+            $slaCounts[$row->sla_status] += (int) $row->total;
+            $potentialOverdue += (int) $row->potential_overdue === 1 ? (int) $row->total : 0;
+            $destinationKey = json_encode($row->destination, JSON_THROW_ON_ERROR);
+            $destinationCounts[$destinationKey] ??= ['code' => $row->destination, 'value' => 0];
+            $destinationCounts[$destinationKey]['value'] += (int) $row->total;
+            $observedAt = max($observedAt, $row->observed_at);
+        }
+        arsort($statusCounts);
+        $statuses = [];
+        foreach ($statusCounts as $status => $total) {
+            $statuses[] = ['key' => $status, 'value' => $total];
+        }
+        $destinationCounts = array_values($destinationCounts);
+        usort($destinationCounts, fn (array $left, array $right): int => $right['value'] <=> $left['value'] ?: ($left['code'] === null ? -1 : ($right['code'] === null ? 1 : strcmp($left['code'], $right['code']))));
         $names = $this->destinations->handle();
-        $destinations = (clone $query)->selectRaw('a.destination as code, COUNT(*) as value')->groupBy('a.destination')->orderByDesc('value')->orderBy('a.destination')->limit(5)->get()->map(fn ($row): array => ['code' => $row->code, 'name' => $names[$row->code]['name'] ?? 'Nama daerah belum tersedia', 'value' => (int) $row->value])->all();
-        $observedAt = (clone $query)->max('s.last_observed_at');
+        $destinations = array_map(fn (array $row): array => [...$row, 'name' => $names[$row['code']]['name'] ?? 'Nama daerah belum tersedia'], array_slice($destinationCounts, 0, 5));
 
-        return ['statuses' => $statuses, 'destinations' => $destinations, 'observed_at' => $observedAt ? CarbonImmutable::parse($observedAt, 'UTC')->toIso8601String() : null];
+        return ['statuses' => $statuses, 'destinations' => $destinations, 'sla' => $slaCounts, 'potential_overdue' => $potentialOverdue, 'observed_at' => $observedAt ? CarbonImmutable::parse($observedAt, 'UTC')->toIso8601String() : null];
     }
 }

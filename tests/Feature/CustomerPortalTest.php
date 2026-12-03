@@ -9,6 +9,7 @@ use App\Models\PickupAwbManifest;
 use App\Models\PickupRecord;
 use App\Models\PickupTask;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -72,9 +73,60 @@ test('dashboard groups all statuses and categories within the customer pickup pe
 
     $this->actingAs($user)->get(route('portal.dashboard', ['date_from' => '2026-11-20', 'date_to' => '2026-11-20']))
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('summary.total', 6)->has('summary.by_status', 6)
-        ->where('summary.by_status', fn ($rows) => collect($rows)->every(fn ($row) => $row['total'] === 1))
+        ->where('summary.total', 6)->where('summary.delivered', 1)->where('summary.active', 5)
+        ->where('summary.by_status', [['status' => 'DELIVERED', 'total' => 1], ['status' => 'IN_TRANSIT', 'total' => 5]])
         ->where('summary.groups.cashless', 6)->where('summary.groups.manual', 0));
+});
+
+test('portal SLA uses the existing native classification and preserves missing and zero estimates', function (string $status, array $raw, string $expected, ?int $etd, string $service) {
+    [$customer, $user] = portalIdentity();
+    $shipment = portalAwb($customer, attributes: ['tracking_status' => $status]);
+    $shipment->latestSource->update(['service' => $service, 'raw_data' => $raw]);
+
+    $this->actingAs($user)->get(route('portal.monitoring'))
+        ->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('shipments.data.0.tracking_status', $status === 'DELIVERED' ? 'DELIVERED' : 'IN_TRANSIT')
+        ->where('shipments.data.0.sla_status', $expected)
+        ->where('shipments.data.0.etd_days', $etd));
+    $this->getJson(route('portal.shipment', $shipment))->assertOk()
+        ->assertJsonPath('status', $status === 'DELIVERED' ? 'DELIVERED' : 'IN_TRANSIT')
+        ->assertJsonPath('sla_status', $expected)->assertJsonPath('etd_days', $etd);
+    expect($shipment->fresh()->tracking_status)->toBe($status);
+})->with([
+    'native active on time' => ['IN_TRANSIT', ['CARRER' => 'On Time SLA (became)', 'SLA' => '-2', 'ETD' => '3', 'AGING_ONGOING' => '8'], 'ON_TIME', 3, 'REG23'],
+    'exception over SLA' => ['EXCEPTION', ['CARRER' => 'Over SLA (became)', 'SLA' => '2', 'ETD' => '3'], 'OVER_SLA', 3, 'REG23'],
+    'native grade at zero boundary' => ['IN_TRANSIT', ['CARRER' => 'On Time SLA', 'SLA' => '0', 'ETD' => '0'], 'ON_TIME', 0, 'REG23'],
+    'missing ETD is not zero' => ['IN_TRANSIT', ['CARRER' => 'On Time SLA', 'SLA' => '-1', 'ETD' => ''], 'ON_TIME', null, 'REG23'],
+    'contradictory source is unknown' => ['IN_TRANSIT', ['CARRER' => 'On Time SLA', 'SLA' => '2', 'ETD' => '3'], 'UNKNOWN', 3, 'REG23'],
+    'missing native grade' => ['IN_TRANSIT', ['ETD' => '2'], 'UNKNOWN', 2, 'REG23'],
+    'YES uses native evidence without a fabricated deadline' => ['IN_TRANSIT', ['CARRER' => 'Over SLA', 'SLA' => '1', 'ETD' => '1'], 'OVER_SLA', 1, 'YES'],
+    'cancelled remains in process without claiming active SLA' => ['CANCELLED', ['CARRER' => 'On Time SLA', 'SLA' => '-1', 'ETD' => '3'], 'UNKNOWN', 3, 'REG23'],
+    'returned remains in process without claiming active SLA' => ['RETURNED', ['CARRER' => 'Over SLA', 'SLA' => '2', 'ETD' => '3'], 'UNKNOWN', 3, 'REG23'],
+    'delivered is not an active SLA bucket' => ['DELIVERED', ['CARRER' => 'Over SLA', 'SLA' => '2', 'ETD' => '3'], 'UNKNOWN', 3, 'REG23'],
+]);
+
+test('active SLA summary links and monitoring filters share the same customer and pickup date scope', function () {
+    [$customer, $user] = portalIdentity();
+    foreach ([['IN_TRANSIT', 'On Time SLA', '-1'], ['EXCEPTION', 'Over SLA', '2'], ['RETURNED', 'Over SLA', '2'], ['DELIVERED', 'Over SLA', '2']] as [$status, $carrer, $sla]) {
+        $shipment = portalAwb($customer, attributes: ['tracking_status' => $status]);
+        $shipment->latestSource->update(['raw_data' => ['CARRER' => $carrer, 'SLA' => $sla, 'ETD' => '3']]);
+    }
+    $foreign = portalAwb(Customer::factory()->create());
+    $foreign->latestSource->update(['raw_data' => ['CARRER' => 'Over SLA', 'SLA' => '2']]);
+    $outside = portalAwb($customer);
+    $outside->latestSource->update(['raw_data' => ['CARRER' => 'Over SLA', 'SLA' => '2']]);
+    PickupRecord::where('pickup_task_id', $outside->pickup_task_id)->update(['picked_up_at' => '2026-10-01 00:00:00']);
+
+    $this->actingAs($user)->get(route('portal.dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('summary.total', 4)->where('summary.delivered', 1)->where('summary.active', 3)
+        ->where('summary.active_sla', ['on_sla' => 1, 'over_sla' => 1, 'unknown' => 1]));
+    foreach (['' => 3, 'ON_TIME' => 1, 'OVER_SLA' => 1, 'UNKNOWN' => 1] as $sla => $total) {
+        $this->get(route('portal.monitoring', ['status' => 'IN_TRANSIT', 'sla' => $sla]))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('shipments.total', $total)
+            ->where('shipments.data', fn ($rows) => collect($rows)->every(fn ($row) => $row['tracking_status'] === 'IN_TRANSIT')));
+    }
+    $this->get(route('portal.monitoring', ['status' => 'DELIVERED']))->assertOk()->assertInertia(fn (Assert $page) => $page->where('shipments.total', 1));
+    $this->getJson(route('portal.monitoring', ['sla' => 'MADE_UP']))->assertUnprocessable()->assertJsonValidationErrors('sla');
 });
 
 test('dashboard groups manual and cashless and limits COD breakdown to the selected period and customer', function (bool $hasCod) {
@@ -225,6 +277,37 @@ test('search filters shipments and server pagination limits the returned rows', 
 
     $this->actingAs($user)->get(route('portal.monitoring'))->assertOk()->assertInertia(fn (Assert $page) => $page->has('shipments.data', 20)->where('shipments.total', 22));
     $this->get(route('portal.monitoring', ['q' => $awb->awb, 'category' => 'cashless_hybrid']))->assertOk()->assertInertia(fn (Assert $page) => $page->has('shipments.data', 1)->where('shipments.data.0.amount_cents', 0));
+});
+
+test('portal monitoring evaluates native SLA only for the visible page and skips it for empty pages', function () {
+    [$customer, $user] = portalIdentity();
+    $shipments = [];
+    for ($index = 0; $index < 25; $index++) {
+        $shipment = portalAwb($customer);
+        $shipment->latestSource->update(['raw_data' => ['CARRER' => 'On Time SLA', 'SLA' => '-1', 'ETD' => '3']]);
+        $shipments[] = $shipment;
+    }
+    $this->actingAs($user);
+
+    DB::enableQueryLog();
+    $response = $this->get(route('portal.monitoring', ['page' => 2]));
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('shipments.total', 25)->has('shipments.data', 5)
+        ->where('shipments.data', fn ($rows) => collect($rows)->every(fn ($row) => $row['sla_status'] === 'ON_TIME' && $row['etd_days'] === 3)));
+    $evaluations = collect($queries)->filter(fn (array $query): bool => str_contains($query['query'], 'r_carrer'))->values();
+    expect($evaluations)->toHaveCount(1);
+    expect($evaluations[0]['bindings'])->toContain(...array_map(fn (JneShipment $shipment): int => $shipment->id, array_slice($shipments, 0, 5)))->not->toContain($shipments[24]->id);
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $response = $this->get(route('portal.monitoring', ['page' => 99]));
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('shipments.total', 25)->has('shipments.data', 0));
+    expect(collect($queries)->filter(fn (array $query): bool => str_contains($query['query'], 'r_carrer')))->toHaveCount(0);
 });
 
 test('foreign shipment pickup attachment and manifest details stay private', function () {

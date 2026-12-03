@@ -1,3 +1,6 @@
+import { DataTablePagination } from '@/components/data-table';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import {
@@ -64,14 +67,14 @@ function ItemStatus({ item }: { item: HandoverItem }) {
     return item.needs_review || item.status === 'PENDING' ? (
         <Badge
             variant="outline"
-            className="border-amber-200 bg-amber-50 font-medium text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300"
+            className="border-warning/20 bg-warning/10 font-medium text-warning"
         >
             {item.needs_review ? 'Perlu Pemeriksaan Ulang' : 'Perlu Verifikasi'}
         </Badge>
     ) : item.status === 'VERIFIED' ? (
         <Badge
             variant="outline"
-            className="border-emerald-200 bg-emerald-50 font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+            className="border-success/20 bg-success/10 font-medium text-success"
         >
             Terverifikasi
         </Badge>
@@ -280,7 +283,7 @@ function VerificationForm({
                                 <TableCell
                                     className={
                                         'whitespace-normal ' +
-                                        `p-2 text-center tabular-nums ${form.data[key] !== '' && Number(form.data[key]) !== item.pickup[key] ? 'font-semibold text-rose-600 dark:text-rose-300' : 'text-muted-foreground'}`
+                                        `p-2 text-center tabular-nums ${form.data[key] !== '' && Number(form.data[key]) !== item.pickup[key] ? 'font-semibold text-destructive' : 'text-muted-foreground'}`
                                     }
                                 >
                                     {form.data[key] === ''
@@ -316,7 +319,7 @@ function VerificationForm({
             {complete && (
                 <p
                     role="status"
-                    className={`text-xs ${discrepancy ? 'text-rose-600 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}`}
+                    className={`text-xs ${discrepancy ? 'text-destructive' : 'text-success'}`}
                 >
                     {discrepancy
                         ? 'Ada selisih per kategori. Catatan wajib diisi.'
@@ -406,12 +409,39 @@ export default function HandoverSessionDetail({
     const [selectedId, setSelectedId] = useState<number | null>(
         initialItem > 0 ? initialItem : null,
     );
+    const [taskQuery, setTaskQuery] = useState('');
+    const [taskPerPage, setTaskPerPage] = useState(10);
+    const [taskPage, setTaskPage] = useState(
+        () =>
+            Math.floor(
+                Math.max(
+                    0,
+                    items.findIndex((item) => item.id === initialItem),
+                ) / 10,
+            ) + 1,
+    );
     const [drafts, setDrafts] = useState<Record<number, VerificationDraft>>({});
     const [busy, setBusy] = useState(false);
-    const verificationPanel = useRef<HTMLElement>(null);
-    const taskList = useRef<HTMLElement>(null);
+    const verificationPanel = useRef<HTMLDivElement>(null);
+    const taskList = useRef<HTMLDivElement>(null);
     const selectedTrigger = useRef<HTMLButtonElement | null>(null);
     const selected = items.find((item) => item.id === selectedId) ?? items[0];
+    const search = taskQuery.trim().toLocaleLowerCase('id-ID');
+    const filteredItems = items.filter((item) =>
+        [
+            item.customer_name,
+            item.reference,
+            `PCK-${String(item.task_id).padStart(4, '0')}`,
+            item.pickup_staff?.name ?? '',
+        ].some((value) => value.toLocaleLowerCase('id-ID').includes(search)),
+    );
+    const taskLastPage = Math.max(
+        1,
+        Math.ceil(filteredItems.length / taskPerPage),
+    );
+    const currentTaskPage = Math.min(taskPage, taskLastPage);
+    const taskOffset = (currentTaskPage - 1) * taskPerPage;
+    const pageItems = filteredItems.slice(taskOffset, taskOffset + taskPerPage);
     const dirty = items.some(
         (item) =>
             item.status === 'PENDING' &&
@@ -503,25 +533,25 @@ export default function HandoverSessionDetail({
                         label: 'Jumlah Task',
                         value: items.length,
                         icon: Package,
-                        color: 'text-blue-600 bg-blue-50 dark:bg-blue-950 dark:text-blue-300',
+                        color: 'text-primary bg-primary/10 text-primary',
                     },
                     {
                         label: 'Jumlah Paket (POP)',
                         value: total,
                         icon: CalendarDays,
-                        color: 'text-blue-600 bg-blue-50 dark:bg-blue-950 dark:text-blue-300',
+                        color: 'text-primary bg-primary/10 text-primary',
                     },
                     {
                         label: 'Verifikasi',
                         value: `${verified} / ${items.length}`,
                         icon: ClipboardCheck,
-                        color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950 dark:text-emerald-300',
+                        color: 'text-success bg-success/10 text-success',
                     },
                     {
                         label: 'Discrepancy',
                         value: discrepancies,
                         icon: AlertTriangle,
-                        color: 'text-rose-600 bg-rose-50 dark:bg-rose-950 dark:text-rose-300',
+                        color: 'text-destructive bg-destructive/10 text-destructive',
                     },
                 ].map((card, index) => (
                     <div
@@ -538,7 +568,7 @@ export default function HandoverSessionDetail({
                                 {card.label}
                             </p>
                             <p
-                                className={`mt-1 text-xl font-semibold break-words tabular-nums ${index === 3 && discrepancies ? 'text-rose-600 dark:text-rose-300' : ''}`}
+                                className={`mt-1 text-xl font-semibold break-words tabular-nums ${index === 3 && discrepancies ? 'text-destructive' : ''}`}
                             >
                                 {card.value}
                             </p>
@@ -550,449 +580,566 @@ export default function HandoverSessionDetail({
                 Dibuat oleh {session.creator?.name ?? 'Pengguna tidak tersedia'}
             </p>
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(280px,1fr)_minmax(0,1.85fr)]">
-                <section
+                <Card
+                    role="region"
                     ref={taskList}
                     tabIndex={-1}
                     aria-label="Daftar pickup task dalam session"
-                    className="min-w-0 space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5"
+                    className="min-w-0 gap-0 space-y-4 rounded-xl border bg-card p-4 py-0 shadow-sm sm:p-5"
                 >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h2 className="text-lg font-semibold">
-                                Daftar Pickup Task
-                            </h2>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                Pilih task untuk memeriksa hasil penerimaan
-                                paket.
-                            </p>
-                        </div>
-                        {session.can?.edit && (
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={busy || loading}
-                                onClick={onAmend}
-                            >
-                                Ubah Anggota
-                            </Button>
-                        )}
-                    </div>
-                    {items.length === 0 ? (
-                        <EmptyState
-                            title="Session belum memiliki task"
-                            description="Kelola anggota session sebelum verifikasi."
-                        />
-                    ) : (
-                        <div className="space-y-2">
-                            {items.map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
+                    <CardHeader className="p-0">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <CardTitle>
+                                    <h2 className="text-lg font-semibold">
+                                        Daftar Pickup Task
+                                    </h2>
+                                </CardTitle>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    Pilih task untuk memeriksa hasil penerimaan
+                                    paket.
+                                </p>
+                            </div>
+                            {session.can?.edit && (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
                                     disabled={busy || loading}
-                                    aria-pressed={selected?.id === item.id}
-                                    aria-controls="handover-verification-panel"
-                                    className={`w-full rounded-lg border p-3 text-left transition-colors disabled:opacity-60 ${selected?.id === item.id ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'hover:border-primary/40 hover:bg-muted/30'}`}
-                                    onClick={(event) => {
-                                        selectedTrigger.current =
-                                            event.currentTarget;
-                                        setSelectedId(item.id);
-                                        if (
-                                            !window.matchMedia(
-                                                '(min-width: 1280px)',
-                                            ).matches
-                                        ) {
-                                            requestAnimationFrame(() => {
-                                                verificationPanel.current?.focus(
-                                                    { preventScroll: true },
-                                                );
-                                                verificationPanel.current?.scrollIntoView(
-                                                    {
-                                                        block: 'start',
-                                                        behavior: 'auto',
-                                                    },
-                                                );
-                                            });
-                                        }
+                                    onClick={onAmend}
+                                >
+                                    Ubah Anggota
+                                </Button>
+                            )}
+                        </div>
+                    </CardHeader>
+                    <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="handover-task-search">
+                                Cari pickup
+                            </Label>
+                            <Input
+                                id="handover-task-search"
+                                type="search"
+                                placeholder="Customer, nomor pickup, atau petugas…"
+                                value={taskQuery}
+                                disabled={busy || loading}
+                                onChange={(event) => {
+                                    setTaskQuery(event.target.value);
+                                    setTaskPage(1);
+                                    selectedTrigger.current = null;
+                                }}
+                            />
+                        </div>
+                        {selected &&
+                            !pageItems.some(
+                                (item) => item.id === selected.id,
+                            ) && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={busy || loading}
+                                    onClick={() => {
+                                        setTaskQuery('');
+                                        setTaskPage(
+                                            Math.floor(
+                                                items.findIndex(
+                                                    (item) =>
+                                                        item.id === selected.id,
+                                                ) / taskPerPage,
+                                            ) + 1,
+                                        );
+                                        selectedTrigger.current = null;
                                     }}
                                 >
-                                    <div className="flex items-start gap-3">
-                                        <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 sm:flex dark:bg-blue-950 dark:text-blue-300">
-                                            <UserRound className="size-5" />
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <p
-                                                    className="font-semibold"
-                                                    title={item.reference}
-                                                >
-                                                    PCK-
-                                                    {String(
-                                                        item.task_id,
-                                                    ).padStart(4, '0')}
+                                    Tampilkan task terpilih
+                                </Button>
+                            )}
+                        {filteredItems.length === 0 ? (
+                            <EmptyState
+                                title={
+                                    items.length
+                                        ? 'Pickup tidak ditemukan'
+                                        : 'Session belum memiliki task'
+                                }
+                                description={
+                                    items.length
+                                        ? 'Coba nama customer, nomor pickup, atau petugas lain.'
+                                        : 'Kelola anggota session sebelum verifikasi.'
+                                }
+                            />
+                        ) : (
+                            <div className="space-y-2">
+                                {pageItems.map((item) => (
+                                    <Button
+                                        variant="ghost"
+                                        key={item.id}
+                                        type="button"
+                                        disabled={busy || loading}
+                                        aria-pressed={selected?.id === item.id}
+                                        aria-controls="handover-verification-panel"
+                                        className={cn(
+                                            'h-auto min-h-11 justify-start whitespace-normal',
+                                            `w-full rounded-lg border p-3 text-left transition-colors disabled:opacity-60 ${selected?.id === item.id ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'hover:border-primary/40 hover:bg-muted/30'}`,
+                                        )}
+                                        onClick={(event) => {
+                                            selectedTrigger.current =
+                                                event.currentTarget;
+                                            setSelectedId(item.id);
+                                            if (
+                                                !window.matchMedia(
+                                                    '(min-width: 1280px)',
+                                                ).matches
+                                            ) {
+                                                requestAnimationFrame(() => {
+                                                    verificationPanel.current?.focus(
+                                                        { preventScroll: true },
+                                                    );
+                                                    verificationPanel.current?.scrollIntoView(
+                                                        {
+                                                            block: 'start',
+                                                            behavior: 'auto',
+                                                        },
+                                                    );
+                                                });
+                                            }
+                                        }}
+                                    >
+                                        <div className="flex items-start gap-3">
+                                            <span className="hidden size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:flex">
+                                                <UserRound className="size-5" />
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <p
+                                                        className="font-semibold"
+                                                        title={item.reference}
+                                                    >
+                                                        PCK-
+                                                        {String(
+                                                            item.task_id,
+                                                        ).padStart(4, '0')}
+                                                    </p>
+                                                    <ItemStatus item={item} />
+                                                </div>
+                                                <p className="mt-1 text-sm break-words">
+                                                    {item.customer_name}
                                                 </p>
-                                                <ItemStatus item={item} />
+                                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                                                    <span className="flex items-center gap-1">
+                                                        <CalendarDays className="size-3" />
+                                                        {item.picked_up_at
+                                                            ? format(
+                                                                  item.picked_up_at,
+                                                              )
+                                                            : 'Waktu pickup tidak tersedia'}
+                                                    </span>
+                                                    <span>
+                                                        {item.pickup.total ?? 0}{' '}
+                                                        paket (POP)
+                                                    </span>
+                                                </div>
                                             </div>
-                                            <p className="mt-1 text-sm break-words">
-                                                {item.customer_name}
-                                            </p>
-                                            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-                                                <span className="flex items-center gap-1">
-                                                    <CalendarDays className="size-3" />
-                                                    {item.picked_up_at
-                                                        ? format(
-                                                              item.picked_up_at,
-                                                          )
-                                                        : 'Waktu pickup tidak tersedia'}
-                                                </span>
-                                                <span>
-                                                    {item.pickup.total ?? 0}{' '}
-                                                    paket (POP)
-                                                </span>
-                                            </div>
+                                            <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
                                         </div>
-                                        <ChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground" />
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </section>
-                <section
+                                    </Button>
+                                ))}
+                            </div>
+                        )}
+                        <DataTablePagination
+                            page={currentTaskPage}
+                            perPage={taskPerPage}
+                            pageSizes={[5, 10, 20]}
+                            meta={{
+                                total: filteredItems.length,
+                                last_page: taskLastPage,
+                                from: filteredItems.length
+                                    ? taskOffset + 1
+                                    : null,
+                                to: filteredItems.length
+                                    ? taskOffset + pageItems.length
+                                    : null,
+                            }}
+                            loading={busy || loading}
+                            itemLabel="pickup"
+                            className="px-0 sm:px-0"
+                            onPage={(page) => {
+                                setTaskPage(page);
+                                selectedTrigger.current = null;
+                            }}
+                            onPerPage={(size) => {
+                                setTaskPerPage(size);
+                                setTaskPage(1);
+                                selectedTrigger.current = null;
+                            }}
+                        />
+                    </CardContent>
+                </Card>
+                <Card
+                    role="region"
                     ref={verificationPanel}
                     tabIndex={-1}
                     id="handover-verification-panel"
                     aria-label="Verifikasi task terpilih"
-                    className="min-w-0 scroll-mt-20 space-y-5 rounded-xl border bg-card p-4 shadow-sm focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
+                    className="min-w-0 scroll-mt-20 gap-0 space-y-5 rounded-xl border bg-card p-4 py-0 shadow-sm focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
                 >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <h2 className="text-lg font-semibold">
-                                Verifikasi Paket
-                            </h2>
-                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                Periksa jumlah paket fisik per kategori dan
-                                masukkan hasil penerimaan.
-                            </p>
-                        </div>
-                        {selected && <ItemStatus item={selected} />}
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="xl:hidden"
-                        onClick={() => {
-                            const target =
-                                selectedTrigger.current ?? taskList.current;
-                            target?.focus({ preventScroll: true });
-                            target?.scrollIntoView({
-                                block: 'center',
-                                behavior: 'auto',
-                            });
-                        }}
-                    >
-                        <ArrowLeft aria-hidden="true" className="size-4" />
-                        Kembali ke daftar task
-                    </Button>
-                    {selected && (
-                        <>
-                            <div className="flex flex-wrap items-start gap-3 rounded-lg border p-4">
-                                <UserRound className="size-5 shrink-0 text-primary" />
-                                <div className="min-w-0 flex-1">
-                                    <p
-                                        className="font-semibold"
-                                        title={selected.reference}
-                                    >
-                                        PCK-
-                                        {String(selected.task_id).padStart(
-                                            4,
-                                            '0',
-                                        )}
-                                    </p>
-                                    <p className="mt-1 text-sm break-words">
-                                        {selected.customer_name}
-                                    </p>
-                                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
-                                        {selected.picked_up_at && (
-                                            <span className="flex items-center gap-1">
-                                                <CalendarDays className="size-3.5" />
-                                                {format(selected.picked_up_at)}
-                                            </span>
-                                        )}
-                                        {selected.pickup_address && (
-                                            <span className="flex min-w-0 items-start gap-1">
-                                                <MapPin className="size-3.5 shrink-0" />
-                                                <span className="break-words">
-                                                    {selected.pickup_address}
-                                                </span>
-                                            </span>
-                                        )}
-                                        {selected.contact && (
-                                            <span className="flex items-center gap-1 break-all">
-                                                <Phone className="size-3.5 shrink-0" />
-                                                {selected.contact}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                                <Button
-                                    asChild
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={busy}
-                                >
-                                    <Link
-                                        href={operations({
-                                            screen: 'detail',
-                                            task: selected.task_id,
-                                        })}
-                                    >
-                                        Lihat Detail Task
-                                    </Link>
-                                </Button>
-                            </div>
-                            <PickupCashlessAwbs
-                                key={selected.task_id}
-                                taskId={selected.task_id}
-                                timezone={timezone}
-                            />
-                            {selected.cashless_readiness?.ready === false && (
-                                <p
-                                    role="alert"
-                                    className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                                >
-                                    {selected.cashless_readiness.message}
+                    <CardHeader className="p-0">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <CardTitle>
+                                    <h2 className="text-lg font-semibold">
+                                        Verifikasi Paket
+                                    </h2>
+                                </CardTitle>
+                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                    Periksa jumlah paket fisik per kategori dan
+                                    masukkan hasil penerimaan.
                                 </p>
-                            )}
-                            {selected.status === 'PENDING' &&
-                            session.can?.verify &&
-                            session.status !== 'CLOSED' ? (
-                                <VerificationForm
-                                    key={`${session.id}-${selected.id}-${session.version}`}
-                                    session={session}
-                                    item={selected}
-                                    draft={drafts[selected.id]}
-                                    disabled={
-                                        loading ||
-                                        selected.cashless_readiness?.ready ===
-                                            false
-                                    }
-                                    onDraft={(value) =>
-                                        setDrafts((current) => ({
-                                            ...current,
-                                            [selected.id]: value,
-                                        }))
-                                    }
-                                    onBusy={setBusy}
-                                    onSaved={(value) => {
-                                        setDrafts((current) => {
-                                            const next = { ...current };
-                                            delete next[selected.id];
-                                            return next;
-                                        });
-                                        onUpdated(value);
-                                    }}
-                                />
-                            ) : (
-                                <>
-                                    <div className="overflow-x-auto rounded-lg border">
-                                        <Table className="w-full table-fixed text-left text-xs sm:text-sm">
-                                            <TableHeader className="bg-muted/50 text-muted-foreground">
-                                                <TableRow>
-                                                    <TableHead className="w-[38%] p-3 whitespace-normal">
-                                                        Kategori
-                                                    </TableHead>
-                                                    <TableHead className="w-[17%] p-2 text-center whitespace-normal">
-                                                        Jumlah POP
-                                                    </TableHead>
-                                                    <TableHead className="w-[28%] p-2 whitespace-normal">
-                                                        Jumlah Diterima
-                                                    </TableHead>
-                                                    <TableHead className="w-[17%] p-2 text-center whitespace-normal">
-                                                        Selisih
-                                                    </TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {categories.map(
-                                                    ([key, label]) => (
-                                                        <TableRow
-                                                            key={key}
-                                                            className="border-t"
-                                                        >
-                                                            <TableCell className="p-2 break-words whitespace-normal sm:p-3">
-                                                                {label}
-                                                            </TableCell>
-                                                            <TableCell className="p-2 text-center whitespace-normal">
-                                                                {
-                                                                    selected
-                                                                        .pickup[
-                                                                        key
-                                                                    ]
-                                                                }
-                                                            </TableCell>
-                                                            <TableCell className="p-2 whitespace-normal">
-                                                                <Input
-                                                                    aria-label={`${label} — hasil tersimpan`}
-                                                                    readOnly
-                                                                    className="h-11 min-w-0 bg-muted/30"
-                                                                    value={
-                                                                        selected.status ===
-                                                                        'PENDING'
-                                                                            ? '—'
-                                                                            : selected
-                                                                                  .retail[
-                                                                                  key
-                                                                              ]
-                                                                    }
-                                                                />
-                                                            </TableCell>
-                                                            <TableCell
-                                                                className={
-                                                                    'whitespace-normal ' +
-                                                                    `p-2 text-center ${selected.differences?.[key] ? 'font-semibold text-rose-600 dark:text-rose-300' : 'text-muted-foreground'}`
-                                                                }
-                                                            >
-                                                                {selected.differences
-                                                                    ? direction(
-                                                                          selected
-                                                                              .differences[
-                                                                              key
-                                                                          ],
-                                                                      )
-                                                                    : '—'}
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    ),
-                                                )}
-                                            </TableBody>
-                                            <TableFooter className="border-t bg-primary/5 font-semibold">
-                                                <TableRow>
-                                                    <TableCell className="p-3 whitespace-normal">
-                                                        Total
-                                                    </TableCell>
-                                                    <TableCell className="p-2 text-center whitespace-normal">
-                                                        {selected.pickup.total}
-                                                    </TableCell>
-                                                    <TableCell className="p-2 whitespace-normal">
-                                                        {selected.retail
-                                                            .total ?? '—'}
-                                                    </TableCell>
-                                                    <TableCell className="p-2 text-center whitespace-normal">
-                                                        {selected.retail
-                                                            .total === null
-                                                            ? '—'
-                                                            : selected.retail
-                                                                  .total -
-                                                              (selected.pickup
-                                                                  .total ?? 0)}
-                                                    </TableCell>
-                                                </TableRow>
-                                            </TableFooter>
-                                        </Table>
-                                    </div>
-                                    {selected.discrepancy_notes && (
-                                        <div className="space-y-2">
-                                            <Label>Catatan Verifikasi</Label>
-                                            <p className="rounded-lg border bg-muted/30 p-3 text-sm break-words">
-                                                {selected.discrepancy_notes}
-                                            </p>
-                                        </div>
-                                    )}
-                                    <p className="text-xs text-muted-foreground">
-                                        Hasil pemeriksaan tersimpan
-                                        {selected.verified_at
-                                            ? ` pada ${format(selected.verified_at)}`
-                                            : ''}
-                                        . Perubahan menggunakan koreksi resmi
-                                        oleh Admin.
-                                    </p>
-                                    {selected.needs_review && (
+                            </div>
+                            {selected && <ItemStatus item={selected} />}
+                        </div>
+                    </CardHeader>
+                    <CardContent className="flex min-w-0 flex-col gap-5 p-0">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="xl:hidden"
+                            onClick={() => {
+                                const target = selectedTrigger.current
+                                    ?.isConnected
+                                    ? selectedTrigger.current
+                                    : taskList.current;
+                                target?.focus({ preventScroll: true });
+                                target?.scrollIntoView({
+                                    block: 'center',
+                                    behavior: 'auto',
+                                });
+                            }}
+                        >
+                            <ArrowLeft aria-hidden="true" className="size-4" />
+                            Kembali ke daftar task
+                        </Button>
+                        {selected && (
+                            <>
+                                <div className="flex flex-wrap items-start gap-3 rounded-lg border p-4">
+                                    <UserRound className="size-5 shrink-0 text-primary" />
+                                    <div className="min-w-0 flex-1">
                                         <p
-                                            role="alert"
-                                            className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                                            className="font-semibold"
+                                            title={selected.reference}
                                         >
-                                            POP dikoreksi setelah pemeriksaan.
-                                            Admin perlu memeriksa ulang dan
-                                            mencatat koreksi verifikasi.
+                                            PCK-
+                                            {String(selected.task_id).padStart(
+                                                4,
+                                                '0',
+                                            )}
                                         </p>
-                                    )}
-                                    {isAdmin &&
-                                        selected.cashless_readiness?.ready !==
-                                            false &&
-                                        session.status === 'IN_VERIFICATION' &&
-                                        selected.status !== 'PENDING' && (
-                                            <OperationalChange
-                                                key={`${selected.id}-${session.version}`}
-                                                title="Koreksi Verifikasi"
-                                                description="Nilai awal tetap tersimpan. Catat alasan koreksi; selisih fisik tidak otomatis selesai."
-                                                url={api.correct.url({
-                                                    session: session.id,
-                                                    item: selected.id,
-                                                })}
-                                                version={session.version}
-                                                values={{
-                                                    manual_hybrid:
-                                                        selected.retail
-                                                            .manual_hybrid,
-                                                    cashless_hybrid:
-                                                        selected.retail
-                                                            .cashless_hybrid,
-                                                    css_orion:
-                                                        selected.retail
-                                                            .css_orion,
-                                                    discrepancy_notes:
-                                                        selected.discrepancy_notes ??
-                                                        '',
-                                                }}
-                                                labels={{
-                                                    manual_hybrid:
-                                                        'Manual Hybrid (Non-Cashless)',
-                                                    cashless_hybrid:
-                                                        'Cashless Hybrid',
-                                                    css_orion: 'CSS / Orion',
-                                                    discrepancy_notes:
-                                                        'Catatan Selisih',
-                                                }}
-                                                onSaved={onRefresh}
-                                            />
-                                        )}
-                                </>
-                            )}
-                            {selected.revisions.length > 0 && (
-                                <Disclosure>
-                                    <DisclosureSummary className="cursor-pointer">
-                                        Riwayat Koreksi Verifikasi (
-                                        {selected.revisions.length})
-                                    </DisclosureSummary>
-                                    <div className="mt-3">
-                                        <p>Nilai awal:</p>
-                                        <RecordedValues
-                                            values={selected.original_retail}
-                                        />
+                                        <p className="mt-1 text-sm break-words">
+                                            {selected.customer_name}
+                                        </p>
+                                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+                                            {selected.picked_up_at && (
+                                                <span className="flex items-center gap-1">
+                                                    <CalendarDays className="size-3.5" />
+                                                    {format(
+                                                        selected.picked_up_at,
+                                                    )}
+                                                </span>
+                                            )}
+                                            {selected.pickup_address && (
+                                                <span className="flex min-w-0 items-start gap-1">
+                                                    <MapPin className="size-3.5 shrink-0" />
+                                                    <span className="break-words">
+                                                        {
+                                                            selected.pickup_address
+                                                        }
+                                                    </span>
+                                                </span>
+                                            )}
+                                            {selected.contact && (
+                                                <span className="flex items-center gap-1 break-all">
+                                                    <Phone className="size-3.5 shrink-0" />
+                                                    {selected.contact}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
-                                    {selected.revisions.map((revision) => (
-                                        <div
-                                            key={revision.revision}
-                                            className="mt-4 border-t pt-3"
+                                    <Button
+                                        asChild
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={busy}
+                                    >
+                                        <Link
+                                            href={operations({
+                                                screen: 'detail',
+                                                task: selected.task_id,
+                                            })}
                                         >
-                                            <p>
-                                                Versi {revision.revision} ·
-                                                pengguna #{revision.actor_id} ·{' '}
-                                                {format(revision.created_at)}
+                                            Lihat Detail Task
+                                        </Link>
+                                    </Button>
+                                </div>
+                                <PickupCashlessAwbs
+                                    key={selected.task_id}
+                                    taskId={selected.task_id}
+                                    timezone={timezone}
+                                />
+                                {selected.cashless_readiness?.ready ===
+                                    false && (
+                                    <p
+                                        role="alert"
+                                        className="rounded-md border border-warning/20 bg-warning/10 p-3 text-sm text-warning"
+                                    >
+                                        {selected.cashless_readiness.message}
+                                    </p>
+                                )}
+                                {selected.status === 'PENDING' &&
+                                session.can?.verify &&
+                                session.status !== 'CLOSED' ? (
+                                    <VerificationForm
+                                        key={`${session.id}-${selected.id}-${session.version}`}
+                                        session={session}
+                                        item={selected}
+                                        draft={drafts[selected.id]}
+                                        disabled={
+                                            loading ||
+                                            selected.cashless_readiness
+                                                ?.ready === false
+                                        }
+                                        onDraft={(value) =>
+                                            setDrafts((current) => ({
+                                                ...current,
+                                                [selected.id]: value,
+                                            }))
+                                        }
+                                        onBusy={setBusy}
+                                        onSaved={(value) => {
+                                            setDrafts((current) => {
+                                                const next = { ...current };
+                                                delete next[selected.id];
+                                                return next;
+                                            });
+                                            onUpdated(value);
+                                        }}
+                                    />
+                                ) : (
+                                    <>
+                                        <div className="overflow-x-auto rounded-lg border">
+                                            <Table className="w-full table-fixed text-left text-xs sm:text-sm">
+                                                <TableHeader className="bg-muted/50 text-muted-foreground">
+                                                    <TableRow>
+                                                        <TableHead className="w-[38%] p-3 whitespace-normal">
+                                                            Kategori
+                                                        </TableHead>
+                                                        <TableHead className="w-[17%] p-2 text-center whitespace-normal">
+                                                            Jumlah POP
+                                                        </TableHead>
+                                                        <TableHead className="w-[28%] p-2 whitespace-normal">
+                                                            Jumlah Diterima
+                                                        </TableHead>
+                                                        <TableHead className="w-[17%] p-2 text-center whitespace-normal">
+                                                            Selisih
+                                                        </TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {categories.map(
+                                                        ([key, label]) => (
+                                                            <TableRow
+                                                                key={key}
+                                                                className="border-t"
+                                                            >
+                                                                <TableCell className="p-2 break-words whitespace-normal sm:p-3">
+                                                                    {label}
+                                                                </TableCell>
+                                                                <TableCell className="p-2 text-center whitespace-normal">
+                                                                    {
+                                                                        selected
+                                                                            .pickup[
+                                                                            key
+                                                                        ]
+                                                                    }
+                                                                </TableCell>
+                                                                <TableCell className="p-2 whitespace-normal">
+                                                                    <Input
+                                                                        aria-label={`${label} — hasil tersimpan`}
+                                                                        readOnly
+                                                                        className="h-11 min-w-0 bg-muted/30"
+                                                                        value={
+                                                                            selected.status ===
+                                                                            'PENDING'
+                                                                                ? '—'
+                                                                                : selected
+                                                                                      .retail[
+                                                                                      key
+                                                                                  ]
+                                                                        }
+                                                                    />
+                                                                </TableCell>
+                                                                <TableCell
+                                                                    className={
+                                                                        'whitespace-normal ' +
+                                                                        `p-2 text-center ${selected.differences?.[key] ? 'font-semibold text-destructive' : 'text-muted-foreground'}`
+                                                                    }
+                                                                >
+                                                                    {selected.differences
+                                                                        ? direction(
+                                                                              selected
+                                                                                  .differences[
+                                                                                  key
+                                                                              ],
+                                                                          )
+                                                                        : '—'}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ),
+                                                    )}
+                                                </TableBody>
+                                                <TableFooter className="border-t bg-primary/5 font-semibold">
+                                                    <TableRow>
+                                                        <TableCell className="p-3 whitespace-normal">
+                                                            Total
+                                                        </TableCell>
+                                                        <TableCell className="p-2 text-center whitespace-normal">
+                                                            {
+                                                                selected.pickup
+                                                                    .total
+                                                            }
+                                                        </TableCell>
+                                                        <TableCell className="p-2 whitespace-normal">
+                                                            {selected.retail
+                                                                .total ?? '—'}
+                                                        </TableCell>
+                                                        <TableCell className="p-2 text-center whitespace-normal">
+                                                            {selected.retail
+                                                                .total === null
+                                                                ? '—'
+                                                                : selected
+                                                                      .retail
+                                                                      .total -
+                                                                  (selected
+                                                                      .pickup
+                                                                      .total ??
+                                                                      0)}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                </TableFooter>
+                                            </Table>
+                                        </div>
+                                        {selected.discrepancy_notes && (
+                                            <div className="space-y-2">
+                                                <Label>
+                                                    Catatan Verifikasi
+                                                </Label>
+                                                <p className="rounded-lg border bg-muted/30 p-3 text-sm break-words">
+                                                    {selected.discrepancy_notes}
+                                                </p>
+                                            </div>
+                                        )}
+                                        <p className="text-xs text-muted-foreground">
+                                            Hasil pemeriksaan tersimpan
+                                            {selected.verified_at
+                                                ? ` pada ${format(selected.verified_at)}`
+                                                : ''}
+                                            . Perubahan menggunakan koreksi
+                                            resmi oleh Admin.
+                                        </p>
+                                        {selected.needs_review && (
+                                            <p
+                                                role="alert"
+                                                className="rounded-lg bg-warning/10 p-3 text-sm text-warning"
+                                            >
+                                                POP dikoreksi setelah
+                                                pemeriksaan. Admin perlu
+                                                memeriksa ulang dan mencatat
+                                                koreksi verifikasi.
                                             </p>
-                                            <p className="mt-1 break-words">
-                                                {revision.reason}
-                                            </p>
+                                        )}
+                                        {isAdmin &&
+                                            selected.cashless_readiness
+                                                ?.ready !== false &&
+                                            session.status ===
+                                                'IN_VERIFICATION' &&
+                                            selected.status !== 'PENDING' && (
+                                                <OperationalChange
+                                                    key={`${selected.id}-${session.version}`}
+                                                    title="Koreksi Verifikasi"
+                                                    description="Nilai awal tetap tersimpan. Catat alasan koreksi; selisih fisik tidak otomatis selesai."
+                                                    url={api.correct.url({
+                                                        session: session.id,
+                                                        item: selected.id,
+                                                    })}
+                                                    version={session.version}
+                                                    values={{
+                                                        manual_hybrid:
+                                                            selected.retail
+                                                                .manual_hybrid,
+                                                        cashless_hybrid:
+                                                            selected.retail
+                                                                .cashless_hybrid,
+                                                        css_orion:
+                                                            selected.retail
+                                                                .css_orion,
+                                                        discrepancy_notes:
+                                                            selected.discrepancy_notes ??
+                                                            '',
+                                                    }}
+                                                    labels={{
+                                                        manual_hybrid:
+                                                            'Manual Hybrid (Non-Cashless)',
+                                                        cashless_hybrid:
+                                                            'Cashless Hybrid',
+                                                        css_orion:
+                                                            'CSS / Orion',
+                                                        discrepancy_notes:
+                                                            'Catatan Selisih',
+                                                    }}
+                                                    onSaved={onRefresh}
+                                                />
+                                            )}
+                                    </>
+                                )}
+                                {selected.revisions.length > 0 && (
+                                    <Disclosure>
+                                        <DisclosureSummary className="cursor-pointer">
+                                            Riwayat Koreksi Verifikasi (
+                                            {selected.revisions.length})
+                                        </DisclosureSummary>
+                                        <div className="mt-3">
+                                            <p>Nilai awal:</p>
                                             <RecordedValues
-                                                values={revision.values}
+                                                values={
+                                                    selected.original_retail
+                                                }
                                             />
                                         </div>
-                                    ))}
-                                </Disclosure>
-                            )}
-                        </>
-                    )}
-                </section>
+                                        {selected.revisions.map((revision) => (
+                                            <div
+                                                key={revision.revision}
+                                                className="mt-4 border-t pt-3"
+                                            >
+                                                <p>
+                                                    Versi {revision.revision} ·
+                                                    pengguna #
+                                                    {revision.actor_id} ·{' '}
+                                                    {format(
+                                                        revision.created_at,
+                                                    )}
+                                                </p>
+                                                <p className="mt-1 break-words">
+                                                    {revision.reason}
+                                                </p>
+                                                <RecordedValues
+                                                    values={revision.values}
+                                                />
+                                            </div>
+                                        ))}
+                                    </Disclosure>
+                                )}
+                            </>
+                        )}
+                    </CardContent>
+                </Card>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Button asChild variant="ghost" disabled={busy}>

@@ -37,6 +37,7 @@ class BuildPickupAwbManifest
             $snapshot['customer_code'] = $approvedCustomer['customer_code'];
         }
         if (($group?->approval_snapshot['mode'] ?? null) === 'EXCEPTION') {
+            abort_unless(isset($group->approval_snapshot['exception']), 409, 'Snapshot penutupan belum memuat alasan exception.');
             $snapshot['closure'] = $group->approval_snapshot['exception'];
         }
         $taskIds = $group?->evidence['pickup_task_ids'] ?? [$task->id];
@@ -56,9 +57,9 @@ class BuildPickupAwbManifest
         }
         $items = $details->map(fn (array $row): array => ['awb' => $row['awb'], 'category' => $row['category'], 'consignee_name' => $row['consignee_name'] ?? null])->all();
         $snapshot['shipment_details'] = $details->mapWithKeys(fn (array $row): array => ['awb:'.$row['awb'] => [
-            'shipper_name' => $row['shipper_name'] ?? null, 'consignee_address' => $row['consignee_address'] ?? null,
+            'shipper_name' => $row['shipper_name'] ?? null, 'consignee_address' => data_get($row, 'consignee_address'),
             'destination_code' => $row['destination_code'] ?? null, 'consignee_district' => $row['consignee_district'] ?? null,
-            'district_status' => $row['district_status'] ?? 'UNKNOWN', 'payment_type' => $row['payment_type'] ?? null,
+            'district_status' => data_get($row, 'district_status', 'UNKNOWN'), 'payment_type' => $row['payment_type'] ?? null,
             'cod_flag' => $row['cod_flag'] ?? null, 'source_amount_cents' => $row['source_amount_cents'] ?? null,
             'amount_cents' => $row['amount_cents'] ?? null,
         ]])->all();

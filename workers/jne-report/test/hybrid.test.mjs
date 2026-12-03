@@ -15,27 +15,40 @@ import {
     startHybridService,
 } from '../src/hybrid-service.mjs';
 
-test('Hybrid captures upstream totals independently of CSV rows and visible pagination size', async (t) => {
-    const { client } = await fixture(t, { collectionTotal: 2, separateLabels: true });
+void test('Hybrid captures upstream totals independently of CSV rows and visible pagination size', async (t) => {
+    const { client } = await fixture(t, {
+        collectionTotal: 2,
+        separateLabels: true,
+    });
     const result = await client.retrieve('manual', '2026-10-22');
     assert.equal(result.rows, 2);
     assert.deepEqual(result.collectionEvidence.before, {
-        date_from: '2026-10-22', date_thru: '2026-10-22', scope: 'ALL_USERS',
-        filters_clear: true, total_label: '1 - 1 of 2', empty: false,
+        date_from: '2026-10-22',
+        date_thru: '2026-10-22',
+        scope: 'ALL_USERS',
+        filters_clear: true,
+        total_label: '1 - 1 of 2',
+        empty: false,
     });
-    assert.deepEqual(result.collectionEvidence.after, result.collectionEvidence.before);
+    assert.deepEqual(
+        result.collectionEvidence.after,
+        result.collectionEvidence.before,
+    );
     assert.equal(result.collectionEvidence.synthesized, false);
 });
 
-test('Hybrid preserves missing totals and remaining filters as incomplete evidence', async (t) => {
-    const { client } = await fixture(t, { collectionTotal: 3, collectionFilter: true });
+void test('Hybrid preserves missing totals and remaining filters as incomplete evidence', async (t) => {
+    const { client } = await fixture(t, {
+        collectionTotal: 3,
+        collectionFilter: true,
+    });
     const result = await client.retrieve('cashless', '2026-10-22');
     assert.equal(result.rows, 2);
     assert.equal(result.collectionEvidence.before.filters_clear, false);
     assert.equal(result.collectionEvidence.before.total_label, '1 - 1 of 3');
 });
 
-test('real Hybrid range-only pagination and aggregate cells do not become an upstream total', async (t) => {
+void test('real Hybrid range-only pagination and aggregate cells do not become an upstream total', async (t) => {
     const { client } = await fixture(t, {
         collectionTotal: 2,
         collectionLabel: '1 - 2',
@@ -48,13 +61,15 @@ test('real Hybrid range-only pagination and aggregate cells do not become an ups
     assert.equal(result.collectionEvidence.before.filters_clear, true);
 });
 
-test('Hybrid rereads dates after IR reset before downloading', async (t) => {
+void test('Hybrid rereads dates after IR reset before downloading', async (t) => {
     const { client, state } = await fixture(t, { resetDatesAfterApply: true });
-    await assert.rejects(client.retrieve('manual', '2026-10-22'), { code: 'HYBRID_FILTER' });
+    await assert.rejects(client.retrieve('manual', '2026-10-22'), {
+        code: 'HYBRID_FILTER',
+    });
     assert.deepEqual(state.downloads, []);
 });
 
-test('cashless collection recognizes the live User ID label without losing all-users scope', async (t) => {
+void test('cashless collection recognizes the live User ID label without losing all-users scope', async (t) => {
     const { client } = await fixture(t, {
         userLabel: 'User ID (Value Required)',
         separateLabels: true,
@@ -62,7 +77,10 @@ test('cashless collection recognizes the live User ID label without losing all-u
     });
     const result = await client.retrieve('cashless', '2026-10-22');
     assert.equal(result.rows, 2);
-    for (const scope of [result.collectionEvidence.before, result.collectionEvidence.after]) {
+    for (const scope of [
+        result.collectionEvidence.before,
+        result.collectionEvidence.after,
+    ]) {
         assert.equal(scope.scope, 'ALL_USERS');
         assert.equal(scope.date_from, '2026-10-22');
         assert.equal(scope.date_thru, '2026-10-22');
@@ -70,36 +88,43 @@ test('cashless collection recognizes the live User ID label without losing all-u
     }
 });
 
-test('uppercase cashless labels do not bypass a date changed by report reset', async (t) => {
+void test('uppercase cashless labels do not bypass a date changed by report reset', async (t) => {
     const { client, state } = await fixture(t, {
         userLabel: 'User ID (Value Required)',
         separateLabels: true,
         resetDatesAfterApply: true,
     });
-    await assert.rejects(client.retrieve('cashless', '2026-10-22'), { code: 'HYBRID_FILTER' });
+    await assert.rejects(client.retrieve('cashless', '2026-10-22'), {
+        code: 'HYBRID_FILTER',
+    });
     assert.deepEqual(state.downloads, []);
 });
 
-test('uppercase cashless labels still reject a report restricted to one user', async (t) => {
+void test('uppercase cashless labels still reject a report restricted to one user', async (t) => {
     const { client, state } = await fixture(t, {
         userLabel: 'User ID (Value Required)',
         separateLabels: true,
         resetUserAfterApply: true,
     });
-    await assert.rejects(client.retrieve('cashless', '2026-10-22'), { code: 'HYBRID_FILTER' });
+    await assert.rejects(client.retrieve('cashless', '2026-10-22'), {
+        code: 'HYBRID_FILTER',
+    });
     assert.deepEqual(state.downloads, []);
 });
 
-test('Hybrid captures a genuinely empty export without manufacturing a total from its CSV', async (t) => {
+void test('Hybrid captures a genuinely empty export without manufacturing a total from its CSV', async (t) => {
     const { client } = await fixture(t, { emptyReport: true, emptyCsv: true });
     const result = await client.retrieve('cashless', '2026-10-22');
     assert.equal(result.rows, 0);
-    assert.equal(result.collectionEvidence.before.total_label, 'No data found.');
+    assert.equal(
+        result.collectionEvidence.before.total_label,
+        'No data found.',
+    );
     assert.equal(result.collectionEvidence.before.empty, true);
     assert.equal(result.collectionEvidence.synthesized, false);
 });
 
-test('Hybrid configuration supports both accounts and selects credentials without exposing them in errors', () => {
+void test('Hybrid configuration supports both accounts and selects credentials without exposing them in errors', () => {
     const env = {
         HYBRID_ROBERTO_LOGIN_URL:
             'https://roberto.test/apex/f?p=113:LOGIN_DESKTOP',
@@ -156,7 +181,7 @@ test('Hybrid configuration supports both accounts and selects credentials withou
     }
 });
 
-test('Hybrid uses the Jakarta operational day and rejects invalid calendar dates', () => {
+void test('Hybrid uses the Jakarta operational day and rejects invalid calendar dates', () => {
     assert.equal(
         operationalDate(new Date('2026-10-21T17:00:00Z')),
         '2026-10-22',
@@ -175,7 +200,7 @@ test('Hybrid uses the Jakarta operational day and rejects invalid calendar dates
     }
 });
 
-test('Hybrid CSV validation accepts empty reports and rejects wrong reports, dates, AWBs and malformed exports', () => {
+void test('Hybrid CSV validation accepts empty reports and rejects wrong reports, dates, AWBs and malformed exports', () => {
     assert.equal(
         validateHybridCsv(
             Buffer.from('"Cnote no","Date"\n'),
@@ -224,7 +249,7 @@ test('Hybrid CSV validation accepts empty reports and rejects wrong reports, dat
     );
 });
 
-test('Hybrid preserves a historical date when manual report choices reset the date fields', async (t) => {
+void test('Hybrid preserves a historical date when manual report choices reset the date fields', async (t) => {
     const { client } = await fixture(t, { resetManualDates: true });
 
     const report = await client.retrieve('manual', '2026-10-22');
@@ -245,14 +270,14 @@ test('Hybrid preserves a historical date when manual report choices reset the da
     );
 });
 
-test('Hybrid compares rendered dates without case or surrounding whitespace differences', async (t) => {
+void test('Hybrid compares rendered dates without case or surrounding whitespace differences', async (t) => {
     const { client } = await fixture(t, { paddedDates: true });
     const report = await client.retrieve('manual', '2026-10-22');
     assert.equal(report.rows, 2);
     assert.equal(report.date, '2026-10-22');
 });
 
-test('Hybrid commits the calendar value before submitting View', async (t) => {
+void test('Hybrid commits the calendar value before submitting View', async (t) => {
     const { client } = await fixture(t, { datepickerClearsFocusedThru: true });
 
     const report = await client.retrieve('manual', '2026-10-22');
@@ -260,7 +285,7 @@ test('Hybrid commits the calendar value before submitting View', async (t) => {
     assert.equal(report.rows, 2);
 });
 
-test('Hybrid refills both dates when the source drops Date Thru once', async (t) => {
+void test('Hybrid refills both dates when the source drops Date Thru once', async (t) => {
     const { client, state } = await fixture(t, { dropDateThruOnce: true });
 
     const report = await client.retrieve('manual', '2026-10-22');
@@ -270,7 +295,7 @@ test('Hybrid refills both dates when the source drops Date Thru once', async (t)
     assert.deepEqual(state.downloads, ['40']);
 });
 
-test('Hybrid stops after three rejected date filters without downloading', async (t) => {
+void test('Hybrid stops after three rejected date filters without downloading', async (t) => {
     const { client, state, outputDir } = await fixture(t, {
         dropDateThruAlways: true,
     });
@@ -284,7 +309,7 @@ test('Hybrid stops after three rejected date filters without downloading', async
     assert.deepEqual(await readdir(outputDir), []);
 });
 
-test('Hybrid records an empty report with source evidence when Oracle cannot export zero rows', async (t) => {
+void test('Hybrid records an empty report with source evidence when Oracle cannot export zero rows', async (t) => {
     const { client } = await fixture(t, {
         oracleExportError: true,
         emptyReport: true,
@@ -314,7 +339,7 @@ for (const options of [
     { emptyReport: true, reportError: true },
     { emptyReport: true, oracleCode: 'ORA-01013' },
 ]) {
-    test(`Hybrid never turns an Oracle export failure into empty data without an unfiltered empty report ${JSON.stringify(options)}`, async (t) => {
+    void test(`Hybrid never turns an Oracle export failure into empty data without an unfiltered empty report ${JSON.stringify(options)}`, async (t) => {
         const { client, outputDir } = await fixture(t, {
             ...options,
             oracleExportError: true,
@@ -328,7 +353,7 @@ for (const options of [
     });
 }
 
-test('Hybrid retries a temporary download failure in the same session', async (t) => {
+void test('Hybrid retries a temporary download failure in the same session', async (t) => {
     const { client, state } = await fixture(t, { download503Once: true });
     const report = await client.retrieve('cashless', '2026-10-22');
     assert.equal(report.rows, 2);
@@ -336,7 +361,7 @@ test('Hybrid retries a temporary download failure in the same session', async (t
     assert.deepEqual(state.downloads, ['57', '57']);
 });
 
-test('queue-managed Hybrid attempts do not multiply internal retries and preserve Retry-After', async (t) => {
+void test('queue-managed Hybrid attempts do not multiply internal retries and preserve Retry-After', async (t) => {
     const { client, state } = await fixture(t, {
         download503Always: true,
         retryAfter: '180',
@@ -353,7 +378,7 @@ test('queue-managed Hybrid attempts do not multiply internal retries and preserv
     assert.equal(state.downloads.length, 1);
 });
 
-test('Hybrid recovers from a download timeout without another login', async (t) => {
+void test('Hybrid recovers from a download timeout without another login', async (t) => {
     const { client, state } = await fixture(t, { downloadTimeoutOnce: true });
     client.config.downloadTimeout = 150;
     const report = await client.retrieve('cashless', '2026-10-22');
@@ -362,29 +387,36 @@ test('Hybrid recovers from a download timeout without another login', async (t) 
     assert.equal(state.downloads.length, 2);
 });
 
-test('queue-managed Hybrid waits for slow CSV preparation using the download deadline', async (t) => {
+void test('queue-managed Hybrid waits for slow CSV preparation using the download deadline', async (t) => {
     const { client, state } = await fixture(t, { downloadDialogDelay: 1200 });
     client.page.setDefaultTimeout(700);
-    const result = await client.retrieve('cashless', '2026-10-22', { automaticRetry: true });
+    const result = await client.retrieve('cashless', '2026-10-22', {
+        automaticRetry: true,
+    });
     assert.equal(result.rows, 2);
     assert.equal(state.downloads.length, 1);
     assert.equal(state.logins, 1);
 });
 
-test('missing CSV preparation returns one retryable failure without downloading or saving a partial file', async (t) => {
-    const { client, state, outputDir } = await fixture(t, { omitCsvLink: true });
-    client.config.downloadTimeout = 200;
-    await assert.rejects(client.retrieve('cashless', '2026-10-22', { automaticRetry: true }), (error) => {
-        assert.equal(error.code, 'HYBRID_DOWNLOAD_TIMEOUT');
-        assert.equal(client.phase, 'prepare_csv');
-        assert.match(error.message, /tautan CSV/);
-        return true;
+void test('missing CSV preparation returns one retryable failure without downloading or saving a partial file', async (t) => {
+    const { client, state, outputDir } = await fixture(t, {
+        omitCsvLink: true,
     });
+    client.config.downloadTimeout = 200;
+    await assert.rejects(
+        client.retrieve('cashless', '2026-10-22', { automaticRetry: true }),
+        (error) => {
+            assert.equal(error.code, 'HYBRID_DOWNLOAD_TIMEOUT');
+            assert.equal(client.phase, 'prepare_csv');
+            assert.match(error.message, /tautan CSV/);
+            return true;
+        },
+    );
     assert.deepEqual(state.downloads, []);
     assert.deepEqual(await readdir(outputDir), []);
 });
 
-test('Hybrid stops after three temporary failures and never publishes a partial CSV', async (t) => {
+void test('Hybrid stops after three temporary failures and never publishes a partial CSV', async (t) => {
     const { client, state, outputDir } = await fixture(t, {
         download503Always: true,
     });
@@ -396,7 +428,7 @@ test('Hybrid stops after three temporary failures and never publishes a partial 
     assert.deepEqual(await readdir(outputDir), []);
 });
 
-test('Hybrid downloads both full CSV reports with fresh sessions after expiry and separate output files', async (t) => {
+void test('Hybrid downloads both full CSV reports with fresh sessions after expiry and separate output files', async (t) => {
     const { client, state } = await fixture(t, { expire: true });
 
     const cashless = await client.retrieve('cashless', '2026-10-22');
@@ -427,7 +459,7 @@ for (const scenario of [
         code: 'HYBRID_DOWNLOAD',
     },
 ]) {
-    test(`Hybrid does not save a ${scenario.name}`, async (t) => {
+    void test(`Hybrid does not save a ${scenario.name}`, async (t) => {
         const { client, outputDir } = await fixture(t, scenario.options);
 
         await assert.rejects(client.retrieve('manual', '2026-10-22'), {
@@ -438,7 +470,7 @@ for (const scenario of [
     });
 }
 
-test('Hybrid restores cookies and the APEX session after restart without another login', async (t) => {
+void test('Hybrid restores cookies and the APEX session after restart without another login', async (t) => {
     const { client, state, newClient } = await fixture(t);
     await client.retrieve('cashless', '2026-10-22');
     const originalSession = client.session;
@@ -453,13 +485,13 @@ test('Hybrid restores cookies and the APEX session after restart without another
     assert.equal(state.logins, 1);
 });
 
-test('Hybrid prevents a second browser from using the same account session directory', async (t) => {
+void test('Hybrid prevents a second browser from using the same account session directory', async (t) => {
     const { newClient } = await fixture(t);
 
     await assert.rejects(newClient().start(), { code: 'WORKER_ACTIVE' });
 });
 
-test('Hybrid uses different browser processes and cookie stores for two accounts on the same host', async (t) => {
+void test('Hybrid uses different browser processes and cookie stores for two accounts on the same host', async (t) => {
     const { client, state, newClient } = await fixture(t);
     const other = newClient({ name: 'other', username: 'other-user' });
     await other.start();
@@ -476,7 +508,7 @@ test('Hybrid uses different browser processes and cookie stores for two accounts
     assert.equal(state.logins, 2);
 });
 
-test('Hybrid ignores a corrupt saved session and logs in again', async (t) => {
+void test('Hybrid ignores a corrupt saved session and logs in again', async (t) => {
     const { client, state, newClient, profile, config } = await fixture(t);
     await client.refreshSession();
     await client.close();
@@ -492,7 +524,7 @@ test('Hybrid ignores a corrupt saved session and logs in again', async (t) => {
     assert.equal(state.logins, 2);
 });
 
-test('Hybrid pauses at midnight, logs in once at 00:30 WIB and keeps the session at 12:30', async (t) => {
+void test('Hybrid pauses at midnight, logs in once at 00:30 WIB and keeps the session at 12:30', async (t) => {
     let now = new Date('2026-10-22T16:59:59Z');
     const { client, state } = await fixture(t, { clock: () => now });
     await client.refreshSession();
@@ -517,7 +549,7 @@ test('Hybrid pauses at midnight, logs in once at 00:30 WIB and keeps the session
     assert.equal(state.logins, 2);
 });
 
-test('Hybrid serializes report downloads and keep-alive refresh in the same browser', async (t) => {
+void test('Hybrid serializes report downloads and keep-alive refresh in the same browser', async (t) => {
     const { client, state } = await fixture(t);
 
     const results = await Promise.all([
@@ -533,7 +565,7 @@ test('Hybrid serializes report downloads and keep-alive refresh in the same brow
     assert.deepEqual(state.downloads, ['57', '40']);
 });
 
-test('Hybrid resident worker serves both accounts without extra logins and hands saved sessions back on shutdown', async (t) => {
+void test('Hybrid resident worker serves both accounts without extra logins and hands saved sessions back on shutdown', async (t) => {
     const { state, profile, config, cleanup, newClient } = await fixture(t, {
         start: false,
     });
@@ -587,7 +619,7 @@ test('Hybrid resident worker serves both accounts without extra logins and hands
     assert.equal(state.logins, 2);
 });
 
-test('Hybrid worker refreshes every five minutes and logs both accounts in once after the midnight pause', async (t) => {
+void test('Hybrid worker refreshes every five minutes and logs both accounts in once after the midnight pause', async (t) => {
     let now = new Date('2026-10-22T16:00:00Z');
     const { profile, config, state, cleanup } = await fixture(t, {
         start: false,
@@ -627,7 +659,7 @@ test('Hybrid worker refreshes every five minutes and logs both accounts in once 
     assert.equal(state.logins, 4);
 });
 
-test('queue-managed Hybrid preserves Retry-After from a rate limited report page', async (t) => {
+void test('queue-managed Hybrid preserves Retry-After from a rate limited report page', async (t) => {
     const { client, state } = await fixture(t);
     await client.authenticate();
     client.page.setDefaultTimeout(500);

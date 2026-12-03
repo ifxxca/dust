@@ -123,7 +123,7 @@ export default function PickupProcessingDetail({
             {data.rows.some((row) => row.reconciliation_reasons.length > 0) && (
                 <div
                     role="alert"
-                    className="space-y-2 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+                    className="space-y-2 rounded-lg border border-warning/20 bg-warning/10 p-4 text-sm text-warning"
                 >
                     <h2 className="font-semibold">Investigasi pemrosesan</h2>
                     {data.rows.map((row) =>

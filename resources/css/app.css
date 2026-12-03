@@ -25,6 +25,7 @@
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
 
+    --color-overlay: var(--overlay);
     --color-background: var(--background);
     --color-foreground: var(--foreground);
 
@@ -47,6 +48,7 @@
     --color-accent-foreground: var(--accent-foreground);
 
     --color-destructive: var(--destructive);
+    --color-destructive-contrast: var(--destructive-contrast);
     --color-destructive-foreground: var(--destructive-foreground);
 
     --color-border: var(--border);
@@ -72,6 +74,8 @@
 }
 
 :root {
+    --overlay: oklch(0 0 0);
+    --destructive-contrast: oklch(0.985 0 0);
     --success: oklch(0.51 0.16 151);
     --warning: oklch(0.54 0.15 64);
     --background: oklch(0.98 0.004 255);
@@ -174,6 +178,7 @@
     [data-slot='dropdown-menu-content'],
     [data-slot='dropdown-menu-sub-content'],
     [data-slot='select-content'],
+    [data-slot='popover-content'],
     [data-slot='tooltip-content'] {
         animation: none;
         transition: none;

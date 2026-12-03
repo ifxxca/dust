@@ -27,7 +27,8 @@ class CustomerPortalRequest extends FormRequest
             'date_from' => ['nullable', 'date_format:Y-m-d'],
             'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:DELIVERED,IN_TRANSIT,EXCEPTION,CANCELLED,RETURNED,UNKNOWN'],
+            'status' => ['nullable', 'in:DELIVERED,IN_TRANSIT'],
+            'sla' => ['nullable', 'in:ON_TIME,OVER_SLA,UNKNOWN'],
             'category' => ['nullable', 'in:manual_hybrid,cashless_hybrid,css_orion'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];

@@ -10,6 +10,14 @@ import {
     TriangleAlert,
     CircleAlert,
 } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
+import { id as indonesianLocale } from 'date-fns/locale';
+import { format, parseISO } from 'date-fns';
 import DateRangeFields from '@/components/date-range-fields';
 import {
     Dialog,
@@ -25,6 +33,7 @@ import {
 } from '@/lib/shipment-monitoring';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { jneTimestamp } from '@/lib/jne-monitoring';
 import { attention, index, overview } from '@/routes/shipment-monitoring';
@@ -112,6 +121,65 @@ export function MonitoringPeriod({
                         });
                     }}
                 >
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={form.processing}
+                                className="min-h-11 self-start"
+                            >
+                                <CalendarDays aria-hidden="true" /> Pilih
+                                tanggal
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                            align="start"
+                            className="w-auto p-0"
+                            aria-label="Pilih rentang tanggal entry AWB"
+                        >
+                            <Calendar
+                                mode="range"
+                                className="[--cell-size:2.75rem]"
+                                labels={{
+                                    labelPrevious: () => 'Bulan sebelumnya',
+                                    labelNext: () => 'Bulan berikutnya',
+                                    labelNav: () => 'Navigasi kalender',
+                                }}
+                                locale={indonesianLocale}
+                                defaultMonth={
+                                    form.data.date_from
+                                        ? parseISO(form.data.date_from)
+                                        : undefined
+                                }
+                                selected={{
+                                    from: form.data.date_from
+                                        ? parseISO(form.data.date_from)
+                                        : undefined,
+                                    to: form.data.date_thru
+                                        ? parseISO(form.data.date_thru)
+                                        : undefined,
+                                }}
+                                onSelect={(range) => {
+                                    form.setData({
+                                        date_from: range?.from
+                                            ? format(range.from, 'yyyy-MM-dd') +
+                                              'T' +
+                                              (form.data.date_from.slice(11) ||
+                                                  '05:00')
+                                            : '',
+                                        date_thru: range?.to
+                                            ? format(range.to, 'yyyy-MM-dd') +
+                                              'T' +
+                                              (form.data.date_thru.slice(11) ||
+                                                  '04:59')
+                                            : '',
+                                    });
+                                }}
+                                autoFocus
+                            />
+                        </PopoverContent>
+                    </Popover>
                     <DateRangeFields
                         id={'monitoring-period-' + current}
                         type="datetime-local"
@@ -205,19 +273,19 @@ export function MonitoringNavigation({
                     ['attention', 'Perlu perhatian', attention({ query })],
                 ] as const
             ).map(([key, label, href]) => (
-                <Link
+                <Button
                     key={key}
-                    href={href}
-                    aria-current={current === key ? 'page' : undefined}
-                    className={cn(
-                        'inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring',
-                        current === key
-                            ? 'border-primary text-primary'
-                            : 'border-transparent text-muted-foreground',
-                    )}
+                    asChild
+                    variant={current === key ? 'secondary' : 'ghost'}
+                    className="min-h-11"
                 >
-                    {label}
-                </Link>
+                    <Link
+                        href={href}
+                        aria-current={current === key ? 'page' : undefined}
+                    >
+                        {label}
+                    </Link>
+                </Button>
             ))}
         </nav>
     );
@@ -364,41 +432,50 @@ export function MonitoringKpis({
             className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6"
         >
             {metrics.map(([label, value, Icon, query, tone]) => (
-                <Link
-                    key={label}
-                    href={index({ query: { ...filters, ...query } })}
-                    className="flex min-w-0 items-start gap-2 rounded-xl border bg-card p-3 transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                    <span
-                        className={cn(
-                            'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                            tone,
-                        )}
-                    >
-                        <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                        <p className="text-xs text-muted-foreground">{label}</p>
-                        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
-                            <p className="text-2xl font-semibold tabular-nums">
-                                {trackingNumber(value)}
-                            </p>
-                            {(label === 'Pengiriman Aktif' ||
-                                label === 'Terkirim') && (
-                                <p className="text-xs text-muted-foreground tabular-nums">
-                                    {new Intl.NumberFormat('id-ID', {
-                                        style: 'percent',
-                                        maximumFractionDigits: 1,
-                                    }).format(
-                                        summary.total
-                                            ? value / summary.total
-                                            : 0,
+                <Card key={label} className="min-w-0 gap-2 py-3 shadow-none">
+                    <CardHeader className="px-3">
+                        <CardTitle>
+                            <Link
+                                href={index({
+                                    query: { ...filters, ...query },
+                                })}
+                                className="flex min-h-11 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <span
+                                    className={cn(
+                                        'flex size-8 shrink-0 items-center justify-center rounded-lg',
+                                        tone,
                                     )}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                </Link>
+                                >
+                                    <Icon
+                                        className="size-5"
+                                        aria-hidden="true"
+                                    />
+                                </span>
+                                <span className="text-xs">{label}</span>
+                                <span className="sr-only">
+                                    : {trackingNumber(value)}
+                                </span>
+                            </Link>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap items-baseline justify-between gap-2 px-3">
+                        <p className="text-2xl font-semibold tabular-nums">
+                            {trackingNumber(value)}
+                        </p>
+                        {(label === 'Pengiriman Aktif' ||
+                            label === 'Terkirim') && (
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                                {new Intl.NumberFormat('id-ID', {
+                                    style: 'percent',
+                                    maximumFractionDigits: 1,
+                                }).format(
+                                    summary.total ? value / summary.total : 0,
+                                )}
+                            </span>
+                        )}
+                    </CardContent>
+                </Card>
             ))}
         </section>
     );

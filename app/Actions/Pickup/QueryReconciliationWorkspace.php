@@ -37,7 +37,7 @@ class QueryReconciliationWorkspace
     {
         $task->loadMissing('proof');
 
-        return PickupCustomerReconciliation::where('customer_id', $task->customer_id)->whereDate('business_date', PickupResultPeriod::date($task->proof?->picked_up_at ?? $task->scheduled_at)->toDateString())->first();
+        return PickupCustomerReconciliation::where('customer_id', $task->customer_id)->whereDate('business_date', PickupResultPeriod::date($task->proof->picked_up_at ?? $task->scheduled_at)->toDateString())->first();
     }
 
     /**
@@ -47,7 +47,7 @@ class QueryReconciliationWorkspace
     public function scope(PickupTask $task, array $ids): Builder
     {
         $task->loadMissing('proof');
-        $from = PickupResultPeriod::start(PickupResultPeriod::date($task->proof?->picked_up_at ?? $task->scheduled_at)->toDateString())->utc();
+        $from = PickupResultPeriod::start(PickupResultPeriod::date($task->proof->picked_up_at ?? $task->scheduled_at)->toDateString())->utc();
 
         $assigned = JneShipment::select('id as scoped_shipment_id')->whereIn('pickup_task_id', $ids);
         $unassigned = JneShipment::select('id as scoped_shipment_id')->whereNull('pickup_task_id')->where('customer_id', $task->customer_id)
@@ -61,13 +61,13 @@ class QueryReconciliationWorkspace
     public function handle(PickupTask $task): array
     {
         $members = $this->members($task);
-        $ids = $members->modelKeys();
+        $ids = array_values($members->map(fn (PickupTask $member): int => $member->id)->all());
         $group = $this->group($task);
         $results = PickupProcessingReconciliation::whereIn('pickup_task_id', $ids)->get();
         $customer = Customer::findOrFail($task->customer_id);
         $rows = $this->scope($task, $ids)->orderBy('id')
             ->with(['latestSource:id,report_job_id', 'latestSource.reportJob:id,status,import_status,projection_status'])->get();
-        $coverage = $members->map(fn (PickupTask $member): array => ['task_id' => $member->id, ...$this->coverage->handle($member)])->all();
+        $coverage = array_values($members->map(fn (PickupTask $member): array => ['task_id' => $member->id, ...$this->coverage->handle($member)])->all());
         $complete = $coverage !== [] && collect($coverage)->every('complete');
         $dirty = ! $group || ($group->evidence['pickup_task_ids'] ?? []) !== $ids || $results->count() !== count($ids)
             || $results->contains(fn ($result): bool => $result->input_version !== $result->evaluated_input_version);
@@ -75,12 +75,12 @@ class QueryReconciliationWorkspace
         if (! $dirty) {
             $dirty = $storedRows->count() !== $rows->count() || $rows->contains(fn (JneShipment $row): bool => $row->only(array_keys($storedRows->get($row->id, []))) !== $storedRows->get($row->id, []));
         }
-        $categories = $group?->categories ?? [];
+        $categories = $group->categories ?? [];
         if ($categories !== []) {
             $dirty = $dirty || collect(PickupProcessingRecord::CATEGORIES)->contains(fn (string $category): bool => ($categories[$category]['pop'] ?? null) !== ($members->every(fn ($member): bool => $member->proof?->finalized_at !== null) ? $members->sum(fn ($member): int => (int) $member->proof->effectiveValues()[$category]) : null)
                 || ($categories[$category]['received'] ?? null) !== ($members->every(fn ($member): bool => $member->handoverItem !== null && $member->handoverItem->status !== 'PENDING') ? $members->sum(fn ($member): int => (int) $member->handoverItem->effectiveValues()[$category]) : null));
         }
-        $blockers = $group?->reasons ?? [];
+        $blockers = $group->reasons ?? [];
         $baselineValid = $members->every(function (PickupTask $member): bool {
             $proof = $member->proof;
             $handover = $member->handoverItem;
@@ -125,9 +125,9 @@ class QueryReconciliationWorkspace
                 : ($excess > 0 ? 'EXCESS' : ($missing > 0 ? 'SHORTAGE' : 'MATCHED'))));
         $reports = $this->sourcePanel($task, $coverage, $complete);
         $lastReview = DB::table('pickup_awb_review_events')->whereIn('pickup_task_id', $ids)->join('users', 'users.id', '=', 'actor_id')->latest('pickup_awb_review_events.id')->value('users.name');
-        $fingerprint = self::fingerprint($group?->status, $categories, $ids, $rows->map->only(['id', 'awb', 'pickup_task_id', 'customer_id', 'category', 'match_status', 'category_status', 'customer_match_status'])->all());
+        $fingerprint = self::fingerprint($group?->status, $categories, $ids, array_values($rows->map->only(['id', 'awb', 'pickup_task_id', 'customer_id', 'category', 'match_status', 'category_status', 'customer_match_status'])->all()));
         $approval = $group?->approval_snapshot;
-        $materialFingerprint = self::materialFingerprint($categories, $ids, $rows->map->only(self::MATERIAL_FIELDS)->all());
+        $materialFingerprint = self::materialFingerprint($categories, $ids, array_values($rows->map->only(self::MATERIAL_FIELDS)->all()));
         $approvedFingerprint = $approval ? ($approval['material_fingerprint'] ?? self::materialFingerprint($approval['categories'], array_column($approval['members'], 'id'), $approval['included_awbs'])) : null;
         $postLock = $approval && ($materialFingerprint !== $approvedFingerprint || $group->post_lock_change !== null);
         $discrepancies = [];
@@ -159,16 +159,16 @@ class QueryReconciliationWorkspace
             $discrepancies[] = ['type' => 'POST_LOCK', 'reason' => 'Bukti terkini berbeda atau tidak lagi memenuhi verifikasi snapshot yang dikunci.', 'next_action' => 'Tinjau selisih; snapshot persetujuan tetap dipertahankan.'];
         }
 
-        return ['header' => ['customer' => $customer->only(['id', 'name', 'customer_code']), 'business_date' => PickupResultPeriod::date($task->proof?->picked_up_at ?? $task->scheduled_at)->toDateString(),
+        return ['header' => ['customer' => $customer->only(['id', 'name', 'customer_code']), 'business_date' => PickupResultPeriod::date($task->proof->picked_up_at ?? $task->scheduled_at)->toDateString(),
             'account_mappings' => $customer->shipperAliases()->where('is_active', true)->get(['shipper_name', 'account_scope']), 'pickup_count' => count($ids), 'evaluated_at' => $group?->evaluated_at,
             'last_import_at' => ReportJob::whereIn('id', $rows->pluck('latest_report_job_id')->filter()->unique())->max('imported_at'), 'last_reviewer' => $approval['reviewer']['name'] ?? $lastReview],
             'status' => $approval ? ($postLock ? 'LOCKED_REVIEW' : 'LOCKED') : ($verified ? 'VERIFIED' : ($reports['status'] === 'FAILED' ? 'PROCESSING_FAILED' : ($group ? 'IN_REVIEW' : 'OPEN'))),
-            'calculation_status' => $group?->status ?? 'NOT_EVALUATED', 'quantity_status' => $quantityStatus, 'version' => $group?->revision ?? 0, 'dirty' => $dirty, 'eligible' => $verified, 'blockers' => $blockers,
+            'calculation_status' => $group->status ?? 'NOT_EVALUATED', 'quantity_status' => $quantityStatus, 'version' => $group->revision ?? 0, 'dirty' => $dirty, 'eligible' => $verified, 'blockers' => $blockers,
             'closure' => self::closure($members, $approval !== null),
             'metrics' => ['expected' => $expected, 'observed' => $rows->isEmpty() && ! $complete ? null : $rows->count(), 'matched' => $group === null ? null : array_sum(array_column($categories, 'confirmed')),
                 'missing' => $expected === null ? null : array_sum(array_column($categories, 'shortfall')), 'excess' => $expected === null ? null : array_sum(array_column($categories, 'excess')),
                 'unmatched' => $rows->where('customer_match_status', 'UNMATCHED')->count(), 'ambiguous' => $rows->whereIn('customer_match_status', ['AMBIGUOUS', 'CONFLICT'])->count(), 'pending_review' => $unresolved->count(),
-                'confirmed_discrepancies' => $complete && ! $dirty && $group !== null ? collect($categories)->filter(fn (array $row): bool => ($row['shortfall'] ?? 0) > 0 || ($row['excess'] ?? 0) > 0)->count() : null],
+                'confirmed_discrepancies' => $complete && ! $dirty ? collect($categories)->filter(fn (array $row): bool => ($row['shortfall'] ?? 0) > 0 || ($row['excess'] ?? 0) > 0)->count() : null],
             'categories' => $breakdown, 'coverage' => ['status' => $complete ? 'COMPLETE' : $reports['status'], 'required_for_lock' => false, 'members' => $coverage, 'requirements' => $reports['rows']],
             'members' => $members->map(fn (PickupTask $member): array => ['id' => $member->id, 'reference' => $member->reference, 'staff_name' => $member->assignedStaff?->name,
                 'pop' => $member->proof?->effectiveValues(), 'handover' => $member->handoverItem?->effectiveValues(), 'session_id' => $member->handoverItem?->handover_session_id])->all(),
@@ -176,7 +176,7 @@ class QueryReconciliationWorkspace
             'post_lock_change' => $group?->post_lock_change, 'post_lock_review' => $postLock,
             'fingerprint' => $fingerprint, 'review_token' => self::reviewToken($rows), 'documents' => PickupAwbManifest::whereIn('pickup_task_id', $ids)->with('deliveries')->latest('id')->paginate(10, ['*'], 'document_page'),
             'delivery' => ['preference' => CustomerAwbDeliveryPreference::effectiveForCustomer($customer->id)?->deliverySettings(), 'send_enabled' => (bool) config('pickup.automation.send_enabled')],
-            'history' => DB::table('pickup_customer_reconciliation_events')->where('customer_reconciliation_id', $group?->id)->latest('revision')->paginate(10, ['*'], 'history_page')->through(function (object $event): object {
+            'history' => DB::table('pickup_customer_reconciliation_events')->where('customer_reconciliation_id', $group?->id)->latest('revision')->paginate(10, ['*'], 'history_page')->through(function (\stdClass $event): \stdClass {
                 $event->snapshot = json_encode(self::historySummary(json_decode($event->snapshot, true, flags: JSON_THROW_ON_ERROR)), JSON_THROW_ON_ERROR);
 
                 return $event;
@@ -210,7 +210,7 @@ class QueryReconciliationWorkspace
      */
     private function sourcePanel(PickupTask $task, array $coverage, bool $complete): array
     {
-        $date = PickupResultPeriod::date($task->proof?->picked_up_at ?? $task->scheduled_at)->toDateString();
+        $date = PickupResultPeriod::date($task->proof->picked_up_at ?? $task->scheduled_at)->toDateString();
         $contracts = JneSourceContract::whereNotNull('active_key')->whereNotNull('verified_at')->get();
         $requirements = $contracts->flatMap(fn ($contract) => $contract->definition['collection_requirements'] ?? [])->unique()->values();
         $groups = $requirements->isEmpty() ? collect() : DB::table('report_jobs')->whereDate('date_from', '<=', $date)->whereDate('date_thru', '>=', $date)
@@ -240,13 +240,13 @@ class QueryReconciliationWorkspace
                 $reasons[] = 'Kebijakan bukti/kategori belum diaktifkan.';
             }
             $trace = collect($coverage)->flatMap(fn (array $member): array => $member['requirements'] ?? [])->first(fn (array $row): bool => ($row['requirement'] ?? null) === $requirement && ($row['date'] ?? null) === $date);
-            $rows[] = ['requirement' => $requirement, 'date' => $date, 'report_id' => $last?->id, 'run_id' => $last?->hybrid_batch_id ?? $last?->id, 'status' => $last?->status ?? 'UNKNOWN', 'import_status' => $last?->import_status,
+            $rows[] = ['requirement' => $requirement, 'date' => $date, 'report_id' => $last?->id, 'run_id' => $last->hybrid_batch_id ?? $last?->id, 'status' => $last->status ?? 'UNKNOWN', 'import_status' => $last?->import_status,
                 'collection_state' => $assessment['state'] ?? 'UNKNOWN', 'latest_attempt_id' => $last?->id,
                 'latest_successful_id' => $success?->id, 'latest_coverage_eligible_id' => $trace['latest_coverage_eligible_id'] ?? null,
                 'projection_status' => $last?->projection_status, 'last_attempt_at' => $last?->created_at, 'last_success_at' => $success?->imported_at,
-                'record_count' => $last?->row_count, 'failure_reason' => $last?->error_message ?? $last?->import_error ?? $last?->projection_error, 'checksum' => $last?->file_checksum,
+                'record_count' => $last?->row_count, 'failure_reason' => $last->error_message ?? $last->import_error ?? $last?->projection_error, 'checksum' => $last?->file_checksum,
                 'linked_awb_count' => (int) $linked->get($last?->id, 0), 'blocking_reasons' => $reasons,
-                'coverage_verified' => $complete && collect($coverage)->flatMap(fn ($row) => $row['reports'] ?? [])->contains($last?->id)];
+                'coverage_verified' => $complete && collect($coverage)->flatMap(fn (array $row): array => is_array($row['reports'] ?? null) ? $row['reports'] : [])->contains($last?->id)];
         }
         $status = $requirements->isEmpty() ? 'UNKNOWN' : (collect($rows)->contains(fn ($row): bool => in_array($row['status'], ['FAILED', 'NEEDS_ATTENTION'], true) || $row['import_status'] === 'FAILED' || $row['projection_status'] === 'FAILED') ? 'FAILED'
             : (collect($rows)->contains(fn ($row): bool => in_array($row['status'], ['QUEUED', 'RUNNING', 'WAITING_REPORT', 'PREPARING', 'DOWNLOADING'], true) || $row['import_status'] === 'QUEUED') ? 'PENDING' : 'INCOMPLETE'));

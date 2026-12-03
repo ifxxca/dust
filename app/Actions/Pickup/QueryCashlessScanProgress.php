@@ -32,7 +32,7 @@ class QueryCashlessScanProgress
                 $row->status !== null && ($row->attempted_awb !== $row->awb || (int) $row->attempted_task_id !== $taskId || $row->customer_id !== $row->task_customer_id) => 'attention',
                 $row->status === 'CONFIRMED' && $row->previous_ho !== null && in_array($row->batch_status, ['DONE', 'PARTIAL'], true) => 'success',
                 $row->status === 'ACCEPTED' && $row->approved_at !== null && in_array($row->batch_status, ['DONE', 'PARTIAL'], true) => 'success',
-                in_array($row->status, ['NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'ORION_REJECTED', 'CANCELLED'], true) => 'failed',
+                in_array($row->status, ['NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'ORION_REJECTED', 'MARKETPLACE_CANCELLED', 'CANCELLED'], true) => 'failed',
                 in_array($row->batch_status, ['FAILED', 'CANCELLED'], true) => 'failed',
                 $row->batch_status === 'UNKNOWN' || $row->status === 'PREVIOUSLY_ENTERED' => 'attention',
                 (int) $row->attempts > 1 => 'retrying',
@@ -52,6 +52,6 @@ class QueryCashlessScanProgress
             }
         }
 
-        return ['summary' => $summary, 'recent' => $recent, 'registered_awbs' => $rows->pluck('awb')->all(), 'confirmed_ids' => $confirmedIds, 'failed_attempts' => $failedAttempts];
+        return ['summary' => $summary, 'recent' => $recent, 'registered_awbs' => array_values($rows->map(fn (\stdClass $row): string => $row->awb)->all()), 'confirmed_ids' => $confirmedIds, 'failed_attempts' => $failedAttempts];
     }
 }

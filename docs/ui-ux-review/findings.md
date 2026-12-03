@@ -654,7 +654,6 @@ Penilaian didasarkan pada source saat ini, bukan hanya audit terdahulu. Tidak di
 - **Desktop/mobile dan efisiensi (10):** Audit source saja; jangan menandai sebagai improved atau lolos device test.
 - **Lokasi / prioritas:** [resources/mobile/src/app.tsx](../../resources/mobile/src/app.tsx); Low, frekuensi sesekali, kompleksitas Low. Dependensi: secure-session; push.
 
-
 ## Hasil verifikasi akhir
 
 Seluruh 58 surface diaudit individual; **31 surface diverifikasi membaik** (29 perubahan langsung dan 2 workflow tertanam), **27 sengaja tidak diubah**. Tidak menghitung semua halaman sebagai improved hanya karena primitive bersama berubah. 148 definisi route, 67 GET/HEAD, tersimpan di [router aktual](evidence/routes.json); endpoint data dan unduhan tidak disamakan dengan halaman.

@@ -140,7 +140,7 @@ export default function PickupProcessingDrawer({
                                         {quantity(row.unconfirmed_quantity)}
                                     </p>
                                     {row.reconciliation_reasons.length > 0 && (
-                                        <div className="mt-2 space-y-1 text-xs text-amber-800 dark:text-amber-300">
+                                        <div className="mt-2 space-y-1 text-xs text-warning">
                                             {row.reconciliation_reasons.map(
                                                 (reason) => (
                                                     <p key={reason}>

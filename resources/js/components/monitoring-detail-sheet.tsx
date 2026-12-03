@@ -120,7 +120,7 @@ export function MonitoringDetailSheet({
             }}
         >
             <SheetContent
-                overlayClassName="bg-black/25"
+                overlayClassName="bg-overlay/25"
                 className="w-full gap-0 data-[state=closed]:duration-150 data-[state=open]:duration-150 sm:max-w-[540px]"
                 onCloseAutoFocus={(event) => {
                     event.preventDefault();

@@ -387,7 +387,7 @@ test('staff cannot cherry pick today even with a current preview payload', funct
     $this->assertDatabaseCount('pickup_awb_review_events', 0);
 });
 
-test('matching today still waits without source proof and late extra evidence preserves an immutable snapshot', function () {
+test('matching operational AWBs lock without claiming source coverage and late extra evidence preserves the snapshot', function () {
     $fixture = todayAttributionFixture();
     $rows = [['SHIPPER_NAME' => '4000 Vany Songket']];
     todayAttributionImport($fixture, $rows);
@@ -397,8 +397,10 @@ test('matching today still waits without source proof and late extra evidence pr
     app(ReconcilePickupProcessing::class)->handle($fixture['task']->id);
     $waiting = app(QueryReconciliationWorkspace::class)->handle($fixture['task']);
     expect($waiting['quantity_status'])->toBe('MATCHED');
-    expect($waiting['status'])->toBe('WAITING_SOURCE');
-    $this->assertDatabaseCount('pickup_awb_manifests', 0);
+    expect($waiting['status'])->toBe('LOCKED');
+    expect($waiting['coverage']['required_for_lock'])->toBeFalse();
+    expect($waiting['coverage']['status'])->not->toBe('COMPLETE');
+    $this->assertDatabaseCount('pickup_awb_manifests', 1);
     $fixture['contract']->update(['definition' => $definition]);
     app(ReconcilePickupProcessing::class)->handle($fixture['task']->id);
     $snapshot = PickupCustomerReconciliation::sole()->approval_snapshot;

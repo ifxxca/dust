@@ -37,7 +37,7 @@ class QueryItControlCenter
         $reports = $this->sample('report_jobs', ['id', 'source', 'report_type', 'status', 'started_at', 'completed_at', 'updated_at', 'created_at', 'import_status', 'projection_status', 'imported_awb_count', 'duplicate_awb_count', 'imported_at', 'row_count', 'attempt_count', 'worker_id', 'lease_expires_at', 'error_message', 'import_error', 'projection_error']);
         $pipelines = $this->reportPipelines($reports);
         $sources = [
-            ['cashless_entry_batches', 'Cashless entry', ['id', 'source', 'status', 'created_at', 'updated_at', 'approved_at', 'lease_until', 'error_message'], 'approved_at', null, 'error_message'],
+            ['cashless_entry_batches', 'Cashless entry', ['id', 'source', 'hybrid_user_id', 'status', 'created_at', 'updated_at', 'approved_at', 'lease_until', 'error_message'], 'approved_at', null, 'error_message'],
             ['jne_mapping_runs', 'Customer mapping', ['id', 'status', 'created_at', 'updated_at', 'completed_at', 'affected_count', 'error_message'], 'completed_at', 'affected_count', 'error_message'],
             ['pickup_processing_reconciliations', 'Rekonsiliasi pickup', ['id', 'status', 'evaluated_at', 'updated_at', 'last_error'], 'evaluated_at', null, 'last_error'],
             ['pickup_customer_reconciliations', 'Kompilasi customer / hari', ['id', 'status', 'evaluated_at', 'updated_at', 'pickup_count'], 'evaluated_at', 'pickup_count', null],
@@ -48,7 +48,13 @@ class QueryItControlCenter
             ['cashless_entry_alert_deliveries', 'Push hasil cashless', ['id', 'status', 'created_at', 'updated_at'], null, null, null],
         ];
         foreach ($sources as [$table, $name, $columns, $end, $count, $error]) {
-            foreach ($this->sample($table, $columns) as $row) {
+            $sample = $this->sample($table, $columns);
+            if ($table === 'cashless_entry_batches') {
+                $pipelines = [...$pipelines, ...$this->cashlessPipelines($sample, $workers)];
+
+                continue;
+            }
+            foreach ($sample as $row) {
                 $pipelines[] = $this->pipeline($table.':'.$row->id, $name, (string) $row->status, $row->started_at ?? $row->created_at ?? null,
                     $end ? ($row->{$end} ?? null) : null, $row->updated_at ?? null,
                     $count ? ($row->{$count} ?? null) : null, $error ? ($row->{$error} ?? null) : null,
@@ -248,6 +254,13 @@ class QueryItControlCenter
     {
         return $this->attempt($table, function () use ($table, $columns): Collection {
             $latest = DB::table($table)->select($columns)->orderByDesc('id')->limit(100)->get();
+            if ($table === 'cashless_entry_batches') {
+                $pending = DB::table($table)->select($columns)
+                    ->whereIn('status', ['QUEUED', 'CLAIMED', 'CREATING_HO', 'ENTERING', 'VERIFYING', 'APPROVING', 'CONFIRMING', 'INSPECTING'])
+                    ->orderBy('updated_at')->limit(100)->get();
+
+                return $pending->concat($latest)->unique('id')->take(100)->values();
+            }
             if ($table !== 'report_jobs') {
                 return $latest;
             }
@@ -294,6 +307,57 @@ class QueryItControlCenter
             'records' => $records, 'attempts' => $attempts, 'duplicates' => null, 'lease_until' => $this->date($lease),
             'lease_expired' => $lease !== null && CarbonImmutable::parse($lease)->isPast() && ! $failure && ! $success,
             'error' => $failure ? $this->telemetry->error($error) : ($attention ? ['code' => 'BUSINESS_ATTENTION', 'summary' => 'Status bisnis perlu ditinjau; tidak ada bukti exception.'] : null), 'has_error_evidence' => $failure];
+    }
+
+    /**
+     * @param  Collection<int, \stdClass>  $batches
+     * @param  list<array<string, mixed>>  $workers
+     * @return list<array<string, mixed>>
+     */
+    private function cashlessPipelines(Collection $batches, array $workers): array
+    {
+        $events = $this->attempt('cashless_progress', fn () => DB::table('cashless_entry_events')->whereIn('batch_id', $batches->pluck('id'))
+            ->whereIn('type', ['creating', 'created', 'scan-result', 'approval-start', 'approved', 'inspection-result'])
+            ->select('batch_id')->selectRaw('MAX(created_at) as progressed_at')->groupBy('batch_id')->get()->keyBy('batch_id'));
+        $waiting = $this->attempt('cashless_delayed_recovery', fn () => DB::table('cashless_entry_events')->whereIn('batch_id', $batches->pluck('id'))
+            ->where('type', 'auto-recovery-queued')->where('evidence->available_at', '>', now()->utc()->toIso8601String())->pluck('batch_id'));
+        $threshold = now()->subSeconds(max(60, (int) config('pickup.cashless_entry.stalled_seconds', 600)));
+        $freshWorker = collect($workers)->contains(fn (array $worker): bool => $worker['runtime'] === 'Node Hybrid' && ! $worker['stale'] && in_array($worker['state'], ['IDLE', 'BUSY'], true));
+        $activeStates = ['CLAIMED', 'CREATING_HO', 'ENTERING', 'VERIFYING', 'APPROVING', 'CONFIRMING', 'INSPECTING'];
+
+        $rows = [];
+        foreach ($batches as $batch) {
+            $row = $this->pipeline('cashless_entry_batches:'.$batch->id, 'Cashless entry', $batch->status, $batch->created_at, $batch->approved_at, $batch->updated_at, null, $batch->error_message, null, $batch->lease_until);
+            $code = null;
+            $summary = null;
+            $delayed = $waiting?->contains($batch->id) ?? false;
+            if ($batch->status === 'QUEUED' && ! $delayed && CarbonImmutable::parse($batch->created_at)->lessThanOrEqualTo($threshold)) {
+                $moving = $batches->contains(fn ($other): bool => $other->source === $batch->source && $other->hybrid_user_id === $batch->hybrid_user_id
+                    && in_array($other->status, $activeStates, true) && (($waiting?->contains($other->id) ?? false)
+                        || CarbonImmutable::parse($events?->get($other->id)->progressed_at ?? $other->created_at)->greaterThan($threshold)));
+                if (! $moving) {
+                    $code = $freshWorker ? 'CASHLESS_QUEUE_STALLED' : 'CASHLESS_WORKER_UNAVAILABLE';
+                    $summary = $freshWorker ? 'Antrean cashless tidak bergerak; periksa akun, HO terdahulu dan worker.' : 'Antrean cashless tertahan dan heartbeat Hybrid tidak tersedia. Periksa supervisor Hybrid.';
+                }
+            } elseif (in_array($batch->status, $activeStates, true) && ! $delayed
+                && CarbonImmutable::parse($events?->get($batch->id)->progressed_at ?? $batch->created_at)->lessThanOrEqualTo($threshold)) {
+                $code = 'CASHLESS_PROGRESS_STALLED';
+                $summary = 'Tidak ada kemajuan pemrosesan cashless; heartbeat saja belum membuktikan resi sedang diproses.';
+            } elseif (str_starts_with($batch->error_message ?? '', 'CASHLESS_RECOVERY_LIMIT:')) {
+                $code = 'CASHLESS_RECOVERY_LIMIT';
+                $summary = 'Tiga percobaan telah habis. Periksa hasil HO; jangan pindai ulang resi yang belum pasti.';
+            }
+            if ($code !== null) {
+                $row['outcome'] = 'ATTENTION';
+                $row['observed_at'] = now()->toIso8601String();
+                $row['error'] = ['code' => $code, 'summary' => $summary];
+                $row['has_error_evidence'] = false;
+            }
+
+            $rows[] = $row;
+        }
+
+        return $rows;
     }
 
     /** @return list<array<string, mixed>> */
@@ -430,6 +494,7 @@ class QueryItControlCenter
      * @param  list<array<string, mixed>>  $workers
      * @param  list<array<string, mixed>>  $pipelines
      * @param  list<array<string, mixed>>  $scheduler
+     * @param  list<array<string, mixed>>  $hosts
      * @param  list<array<string, mixed>>  $integrations
      * @return list<array<string, mixed>>
      */

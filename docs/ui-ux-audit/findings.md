@@ -10,24 +10,25 @@ Severity mempertimbangkan hambatan tugas, frekuensi penggunaan, jangkauan, dan p
 
 Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk verifikasi terarah, bukan komitmen jadwal. Referensi WCAG menggunakan [Understanding documents W3C](https://www.w3.org/WAI/WCAG22/Understanding/); audit ini bukan penilaian konformansi menyeluruh.
 
-| ID | Severity | Klasifikasi | Area |
-| --- | --- | --- | --- |
-| UI-01 | High | A | Kontras primary dan navigasi aktif |
-| UI-02 | High | A | Draft customer pada dialog |
-| UI-03 | High | A | Pemulihan validasi customer |
-| UI-04 | High | A | Handover mobile |
-| UI-05 | Medium | A | Konteks filter/pagination |
-| UI-06 | Medium | B | Bahasa dan pemahaman pengguna |
-| UI-07 | Medium | A | Dashboard saat teks diperbesar |
-| UI-08 | Medium | A | Sorting tabel pickup |
-| UI-09 | Medium | A | Label customer picker |
-| UI-10 | Medium | B | Bypass navigasi keyboard |
-| UI-11 | Medium | A | State pilihan tema |
-| UI-12 | Medium | B | Pemulihan halaman tidak ditemukan |
-| UI-13 | Medium | B | Cabang UI lama dan maintainability |
-| UI-14 | Low | A | Reduced motion dialog |
+| ID    | Severity | Klasifikasi | Area                               |
+| ----- | -------- | ----------- | ---------------------------------- |
+| UI-01 | High     | A           | Kontras primary dan navigasi aktif |
+| UI-02 | High     | A           | Draft customer pada dialog         |
+| UI-03 | High     | A           | Pemulihan validasi customer        |
+| UI-04 | High     | A           | Handover mobile                    |
+| UI-05 | Medium   | A           | Konteks filter/pagination          |
+| UI-06 | Medium   | B           | Bahasa dan pemahaman pengguna      |
+| UI-07 | Medium   | A           | Dashboard saat teks diperbesar     |
+| UI-08 | Medium   | A           | Sorting tabel pickup               |
+| UI-09 | Medium   | A           | Label customer picker              |
+| UI-10 | Medium   | B           | Bypass navigasi keyboard           |
+| UI-11 | Medium   | A           | State pilihan tema                 |
+| UI-12 | Medium   | B           | Pemulihan halaman tidak ditemukan  |
+| UI-13 | Medium   | B           | Cabang UI lama dan maintainability |
+| UI-14 | Low      | A           | Reduced motion dialog              |
 
 <a id="ui-01"></a>
+
 ## UI-01 — Kontras kontrol utama tidak mencukupi
 
 - **Severity / klasifikasi:** High / A — Verified defect.
@@ -42,6 +43,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 0,5–1 hari.
 
 <a id="ui-02"></a>
+
 ## UI-02 — Escape menghilangkan draft customer
 
 - **Severity / klasifikasi:** High / A — Verified defect.
@@ -56,6 +58,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 1–2 hari, termasuk audit pemakai pola dialog yang sama.
 
 <a id="ui-03"></a>
+
 ## UI-03 — Error validasi customer tidak membawa pengguna ke masalahnya
 
 - **Severity / klasifikasi:** High / A — Verified defect.
@@ -70,6 +73,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 1–2 hari, mulai dari CustomerForm lalu terapkan konvensi pada form sejenis.
 
 <a id="ui-04"></a>
+
 ## UI-04 — Panel verifikasi terlalu jauh setelah pemilihan task di ponsel
 
 - **Severity / klasifikasi:** High / A — Verified defect.
@@ -84,6 +88,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 1–2 hari.
 
 <a id="ui-05"></a>
+
 ## UI-05 — Konteks daftar customer tidak bertahan setelah reload
 
 - **Severity / klasifikasi:** Medium / A — Verified defect terhadap kontinuitas tugas.
@@ -98,6 +103,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 1–2 hari untuk customer; tambahan 1–2 hari untuk daftar lain setelah verifikasi kebutuhan per workflow.
 
 <a id="ui-06"></a>
+
 ## UI-06 — Bahasa pemulihan dan pengaturan belum konsisten
 
 - **Severity / klasifikasi:** Medium / B — Strong UX concern; keberadaan campuran bahasa terverifikasi, tingkat kesulitan staf belum diuji.
@@ -112,6 +118,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 1–2 hari untuk cakupan yang teramati, ditambah review istilah bersama operasional.
 
 <a id="ui-07"></a>
+
 ## UI-07 — Diagram dashboard meluber saat ukuran teks diperbesar
 
 - **Severity / klasifikasi:** Medium / A — Verified layout defect; implikasi WCAG perlu diuji lebih lanjut.
@@ -126,6 +133,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 0,5–1 hari.
 
 <a id="ui-08"></a>
+
 ## UI-08 — Sorting tabel tidak mengumumkan arah aktif
 
 - **Severity / klasifikasi:** Medium / A — Verified defect.
@@ -140,6 +148,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 0,5 hari.
 
 <a id="ui-09"></a>
+
 ## UI-09 — Label Customer tidak terkait dengan pemilihnya
 
 - **Severity / klasifikasi:** Medium / A — Verified defect pada asosiasi label.
@@ -154,6 +163,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 0,5 hari.
 
 <a id="ui-10"></a>
+
 ## UI-10 — Tidak ada pintasan melewati navigasi menuju pekerjaan utama
 
 - **Severity / klasifikasi:** Medium / B — Strong UX concern.
@@ -168,6 +178,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 0,5–1 hari.
 
 <a id="ui-11"></a>
+
 ## UI-11 — Pilihan tema hanya menunjukkan state secara visual
 
 - **Severity / klasifikasi:** Medium / A — Verified defect.
@@ -182,6 +193,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 0,5 hari.
 
 <a id="ui-12"></a>
+
 ## UI-12 — Halaman 404 tidak menyediakan jalur pemulihan di dalam aplikasi
 
 - **Severity / klasifikasi:** Medium / B — Strong UX concern, dengan respons 404 terverifikasi.
@@ -196,6 +208,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 1–2 hari.
 
 <a id="ui-13"></a>
+
 ## UI-13 — Halaman operasi masih menyimpan implementasi customer yang tidak terjangkau
 
 - **Severity / klasifikasi:** Medium / B — Strong maintainability concern; tidak ada defect transaksi yang disimpulkan.
@@ -210,6 +223,7 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 - **Effort:** 2–4 hari secara bertahap.
 
 <a id="ui-14"></a>
+
 ## UI-14 — Animasi dialog tetap aktif ketika reduced motion dipilih
 
 - **Severity / klasifikasi:** Low / A — Verified preference-handling defect terhadap panduan; bukan pernyataan pelanggaran WCAG AA otomatis.
@@ -235,12 +249,12 @@ Effort adalah perkiraan hari kerja satu engineer yang mengenal proyek, termasuk 
 
 ## Pertanyaan yang memerlukan pengujian pengguna / perangkat
 
-| ID | Status | Pertanyaan dan bukti awal | Rencana validasi | Prioritas riset |
-| --- | --- | --- | --- | --- |
-| R-01 | D | POP mewajibkan tanda tangan pada canvas berbasis pointer; `resources/js/components/signature-pad.tsx:37`, `:43`. Menggambar lintasan dapat merupakan pengecualian keyboard yang esensial, sehingga tidak disebut pelanggaran otomatis. | Uji pengguna dengan keterbatasan motorik dan putuskan kebijakan operasional untuk sender yang tidak dapat menandatangani; nilai alternatif yang sah. | Medium; sebelum klaim aksesibilitas POP lengkap |
-| R-02 | D | Dashboard memiliki metrik dan tindak lanjut, tetapi tidak ada role Head Retail terpisah. Belum diketahui tiga keputusan terpenting tiap shift. | Uji tugas menemukan backlog, penanggung jawab, usia exception, dan tindakan berikutnya bersama Head Retail/Admin. | Medium |
-| R-03 | D | Native mobile mengimplementasikan draft/offline, kamera, keyboard detection, app back, push, dan recovery. Browser web tidak membuktikan perilaku perangkat. | Uji Android fisik, keyboard terbuka, rotasi, permission kamera, hilang jaringan, restart aplikasi, dan draft recovery; jangan memakai data pelanggan nyata tanpa kebutuhan. | High sebelum rollout mobile luas |
-| R-04 | D | Report run, AWB, dan rekonsiliasi menampilkan tahapan berbeda. Fixture tidak membuktikan semua pesan pada report live lama/gagal/parsial dapat dipahami staf. | Walkthrough read-only dengan Admin menggunakan kasus nyata yang disetujui; cek siapa bertindak, kapan menunggu/retry, dan apakah status akhir konsisten. | Medium |
+| ID   | Status | Pertanyaan dan bukti awal                                                                                                                                                                                                              | Rencana validasi                                                                                                                                                            | Prioritas riset                                 |
+| ---- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| R-01 | D      | POP mewajibkan tanda tangan pada canvas berbasis pointer; `resources/js/components/signature-pad.tsx:37`, `:43`. Menggambar lintasan dapat merupakan pengecualian keyboard yang esensial, sehingga tidak disebut pelanggaran otomatis. | Uji pengguna dengan keterbatasan motorik dan putuskan kebijakan operasional untuk sender yang tidak dapat menandatangani; nilai alternatif yang sah.                        | Medium; sebelum klaim aksesibilitas POP lengkap |
+| R-02 | D      | Dashboard memiliki metrik dan tindak lanjut, tetapi tidak ada role Head Retail terpisah. Belum diketahui tiga keputusan terpenting tiap shift.                                                                                         | Uji tugas menemukan backlog, penanggung jawab, usia exception, dan tindakan berikutnya bersama Head Retail/Admin.                                                           | Medium                                          |
+| R-03 | D      | Native mobile mengimplementasikan draft/offline, kamera, keyboard detection, app back, push, dan recovery. Browser web tidak membuktikan perilaku perangkat.                                                                           | Uji Android fisik, keyboard terbuka, rotasi, permission kamera, hilang jaringan, restart aplikasi, dan draft recovery; jangan memakai data pelanggan nyata tanpa kebutuhan. | High sebelum rollout mobile luas                |
+| R-04 | D      | Report run, AWB, dan rekonsiliasi menampilkan tahapan berbeda. Fixture tidak membuktikan semua pesan pada report live lama/gagal/parsial dapat dipahami staf.                                                                          | Walkthrough read-only dengan Admin menggunakan kasus nyata yang disetujui; cek siapa bertindak, kapan menunggu/retry, dan apakah status akhir konsisten.                    | Medium                                          |
 
 Saran estetika opsional **C** dicatat di [design-system-review](design-system-review.md), bukan disamarkan sebagai defect.
 

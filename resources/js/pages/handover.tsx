@@ -139,8 +139,7 @@ export default function Handover({
             )
             .then((result) => {
                 const response = result as
-                    | Envelope<Session | Session[]>
-                    | undefined;
+                    Envelope<Session | Session[]> | undefined;
                 if (cancelled) return;
                 if (!response) {
                     setError(
@@ -304,6 +303,7 @@ export default function Handover({
                 />
             ) : session ? (
                 <HandoverSessionDetail
+                    key={session.id}
                     session={session}
                     timezone={timezone}
                     history={history}
@@ -384,7 +384,7 @@ export default function Handover({
                                     </span>
                                     {candidate.cashless_readiness?.ready ===
                                         false && (
-                                        <span className="block text-xs text-amber-700 dark:text-amber-400">
+                                        <span className="block text-xs text-warning">
                                             {
                                                 candidate.cashless_readiness
                                                     .message
@@ -454,8 +454,7 @@ export default function Handover({
                             )
                                 .then((result) => {
                                     const response = result as
-                                        | Envelope<Session>
-                                        | undefined;
+                                        Envelope<Session> | undefined;
                                     if (response) {
                                         setCreating(false);
                                         router.visit(

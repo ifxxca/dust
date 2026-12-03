@@ -4,7 +4,8 @@ import { ArrowRight } from 'lucide-react';
 import {
     DeliveryPerformance,
     ShipmentTrend,
-    shipmentColors,
+    ShipmentDistribution,
+    ShipmentExceptions,
     type ShipmentTrendRow,
 } from '@/components/shipment-monitoring-charts';
 import PageContainer from '@/components/page-container';
@@ -26,7 +27,6 @@ import {
     attentionCategories,
     type TrackingFilters,
 } from '@/lib/shipment-monitoring';
-import { trackingLabels } from '@/lib/jne-monitoring';
 import { attention, index, overview } from '@/routes/shipment-monitoring';
 import type {
     MonitoringSummary,
@@ -139,147 +139,8 @@ export default function ShipmentOverview({
                 <DeliveryPerformance summary={summary} />
             </div>
             <div className="grid min-w-0 gap-4 xl:grid-cols-[1.1fr_1fr]">
-                <OperationalPanel title="Distribusi Status Pengiriman">
-                    <div
-                        role="img"
-                        aria-label="Distribusi status pengiriman sesuai periode terpilih"
-                        className="mt-4 flex h-8 overflow-hidden rounded-lg bg-muted"
-                    >
-                        {Object.entries(summary.distribution ?? {})
-                            .filter(([, value]) => value > 0)
-                            .map(([key, value]) => (
-                                <div
-                                    key={key}
-                                    style={{
-                                        width:
-                                            (summary.total
-                                                ? (value / summary.total) * 100
-                                                : 0) + '%',
-                                        backgroundColor: shipmentColors[key],
-                                    }}
-                                    title={
-                                        (trackingLabels[key] ?? key) +
-                                        ': ' +
-                                        trackingNumber(value)
-                                    }
-                                    className="flex min-w-px items-center justify-center text-xs font-medium text-primary-foreground"
-                                >
-                                    {summary.total > 0 &&
-                                    value / summary.total > 0.2
-                                        ? new Intl.NumberFormat('id-ID', {
-                                              style: 'percent',
-                                              maximumFractionDigits: 1,
-                                          }).format(value / summary.total)
-                                        : ''}
-                                </div>
-                            ))}
-                    </div>
-                    <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-xs">
-                        {Object.entries(summary.distribution ?? {}).map(
-                            ([key, value]) => (
-                                <div
-                                    key={key}
-                                    className="flex items-start gap-2"
-                                >
-                                    <span
-                                        aria-hidden="true"
-                                        className="mt-0.5 size-3 shrink-0 rounded"
-                                        style={{
-                                            backgroundColor:
-                                                shipmentColors[key],
-                                        }}
-                                    />
-                                    <div>
-                                        <dt>{trackingLabels[key] ?? key}</dt>
-                                        <dd className="mt-1 font-medium tabular-nums">
-                                            {trackingNumber(value)}{' '}
-                                            <span className="font-normal text-muted-foreground">
-                                                (
-                                                {new Intl.NumberFormat(
-                                                    'id-ID',
-                                                    {
-                                                        style: 'percent',
-                                                        maximumFractionDigits: 1,
-                                                    },
-                                                ).format(
-                                                    summary.total
-                                                        ? value / summary.total
-                                                        : 0,
-                                                )}
-                                                )
-                                            </span>
-                                        </dd>
-                                    </div>
-                                </div>
-                            ),
-                        )}
-                    </dl>
-                </OperationalPanel>
-                <OperationalPanel title="Kendala Pengiriman">
-                    <p className="mb-3 text-xs text-muted-foreground">
-                        Jumlah AWB per kategori perhatian; satu resi dapat
-                        memiliki beberapa alasan.
-                    </p>
-                    <dl className="flex flex-col gap-3 text-xs">
-                        {attentionCategories
-                            .filter(([key]) => key !== 'all')
-                            .map(([key, label, count]) => (
-                                <div
-                                    key={key}
-                                    className="flex items-center gap-3"
-                                >
-                                    <dt className="w-32 shrink-0">
-                                        <Link
-                                            className="hover:text-primary hover:underline"
-                                            href={attention({
-                                                query: {
-                                                    ...filters,
-                                                    attention: key,
-                                                },
-                                            })}
-                                        >
-                                            {label}
-                                        </Link>
-                                    </dt>
-                                    <dd className="flex flex-1 items-center gap-3">
-                                        <span
-                                            aria-hidden="true"
-                                            className="h-2.5 flex-1 overflow-hidden rounded bg-muted"
-                                        >
-                                            <span
-                                                className="block h-full rounded"
-                                                style={{
-                                                    width:
-                                                        (summary[count] /
-                                                            Math.max(
-                                                                1,
-                                                                summary.over_sla,
-                                                                summary.potential_overdue,
-                                                                summary.exception,
-                                                                summary.returned,
-                                                            )) *
-                                                            100 +
-                                                        '%',
-                                                    backgroundColor:
-                                                        key === 'over_sla'
-                                                            ? 'var(--destructive)'
-                                                            : key ===
-                                                                'potential_overdue'
-                                                              ? 'var(--warning)'
-                                                              : key === 'return'
-                                                                ? 'var(--chart-4)'
-                                                                : 'var(--chart-3)',
-                                                }}
-                                            />
-                                        </span>
-                                        <strong className="w-8 text-right tabular-nums">
-                                            {trackingNumber(summary[count])}
-                                        </strong>
-                                    </dd>
-                                </div>
-                            ))}
-                    </dl>
-                </OperationalPanel>
+                <ShipmentDistribution summary={summary} />
+                <ShipmentExceptions summary={summary} filters={filters} />
             </div>
             <section
                 aria-labelledby="attention-preview-heading"

@@ -4,22 +4,22 @@ Tanggal: 14 November 2026. Audit working tree sebelum perubahan.
 
 ## Pemetaan existing
 
-| Fitur | Klasifikasi awal | Bukti / keputusan |
-|---|---|---|
-| Buku Pickup / POP final | EXISTING_WORKING | FinalizePickup dan revisi efektif; jumlah final dipertahankan |
-| Handover / Sertim | EXISTING_WORKING | Verifikasi gudang, prerequisite cashless, batas collection window dan hak Admin existing |
-| Collector Hybrid/APEX | EXISTING_WORKING | Collector, batching, scheduler dan retry existing; sertifikasi full collection tetap blocker aktivasi terpisah |
-| Import / projection / matching | EXISTING_WORKING | ImportReportAwbs, ProjectJneShipments, MatchJneShipments, ResolveJneCustomerCodes |
-| Rekonsiliasi customer/hari | EXISTING_WORKING | ReconcileCustomerPickupDay, bucket 05.00–04.59 WIB, jumlah AWB unik per kategori |
-| Workspace V2 / kandidat | EXISTING_NEEDS_FIX | Kandidat global tersedia, tetapi belum ada mode eksplisit hanya AWB tanpa alokasi; pencarian belum mencakup penerima/customer |
-| Batch selection / preview / Add / Take Out | EXISTING_WORKING | Selection maksimal 100, preview hash/version, apply transaksi dan audit existing |
-| Reassign dalam satu transaksi | MISSING | API hanya ADD/REMOVE/CONFIRM; memindahkan buku memerlukan dua keputusan terpisah |
-| Status quantity vs finalisasi | EXISTING_NEEDS_FIX | Quantity discrepancy dan label kategori bergantung coverage; shortage/excess dapat tersembunyi saat menunggu sumber |
-| Ringkasan alokasi global dan tabel kerja | EXISTING_NEEDS_FIX | Registry AWB global ada; ringkasan allocated/unassigned dan kolom target/allocated/difference belum tersedia |
-| Audit / auto-lock / immutable snapshot | EXISTING_WORKING | Regresi lokal dan concurrency MySQL pada laporan operational recovery |
-| Manifest PDF/XLSX | EXISTING_WORKING | Snapshot, content hash, revision dan job rendering existing |
-| Email customer | EXISTING_WORKING | DeliverPickupAwbManifest, preferensi customer, flag pengiriman, SMTP, dedup dan revalidasi sebelum send |
-| WhatsApp | MISSING | Tidak ada channel delivery otomatis aktif yang dapat digunakan; email existing memenuhi channel yang tersedia. Tidak membangun provider WhatsApp baru |
+| Fitur                                      | Klasifikasi awal   | Bukti / keputusan                                                                                                                                     |
+| ------------------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Buku Pickup / POP final                    | EXISTING_WORKING   | FinalizePickup dan revisi efektif; jumlah final dipertahankan                                                                                         |
+| Handover / Sertim                          | EXISTING_WORKING   | Verifikasi gudang, prerequisite cashless, batas collection window dan hak Admin existing                                                              |
+| Collector Hybrid/APEX                      | EXISTING_WORKING   | Collector, batching, scheduler dan retry existing; sertifikasi full collection tetap blocker aktivasi terpisah                                        |
+| Import / projection / matching             | EXISTING_WORKING   | ImportReportAwbs, ProjectJneShipments, MatchJneShipments, ResolveJneCustomerCodes                                                                     |
+| Rekonsiliasi customer/hari                 | EXISTING_WORKING   | ReconcileCustomerPickupDay, bucket 05.00–04.59 WIB, jumlah AWB unik per kategori                                                                      |
+| Workspace V2 / kandidat                    | EXISTING_NEEDS_FIX | Kandidat global tersedia, tetapi belum ada mode eksplisit hanya AWB tanpa alokasi; pencarian belum mencakup penerima/customer                         |
+| Batch selection / preview / Add / Take Out | EXISTING_WORKING   | Selection maksimal 100, preview hash/version, apply transaksi dan audit existing                                                                      |
+| Reassign dalam satu transaksi              | MISSING            | API hanya ADD/REMOVE/CONFIRM; memindahkan buku memerlukan dua keputusan terpisah                                                                      |
+| Status quantity vs finalisasi              | EXISTING_NEEDS_FIX | Quantity discrepancy dan label kategori bergantung coverage; shortage/excess dapat tersembunyi saat menunggu sumber                                   |
+| Ringkasan alokasi global dan tabel kerja   | EXISTING_NEEDS_FIX | Registry AWB global ada; ringkasan allocated/unassigned dan kolom target/allocated/difference belum tersedia                                          |
+| Audit / auto-lock / immutable snapshot     | EXISTING_WORKING   | Regresi lokal dan concurrency MySQL pada laporan operational recovery                                                                                 |
+| Manifest PDF/XLSX                          | EXISTING_WORKING   | Snapshot, content hash, revision dan job rendering existing                                                                                           |
+| Email customer                             | EXISTING_WORKING   | DeliverPickupAwbManifest, preferensi customer, flag pengiriman, SMTP, dedup dan revalidasi sebelum send                                               |
+| WhatsApp                                   | MISSING            | Tidak ada channel delivery otomatis aktif yang dapat digunakan; email existing memenuhi channel yang tersedia. Tidak membangun provider WhatsApp baru |
 
 Referensi: audit existing, automation recovery dan operational recovery di direktori docs. Tidak ada pembangunan ulang engine, collector, workspace atau source certification.
 
@@ -44,16 +44,16 @@ Matching, kandidat berbukti, pipeline import/projection, auto-lock, dokumen dan 
 
 ## Verifikasi
 
-| Pemeriksaan | Hasil |
-|---|---|
-| Pest, 13 file terkait pada SQLite `:memory:` | **210 lulus, 1.476 assertions** |
-| Concurrency MySQL, database acak terisolasi | **1 lulus, 33 assertions** |
-| Vitest, dua file frontend | **9 lulus** |
-| Browser Chromium fixture, 1440×960 dan mobile 390×844 | **7 pemeriksaan lulus, 0 page error**, 6 screenshot |
-| TypeScript web dan mobile | Lulus `npm run types:check` |
-| Lint frontend pada file yang berubah | Lulus |
-| Build web dan PWA | Lulus; warning existing font optional/chunk size, tanpa perubahan dependency |
-| Pint PHP terkait, diff whitespace | Lulus |
+| Pemeriksaan                                           | Hasil                                                                        |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Pest, 13 file terkait pada SQLite `:memory:`          | **210 lulus, 1.476 assertions**                                              |
+| Concurrency MySQL, database acak terisolasi           | **1 lulus, 33 assertions**                                                   |
+| Vitest, dua file frontend                             | **9 lulus**                                                                  |
+| Browser Chromium fixture, 1440×960 dan mobile 390×844 | **7 pemeriksaan lulus, 0 page error**, 6 screenshot                          |
+| TypeScript web dan mobile                             | Lulus `npm run types:check`                                                  |
+| Lint frontend pada file yang berubah                  | Lulus                                                                        |
+| Build web dan PWA                                     | Lulus; warning existing font optional/chunk size, tanpa perubahan dependency |
+| Pint PHP terkait, diff whitespace                     | Lulus                                                                        |
 
 Suite backend: `PickupReconciliationWorkflowTest`, `ReconciliationWorkspaceTest`, `PickupAutomationMonitoringTest`, `AutomaticReconciliationWorkspaceTest`, `CustomerPickupDayReconciliationTest`, `PickupProcessingAutomationTest`, `JneCollectionProofTest`, `JneSourceCompletenessRecoveryTest`, `PickupAwbManifestTest`, `PickupCustomerEmailFlowTest`, `SertimCashlessTest`, `CashlessHandoverLockTest`, `ApprovalSnapshotMigrationTest`. MySQL terpisah menggunakan `AutomaticReconciliationConcurrencyTest`.
 

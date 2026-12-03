@@ -42,7 +42,7 @@ async function login(page, role = 'admin_supervisor') {
     await page.waitForLoadState('networkidle');
 }
 function check(name, run) {
-    test(name, async () => {
+    void test(name, async () => {
         const context = await browser.newContext({
             viewport: { width: 1440, height: 1000 },
             reducedMotion: 'reduce',

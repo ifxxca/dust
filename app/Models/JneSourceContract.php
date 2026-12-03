@@ -6,7 +6,7 @@ use Database\Factories\JneSourceContractFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-/** @property array<string, mixed> $definition */
+/** @property array{collection_requirements?: list<string>, ...<string, mixed>} $definition */
 class JneSourceContract extends Model
 {
     /** @use HasFactory<JneSourceContractFactory> */

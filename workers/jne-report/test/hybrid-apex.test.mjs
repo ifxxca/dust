@@ -18,7 +18,7 @@ import { correlateHistory } from '../src/history.mjs';
 import { apexUploadFixture } from './apex-upload-fixture.mjs';
 import { runJob } from '../src/worker.mjs';
 
-test('durable saved batches are reused after a restart without another APEX Process call', async (t) => {
+void test('durable saved batches are reused after a restart without another APEX Process call', async (t) => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'apex-checkpoint-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const awbs = Array.from({ length: 6001 }, (_, index) =>
@@ -74,7 +74,7 @@ test('durable saved batches are reused after a restart without another APEX Proc
     assert.equal(parseCsv(await readFile(file, 'utf8'), ',').length, 6002);
 });
 
-test('CSV byte parsing preserves UTF8 cells and legacy Windows names without replacement characters', () => {
+void test('CSV byte parsing preserves UTF8 cells and legacy Windows names without replacement characters', () => {
     const bytes = Buffer.concat([
         Buffer.from(
             '\uFEFFAWB,ID_ACCOUNT,NAME,COURIER\n001,ACCOUNT,"Café 東京","O',
@@ -90,7 +90,7 @@ test('CSV byte parsing preserves UTF8 cells and legacy Windows names without rep
     ]);
 });
 
-test('merged APEX batches keep legacy courier names and UTF8 text while retaining original batch files', async (t) => {
+void test('merged APEX batches keep legacy courier names and UTF8 text while retaining original batch files', async (t) => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'apex-encoding-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const awbs = Array.from({ length: 6001 }, (_, i) =>
@@ -138,7 +138,7 @@ test('merged APEX batches keep legacy courier names and UTF8 text while retainin
         assert.deepEqual(await readFile(original.filename), original.bytes);
 });
 
-test('APEX active AWB jobs use Upload Connote and publish the original APEX CSV', async (t) => {
+void test('APEX active AWB jobs use Upload Connote and publish the original APEX CSV', async (t) => {
     const site = await apexUploadFixture();
     const directory = await mkdtemp(path.join(os.tmpdir(), 'active-apex-'));
     const config = {
@@ -196,7 +196,7 @@ test('APEX active AWB jobs use Upload Connote and publish the original APEX CSV'
     );
 });
 
-test('APEX waits for deferred Process submission before opening History', async (t) => {
+void test('APEX waits for deferred Process submission before opening History', async (t) => {
     const site = await apexUploadFixture({ delayedSubmission: true });
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'apex-deferred-submit-'),
@@ -235,7 +235,7 @@ test('APEX waits for deferred Process submission before opening History', async 
     );
 });
 
-test('APEX upload filenames do not collide when database IDs are reused', async (t) => {
+void test('APEX upload filenames do not collide when database IDs are reused', async (t) => {
     const directory = await mkdtemp(path.join(os.tmpdir(), 'apex-filenames-'));
     t.after(() => rm(directory, { recursive: true, force: true }));
     const names = [];
@@ -270,7 +270,7 @@ test('APEX upload filenames do not collide when database IDs are reused', async 
         assert.match(name, /^hybrid-hybrid-24-1-[0-9a-f-]{36}\.csv$/);
 });
 
-test('APEX reports a source form error immediately without polling History for a missing report', async (t) => {
+void test('APEX reports a source form error immediately without polling History for a missing report', async (t) => {
     const site = await apexUploadFixture({ rejectForm: true });
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'apex-rejected-form-'),
@@ -306,7 +306,7 @@ test('APEX reports a source form error immediately without polling History for a
     assert.deepEqual(site.state.downloads, []);
 });
 
-test('Combined Hybrid waits through an APEX Error and a delayed Download after one upload', async (t) => {
+void test('Combined Hybrid waits through an APEX Error and a delayed Download after one upload', async (t) => {
     const site = await apexUploadFixture({ delayedDownload: true });
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'hybrid-delayed-apex-'),
@@ -344,7 +344,7 @@ test('Combined Hybrid waits through an APEX Error and a delayed Download after o
     );
 });
 
-test('Hybrid sends 6001 AWBs as headerless batches and preserves the APEX columns in one result', async (t) => {
+void test('Hybrid sends 6001 AWBs as headerless batches and preserves the APEX columns in one result', async (t) => {
     const site = await apexUploadFixture();
     const directory = await mkdtemp(path.join(os.tmpdir(), 'hybrid-apex-'));
     const apex = new ApexClient(site.config(directory));
@@ -392,7 +392,7 @@ test('Hybrid sends 6001 AWBs as headerless batches and preserves the APEX column
     );
 });
 
-test('upload history requires the exact filename and authenticated creator even when the response was accepted', () => {
+void test('upload history requires the exact filename and authenticated creator even when the response was accepted', () => {
     const now = Date.now();
     const job = {
         report_mode: 'A',
@@ -436,7 +436,7 @@ test('upload history requires the exact filename and authenticated creator even 
     );
 });
 
-test('Hybrid rejects inconsistent APEX batch columns without publishing a combined result', async (t) => {
+void test('Hybrid rejects inconsistent APEX batch columns without publishing a combined result', async (t) => {
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'hybrid-apex-format-'),
     );
@@ -470,7 +470,7 @@ test('Hybrid rejects inconsistent APEX batch columns without publishing a combin
     assert.equal(calls, 2);
 });
 
-test('automatic retries route each unfinished APEX batch to its own pinned History', async (t) => {
+void test('automatic retries route each unfinished APEX batch to its own pinned History', async (t) => {
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'apex-batch-retry-'),
     );
@@ -521,7 +521,7 @@ test('automatic retries route each unfinished APEX batch to its own pinned Histo
     assert.equal(parseCsv(await readFile(file, 'utf8'), ',').length, 6002);
 });
 
-test('an automatic Upload Connote retry preserves the original filename and never uploads again', async (t) => {
+void test('an automatic Upload Connote retry preserves the original filename and never uploads again', async (t) => {
     const site = await apexUploadFixture();
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'apex-upload-retry-'),
@@ -574,7 +574,7 @@ test('an automatic Upload Connote retry preserves the original filename and neve
     assert.equal(site.state.downloads.length, 2);
 });
 
-test('a rejected History checkpoint retains the original nested batch identity before failing', async (t) => {
+void test('a rejected History checkpoint retains the original nested batch identity before failing', async (t) => {
     const site = await apexUploadFixture();
     const directory = await mkdtemp(
         path.join(os.tmpdir(), 'apex-rejected-checkpoint-'),

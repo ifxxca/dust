@@ -144,7 +144,7 @@ test('active filter indicators cover an open ended period and retain independent
     ).toEqual([
         { key: 'q', label: 'AWB: 00123' },
         { key: 'customer_id', label: 'Customer contoh' },
-        { key: 'date_from', label: 'Periode: Awal – 2026-11-02' },
+        { key: 'date_from', label: 'Periode: — – 02 Nov 2026 · WIB' },
         { key: 'freshness_hours', label: 'Batas pembaruan: 6 jam' },
         { key: 'freshness', label: 'Data belum diperbarui' },
     ]);

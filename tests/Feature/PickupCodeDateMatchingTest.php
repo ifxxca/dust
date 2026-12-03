@@ -2,7 +2,9 @@
 
 use App\Actions\Pickup\ReconcilePickupProcessing;
 use App\Actions\Reports\ProjectJneShipments;
+use App\Actions\Reports\ReviewJneExceptions;
 use App\Jobs\RenderPickupAwbManifestJob;
+use App\Models\Customer;
 use App\Models\JneReportAwb;
 use App\Models\JneShipment;
 use App\Models\JneShipperAlias;
@@ -35,7 +37,7 @@ function storedPrefixPickupReport(string $shipper, int $count = 1, string $entry
     return $job->fresh();
 }
 
-test('seventeen registered prefix AWBs match a verified pickup but cannot lock without source coverage', function () {
+test('seventeen registered prefix AWBs lock matching operational quantities without claiming source coverage', function () {
     Queue::fake([RenderPickupAwbManifestJob::class]);
     $fixture = pickupAutomationFixture(17, 0);
     $fixture['contract']->delete();
@@ -46,17 +48,19 @@ test('seventeen registered prefix AWBs match a verified pickup but cannot lock w
     app(ReconcilePickupProcessing::class)->handle($fixture['task']->id);
 
     expect($result->status)->toBe('DONE');
-    expect($result->locked_at)->toBeNull();
-    expect(PickupCustomerReconciliation::sole()->status)->toBe('WAITING_DATA');
+    expect($result->locked_at)->not->toBeNull();
+    expect(PickupCustomerReconciliation::sole()->status)->toBe('DONE');
+    expect(PickupCustomerReconciliation::sole()->approval_snapshot['lock_basis'])->toBe('MATCHED_OPERATIONAL_AWBS');
+    expect(PickupCustomerReconciliation::sole()->approval_snapshot['coverage']['required_for_lock'])->toBeFalse();
     expect($result->reasons)->toBe([]);
     expect($result->categories['manual_hybrid'])->toBe(['pop' => 17, 'received' => 17, 'expected' => 17, 'confirmed' => 17, 'shortfall' => 0, 'excess' => 0]);
     expect(JneShipment::where('pickup_task_id', $fixture['task']->id)->where('match_status', 'MATCHED')->count())->toBe(17);
     expect($result->evidence['coverage']['complete'])->toBeFalse();
     expect($fixture['task']->proof->manual_hybrid)->toBe(17);
-    $this->assertDatabaseCount('pickup_awb_manifests', 0);
-    $this->assertDatabaseCount('pickup_awb_manifest_items', 0);
+    $this->assertDatabaseCount('pickup_awb_manifests', 1);
+    $this->assertDatabaseCount('pickup_awb_manifest_items', 17);
     $this->assertDatabaseCount('pickup_processing_reconciliation_events', 1);
-    Queue::assertNotPushed(RenderPickupAwbManifestJob::class);
+    Queue::assertPushed(RenderPickupAwbManifestJob::class, 1);
     $this->actingAs($fixture['admin'])->getJson(route('pickup-automation.show', $fixture['task']))
         ->assertOk()->assertJsonPath('reconciliation.status', 'DONE')
         ->assertJsonPath('reconciliation.reasons', [])
@@ -72,6 +76,88 @@ test('verified suffix code aliases also fill a same day pickup', function () {
     expect(JneShipment::sole()->pickup_task_id)->toBe($fixture['task']->id);
     expect(JneShipment::sole()->match_status)->toBe('MATCHED');
 });
+
+test('a registered sender name fills and locks all twenty two AWBs without a numeric customer code', function () {
+    Queue::fake([RenderPickupAwbManifestJob::class]);
+    $fixture = pickupAutomationFixture(22, 0);
+    $fixture['customer']->update(['name' => 'BRIK', 'customer_code' => 'CUST-BRIK']);
+    $fixture['contract']->delete();
+    JneShipperAlias::factory()->create(['customer_id' => $fixture['customer']->id, 'shipper_name' => 'PT BANGUN RANCANG INDONESIA KI']);
+    storedPrefixPickupReport('PT BANGUN RANCANG INDONESIA KI', 22);
+
+    $result = app(ReconcilePickupProcessing::class)->handle($fixture['task']->id);
+
+    expect($result->status)->toBe('DONE')->and($result->locked_at)->not->toBeNull();
+    expect(JneShipment::where('pickup_task_id', $fixture['task']->id)->where('match_status', 'MATCHED')->count())->toBe(22);
+    expect(PickupCustomerReconciliation::sole()->categories['manual_hybrid']['confirmed'])->toBe(22);
+    app(ReconcilePickupProcessing::class)->handle($fixture['task']->id);
+    $this->assertDatabaseCount('pickup_awb_manifests', 1);
+});
+
+test('registered sender allocation keeps the operational date boundary and completed source requirement', function (string $entryAt, string $status, bool $linked) {
+    $fixture = pickupAutomationFixture(1, 0);
+    $fixture['customer']->update(['customer_code' => 'CUST-GLAMDEFAUX']);
+    $fixture['contract']->delete();
+    JneShipperAlias::factory()->create(['customer_id' => $fixture['customer']->id, 'shipper_name' => 'GLAMDEFAUX']);
+
+    storedPrefixPickupReport('  glamdefaux  ', entryAt: $entryAt, status: $status);
+
+    expect(JneShipment::sole()->pickup_task_id)->toBe($linked ? $fixture['task']->id : null);
+})->with([
+    '04:59 remains in the pickup day' => ['2026-10-01 21:59:00', 'COMPLETED', true],
+    '05:00 belongs to the next pickup day' => ['2026-10-01 22:00:00', 'COMPLETED', false],
+    'a failed source cannot allocate' => ['2026-10-01 16:16:00', 'NEEDS_ATTENTION', false],
+]);
+
+test('sender typos produce suggestions without silently attributing an AWB', function (string $name) {
+    $fixture = pickupAutomationFixture(1, 0);
+    $fixture['customer']->update(['customer_code' => 'CUST-GLAMDEFAUX']);
+    JneShipperAlias::factory()->create(['customer_id' => $fixture['customer']->id, 'shipper_name' => 'GLAMDEFAUX']);
+
+    storedPrefixPickupReport($name);
+
+    $shipment = JneShipment::sole();
+    expect($shipment->pickup_task_id)->toBeNull()->and($shipment->customer_id)->toBeNull();
+    expect(array_column($shipment->customer_match_candidates, 'customer_id'))->toContain($fixture['customer']->id);
+})->with(['GLAMDAEFAUX', 'GLAMDEAFAUX', 'GLAMDEFAIX', 'GLAMFDEFAUX', 'GLAMDEFUAX']);
+
+test('a typo near two registered customers remains a choice instead of an automatic assignment', function () {
+    $fixture = pickupAutomationFixture(1, 0);
+    $other = Customer::factory()->create(['customer_code' => 'CUST-OTHER']);
+    JneShipperAlias::factory()->create(['customer_id' => $fixture['customer']->id, 'shipper_name' => 'GLAMDEFAUX']);
+    JneShipperAlias::factory()->create(['customer_id' => $other->id, 'shipper_name' => 'GLAMDEFAUY']);
+
+    storedPrefixPickupReport('GLAMDEFAUZ');
+
+    $shipment = JneShipment::sole();
+    expect($shipment->customer_id)->toBeNull()->and($shipment->pickup_task_id)->toBeNull();
+    expect(array_column($shipment->customer_match_candidates, 'customer_id'))->toContain($fixture['customer']->id, $other->id);
+});
+
+test('a supporting alias preserves a reviewed pickup only while its operational date still agrees', function (string $entryAt, string $expectedStatus) {
+    $fixture = pickupAutomationFixture(1, 0);
+    $fixture['customer']->update(['customer_code' => 'CUST-BRIK']);
+    $job = storedPrefixPickupReport('PT BANGUN RANCANG INDONESIA KI');
+    $shipment = JneShipment::sole();
+    app(ReviewJneExceptions::class)->handle($fixture['admin'], [
+        'items' => [$shipment->only(['id', 'version'])],
+        'group_key' => ReviewJneExceptions::groupKey($shipment),
+        'action' => 'CONFIRM', 'customer_id' => $fixture['customer']->id,
+        'pickup_reference' => $fixture['task']->reference, 'reason' => 'Pemilik dan buku pickup sudah diperiksa.',
+    ]);
+    $reviewHash = $shipment->fresh()->identity_review_hash;
+    JneShipperAlias::factory()->create(['customer_id' => $fixture['customer']->id, 'shipper_name' => 'PT BANGUN RANCANG INDONESIA KI']);
+    $shipment->latestSource->update(['entry_at' => $entryAt]);
+
+    app(ProjectJneShipments::class)->handle($job->id);
+
+    expect($shipment->fresh()->match_status)->toBe($expectedStatus)
+        ->and($shipment->fresh()->pickup_task_id)->toBe($fixture['task']->id)
+        ->and($shipment->fresh()->identity_review_hash)->toBe($reviewHash);
+})->with([
+    'verified alias agrees with reviewed date' => ['2026-10-01 16:16:00', 'MATCHED'],
+    'new source date conflicts with reviewed date' => ['2026-10-01 22:00:00', 'CONFLICT'],
+]);
 
 test('a newly recognized base code suffix fills the verified pickup in its retail day', function () {
     $fixture = pickupAutomationFixture(1, 0);

@@ -33,33 +33,70 @@ try {
         .waitFor();
     checks.push('admin navigation reaches centralized read-only page');
     assert.equal(await page.getByRole('radio').count(), 5);
-    const evidence = page.getByRole('button', {name: 'Bukti & detail: Web application', exact: true});
+    const evidence = page.getByRole('button', {
+        name: 'Bukti & detail: Web application',
+        exact: true,
+    });
     await evidence.focus();
     await page.keyboard.press('Enter');
     await page.getByRole('dialog').waitFor();
-    assert((await page.getByRole('dialog').innerText()).includes('Runtime health'));
+    assert(
+        (await page.getByRole('dialog').innerText()).includes('Runtime health'),
+    );
     await page.keyboard.press('Escape');
-    await page.getByRole('dialog').waitFor({state: 'hidden'});
-    assert(await evidence.evaluate((element) => element === document.activeElement));
-    checks.push('five sections and keyboard-operable evidence sheet restores focus');
-    const serviceSearch = page.getByLabel('Cari layanan', {exact: true});
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert(
+        await evidence.evaluate(
+            (element) => element === document.activeElement,
+        ),
+    );
+    checks.push(
+        'five sections and keyboard-operable evidence sheet restores focus',
+    );
+    const serviceSearch = page.getByLabel('Cari layanan', { exact: true });
     const navigationRequests = [];
-    const watchServiceRequests = (request) => { if (request.isNavigationRequest() || request.url().includes('it-control-center')) navigationRequests.push(request.url()); };
+    const watchServiceRequests = (request) => {
+        if (
+            request.isNavigationRequest() ||
+            request.url().includes('it-control-center')
+        )
+            navigationRequests.push(request.url());
+    };
     page.on('request', watchServiceRequests);
     await serviceSearch.fill('CSV import');
-    assert.equal(await page.getByRole('region', {name: /^Tabel Layanan sistem,/}).locator('tbody tr').count(), 1);
+    assert.equal(
+        await page
+            .getByRole('region', { name: /^Tabel Layanan sistem,/ })
+            .locator('tbody tr')
+            .count(),
+        1,
+    );
     await serviceSearch.fill('no-such-service');
-    assert((await page.getByRole('region', {name: /^Tabel Layanan sistem,/}).innerText()).includes('Tidak ada layanan yang cocok'));
+    assert(
+        (
+            await page
+                .getByRole('region', { name: /^Tabel Layanan sistem,/ })
+                .innerText()
+        ).includes('Tidak ada layanan yang cocok'),
+    );
     await serviceSearch.fill('');
     page.off('request', watchServiceRequests);
     assert.equal(navigationRequests.length, 0);
-    await page.getByLabel('Status layanan', {exact: true}).click();
-    await page.getByRole('option', {name: 'Runtime sehat', exact: true}).click();
-    const filtered = page.getByRole('region', {name: /^Tabel Layanan sistem,/});
+    await page.getByLabel('Status layanan', { exact: true }).click();
+    await page
+        .getByRole('option', { name: 'Runtime sehat', exact: true })
+        .click();
+    const filtered = page.getByRole('region', {
+        name: /^Tabel Layanan sistem,/,
+    });
     assert(!(await filtered.innerText()).includes('Node APEX'));
-    await page.getByLabel('Status layanan', {exact: true}).click();
-    await page.getByRole('option', {name: 'Semua status', exact: true}).click();
-    checks.push('service search and runtime filter are local and recover from empty results');
+    await page.getByLabel('Status layanan', { exact: true }).click();
+    await page
+        .getByRole('option', { name: 'Semua status', exact: true })
+        .click();
+    checks.push(
+        'service search and runtime filter are local and recover from empty results',
+    );
     const sections = [
         'Overview',
         'Workers & Queues',
@@ -80,21 +117,40 @@ try {
                 .getByRole('radio', { name: section, exact: true })
                 .click();
             if (section === 'Overview' && width < 768) {
-                assert(await page.getByRole('list', {name: 'Daftar layanan', exact: true}).isVisible());
-                const mobileService = page.getByRole('list', {name: 'Daftar layanan', exact: true}).locator('li').first();
+                assert(
+                    await page
+                        .getByRole('list', {
+                            name: 'Daftar layanan',
+                            exact: true,
+                        })
+                        .isVisible(),
+                );
+                const mobileService = page
+                    .getByRole('list', { name: 'Daftar layanan', exact: true })
+                    .locator('li')
+                    .first();
                 const body = await mobileService.innerText();
-                assert(body.includes('Runtime') && body.includes('Readiness') && body.includes('Execution'));
-                await mobileService.getByRole('button', {name: /^Bukti & detail:/}).click();
+                assert(
+                    body.includes('Runtime') &&
+                        body.includes('Readiness') &&
+                        body.includes('Execution'),
+                );
+                await mobileService
+                    .getByRole('button', { name: /^Bukti & detail:/ })
+                    .click();
                 await page.getByRole('dialog').waitFor();
-                assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                assert(
+                    await page.evaluate(
+                        () =>
+                            document.documentElement.scrollWidth <= innerWidth,
+                    ),
+                );
                 await page.keyboard.press('Escape');
             }
             if (section === 'Workers & Queues') {
-                const history = page
-                    .locator('details')
-                    .filter({
-                        has: page.getByText(/^Riwayat worker berhenti/),
-                    });
+                const history = page.locator('details').filter({
+                    has: page.getByText(/^Riwayat worker berhenti/),
+                });
                 await history.locator('summary').click();
                 await page
                     .getByRole('heading', {
@@ -134,10 +190,23 @@ try {
         checks.push(`all sections usable without page overflow at ${width}px`);
     }
     await page.getByRole('radio', { name: 'Job Runs', exact: true }).click();
-    await page.locator('summary').filter({hasText: 'Scheduler · expected / actual'}).click();
-    await page.getByRole('heading', {name: 'Scheduler', exact: true}).waitFor();
-    assert((await page.getByRole('region', {name: /^Tabel Scheduler,/}).innerText()).includes('Berikutnya (WIB)'));
-    checks.push('scheduler remains available inside Job Runs with explicit display timezone');
+    await page
+        .locator('summary')
+        .filter({ hasText: 'Scheduler · expected / actual' })
+        .click();
+    await page
+        .getByRole('heading', { name: 'Scheduler', exact: true })
+        .waitFor();
+    assert(
+        (
+            await page
+                .getByRole('region', { name: /^Tabel Scheduler,/ })
+                .innerText()
+        ).includes('Berikutnya (WIB)'),
+    );
+    checks.push(
+        'scheduler remains available inside Job Runs with explicit display timezone',
+    );
     await page.getByRole('radio', { name: 'Errors', exact: true }).click();
     const requests = [];
     const collect = (request) => {
@@ -178,12 +247,23 @@ try {
     await page.reload();
     await page.getByLabel('Cari diagnostik', { exact: true }).waitFor();
     checks.push('hash deep link survives reload');
-    await page.getByRole('radio', {name: 'Overview', exact: true}).click();
-    await page.setViewportSize({width: 375, height: 812});
-    await page.evaluate(() => {document.documentElement.style.fontSize = '32px';});
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.screenshot({path: path.join(output, '375-overview-large-text.png'), fullPage: true});
-    await page.evaluate(() => {document.documentElement.style.fontSize = '';});
+    await page.getByRole('radio', { name: 'Overview', exact: true }).click();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = '32px';
+    });
+    assert(
+        await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+    );
+    await page.screenshot({
+        path: path.join(output, '375-overview-large-text.png'),
+        fullPage: true,
+    });
+    await page.evaluate(() => {
+        document.documentElement.style.fontSize = '';
+    });
     checks.push('200 percent root text size preserves mobile page containment');
     await page.getByRole('radio', { name: 'Errors', exact: true }).click();
     await page.setViewportSize({ width: 1440, height: 1000 });

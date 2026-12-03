@@ -12,19 +12,19 @@ The operational date is centralized in PickupResultPeriod.php:10–26 as Asia/Ja
 
 ## Workflow integrity matrix
 
-| Workflow | Existing guard | Remaining assessment |
-|---|---|---|
-| Assignment / takeover | locked actor/task, expected owner/version, terminal/execution guards, events | Existing sequential conflict tests passed; real MySQL interleavings not run |
-| POP finalization | task lock, unique proof/submission, capture hash, visit prerequisite, file cleanup | Preserve; lock-order issue with nested cashless capture is TA-07 |
-| Handover creation / membership | sorted locked tasks, unique membership, atomic rejection, submission key | No double-membership defect established; repeated reads TA-02 |
-| Retail verification / closure | session/item/task locks, version, POP revision baseline, discrepancy notes | No silent baseline rewrite found; reverse lock ordering with POP correction needs MySQL regression |
-| Admin POP / AWB corrections | active Admin checks, reason, revisions/events, stale versions | No confirmed correction authorization bypass |
-| Additive cashless submission | normalized distinct AWBs; unique active evidence; payload hash; replay bound to actor/task | No duplicate business effects found in tested replays |
-| Cashless external batch | lane lock, ownership token/hash, event replay hashes, UNKNOWN hold | Deliberately blocks uncertain resend; do not weaken to “retry everything” |
-| Report import / projection | checksum, unique report/AWB, transaction, unique observation/source, newer-snapshot guard | Strong local test evidence; long transaction/history risks TA-06 |
-| Customer identity / matching | exact codes/verified aliases, scopes, candidate-only fuzzy results, conflict states, decision history | Preserve independent identity/account/source/pickup evidence |
-| Late reports | retained source observations and independent reconciliation | Tested late data invalidation does not rewrite finalized POP |
-| Manifest delivery | immutable snapshot/hash, revalidation before send, uncertain-send guard | Sender recovery exists for manifests; receipt path differs (TA-09) |
+| Workflow                       | Existing guard                                                                                        | Remaining assessment                                                                               |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Assignment / takeover          | locked actor/task, expected owner/version, terminal/execution guards, events                          | Existing sequential conflict tests passed; real MySQL interleavings not run                        |
+| POP finalization               | task lock, unique proof/submission, capture hash, visit prerequisite, file cleanup                    | Preserve; lock-order issue with nested cashless capture is TA-07                                   |
+| Handover creation / membership | sorted locked tasks, unique membership, atomic rejection, submission key                              | No double-membership defect established; repeated reads TA-02                                      |
+| Retail verification / closure  | session/item/task locks, version, POP revision baseline, discrepancy notes                            | No silent baseline rewrite found; reverse lock ordering with POP correction needs MySQL regression |
+| Admin POP / AWB corrections    | active Admin checks, reason, revisions/events, stale versions                                         | No confirmed correction authorization bypass                                                       |
+| Additive cashless submission   | normalized distinct AWBs; unique active evidence; payload hash; replay bound to actor/task            | No duplicate business effects found in tested replays                                              |
+| Cashless external batch        | lane lock, ownership token/hash, event replay hashes, UNKNOWN hold                                    | Deliberately blocks uncertain resend; do not weaken to “retry everything”                          |
+| Report import / projection     | checksum, unique report/AWB, transaction, unique observation/source, newer-snapshot guard             | Strong local test evidence; long transaction/history risks TA-06                                   |
+| Customer identity / matching   | exact codes/verified aliases, scopes, candidate-only fuzzy results, conflict states, decision history | Preserve independent identity/account/source/pickup evidence                                       |
+| Late reports                   | retained source observations and independent reconciliation                                           | Tested late data invalidation does not rewrite finalized POP                                       |
+| Manifest delivery              | immutable snapshot/hash, revalidation before send, uncertain-send guard                               | Sender recovery exists for manifests; receipt path differs (TA-09)                                 |
 
 CreateSession same-key replay checks actor and returns the existing session rather than accepting a new membership payload. The mobile client freezes submission attempts. No changed-payload membership corruption was demonstrated; a stronger explicit payload hash could be considered only if the contract later requires it, not as an invented business rule.
 
@@ -43,4 +43,3 @@ Detailed scenarios, minimum fixes, effort and regression cases are in findings.m
 Controllers generally delegate mutations to Actions and use Form Requests or explicit validated allowlists. Inline validation is not itself a defect. Models contain focused relationships, effective-revision projection and capability helpers. Guarded=['id'] is broad, but reviewed HTTP mutation boundaries restrict fields; it is not evidence of a mass-assignment exploit.
 
 The monolith's shared database transactions are valuable for closely coupled pickup, proof and handover rules. Do not replace them with asynchronous cross-service transactions, introduce blanket eager loading or split the matcher into generic strategy layers as part of this roadmap. Fix demonstrated call-path issues in small steps with existing business tests.
-

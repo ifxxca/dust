@@ -51,7 +51,7 @@ class SuggestJneCustomers
             if (abs(mb_strlen($registered) - mb_strlen($name)) > $maximumDistance) {
                 continue;
             }
-            $distance = levenshtein($name, $registered);
+            $distance = $this->distance($name, $registered);
             if ($distance <= $maximumDistance) {
                 $matches[] = ['customer_id' => $alias->customer_id, 'customer_code' => $alias->customer->customer_code,
                     'customer_name' => $alias->customer->name, 'alias_id' => $alias->id, 'registered_name' => $alias->shipper_name,
@@ -70,5 +70,22 @@ class SuggestJneCustomers
     private function fold(string $name): string
     {
         return preg_replace('/[^\pL\pN]/u', '', JneShipperAlias::normalize($name)) ?? '';
+    }
+
+    private function distance(string $name, string $registered): int
+    {
+        $distance = levenshtein($name, $registered);
+        if ($distance !== 2 || mb_strlen($name) !== mb_strlen($registered)) {
+            return $distance;
+        }
+        $letters = mb_str_split($name);
+        $expected = mb_str_split($registered);
+        $changed = array_keys(array_filter($letters, fn (string $letter, int $index): bool => $letter !== $expected[$index], ARRAY_FILTER_USE_BOTH));
+        if (count($changed) === 2 && $changed[1] === $changed[0] + 1
+            && $letters[$changed[0]] === $expected[$changed[1]] && $letters[$changed[1]] === $expected[$changed[0]]) {
+            return 1;
+        }
+
+        return $distance;
     }
 }

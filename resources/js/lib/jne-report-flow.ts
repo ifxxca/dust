@@ -1,4 +1,7 @@
+import type { ReportResultKind } from '@/lib/scraping';
+
 export type ReportProcessing = {
+    result_kind?: ReportResultKind;
     status: string;
 
     import_status: string;
@@ -7,12 +10,17 @@ export type ReportProcessing = {
 };
 
 export function reportStage(report: ReportProcessing) {
+    if (report.result_kind === 'INCOMPLETE')
+        return { label: 'Hasil belum lengkap', issue: true };
     if (
         ['FAILED', 'NEEDS_ATTENTION'].includes(report.status) ||
         report.import_status === 'FAILED' ||
         report.projection_status === 'FAILED'
     )
         return { label: 'Perlu tindakan', issue: true };
+
+    if (report.result_kind === 'EMPTY' || report.status === 'NO_DATA')
+        return { label: 'Kosong terkonfirmasi', issue: false };
 
     if (report.status === 'COMPLETED') {
         if (

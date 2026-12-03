@@ -14,7 +14,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
             {status === 'verification-link-sent' && (
                 <div
                     role="status"
-                    className="mb-4 text-center text-sm font-medium text-green-700 dark:text-green-400"
+                    className="mb-4 text-center text-sm font-medium text-success"
                 >
                     Tautan verifikasi baru telah dikirim ke alamat email Anda.
                 </div>

@@ -122,7 +122,7 @@ class PickupAutomationController extends Controller
                 'verified_at' => $task->handoverItem?->effectiveValues()['verified_at'] ?? null, 'imported_at' => $importedAt,
                 'warehouse_needs_review' => $task->handoverItem?->needsReview() ?? false,
             ],
-            'reconciliation' => $reconciliation === null ? null : [...(is_array($reconciliation) ? $reconciliation : $reconciliation->toArray()), 'evidence' => ['coverage' => data_get($reconciliation, 'evidence.coverage')]],
+            'reconciliation' => $reconciliation === null ? null : [...$reconciliation->toArray(), 'evidence' => ['coverage' => data_get($reconciliation, 'evidence.coverage')]],
             'delivery_attention' => $deliveryAttention,
             'shipment_query' => $shipmentQuery,
             'shipments' => JneShipment::where(fn ($query) => $query->where('pickup_task_id', $task->id)->orWhereIn('id', $candidateIds))->where(fn ($owner) => $owner->whereNull('pickup_task_id')->orWhere('pickup_task_id', $task->id))->orderBy('awb')->paginate(50)->through(fn (JneShipment $row): array => $row->only(['id', 'awb', 'version', 'pickup_task_id', 'category', 'category_status', 'match_status', 'customer_match_status'])),
@@ -133,7 +133,7 @@ class PickupAutomationController extends Controller
             'excluded' => DB::table('pickup_awb_exclusions')->where('pickup_awb_exclusions.pickup_task_id', $task->id)->join('jne_shipments', 'jne_shipments.id', '=', 'jne_shipment_id')->select('jne_shipments.id', 'awb', 'version', 'category', 'reason', 'jne_shipments.pickup_task_id')->orderBy('awb')->paginate(20, ['*'], 'excluded_page'),
             'manifests' => PickupAwbManifest::where('pickup_task_id', $task->id)->with('deliveries')->orderByDesc('revision')->paginate(10, ['*'], 'manifest_page'),
             'preference' => CustomerAwbDeliveryPreference::effectiveForCustomer($task->customer_id)?->deliverySettings(),
-            'history' => DB::table('pickup_processing_reconciliation_events')->where('pickup_task_id', $task->id)->orderByDesc('revision')->paginate(10, ['*'], 'history_page')->through(function (object $event): object {
+            'history' => DB::table('pickup_processing_reconciliation_events')->where('pickup_task_id', $task->id)->orderByDesc('revision')->paginate(10, ['*'], 'history_page')->through(function (\stdClass $event): \stdClass {
                 $event->snapshot = json_encode(QueryReconciliationWorkspace::historySummary(json_decode($event->snapshot, true, flags: JSON_THROW_ON_ERROR)), JSON_THROW_ON_ERROR);
 
                 return $event;
@@ -182,14 +182,14 @@ class PickupAutomationController extends Controller
                 'scheduled_at' => $members->min('scheduled_at'), 'visited_at' => $members->min('proof.picked_up_at'), 'finalized_at' => $final ? $members->max('proof.finalized_at') : null,
                 'verified_at' => $verified ? $members->map(fn ($member) => $member->handoverItem->effectiveValues()['verified_at'] ?? null)->max() : null,
                 'imported_at' => ReportJob::whereIn('id', (clone $query)->select('latest_report_job_id'))->max('imported_at'), 'warehouse_needs_review' => ! $verified],
-            'reconciliation' => $reconciliation === null ? null : [...(is_array($reconciliation) ? $reconciliation : $reconciliation->toArray()), 'evidence' => ['coverage' => data_get($reconciliation, 'evidence.coverage')]], 'delivery_attention' => $attention, 'business_date' => $date, 'shipment_query' => '',
+            'reconciliation' => $reconciliation === null ? null : [...$reconciliation, 'evidence' => ['coverage' => data_get($reconciliation, 'evidence.coverage')]], 'delivery_attention' => $attention, 'business_date' => $date, 'shipment_query' => '',
             'shipments' => (clone $query)->orderBy('awb')->paginate(50, $columns),
             'assigned_shipments' => (clone $query)->whereIn('pickup_task_id', $ids)->orderBy('awb')->paginate(20, $columns, 'attached_page'),
             'pending_items' => PickupPendingItem::whereIn('pickup_task_id', $ids)->with('shipment:id,awb')->orderByDesc('id')->paginate(20, ['*'], 'pending_page'),
             'excluded' => $empty(), 'review_events' => $empty(),
             'manifests' => $manifests->orderByDesc('id')->paginate(10, ['*'], 'manifest_page'),
             'preference' => CustomerAwbDeliveryPreference::effectiveForCustomer($customer->id)?->deliverySettings(),
-            'history' => DB::table('pickup_customer_reconciliation_events')->where('customer_reconciliation_id', $group?->id)->orderByDesc('revision')->paginate(10, ['*'], 'history_page')->through(function (object $event): object {
+            'history' => DB::table('pickup_customer_reconciliation_events')->where('customer_reconciliation_id', $group?->id)->orderByDesc('revision')->paginate(10, ['*'], 'history_page')->through(function (\stdClass $event): \stdClass {
                 $event->snapshot = json_encode(QueryReconciliationWorkspace::historySummary(json_decode($event->snapshot, true, flags: JSON_THROW_ON_ERROR)), JSON_THROW_ON_ERROR);
 
                 return $event;

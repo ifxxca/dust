@@ -1,3 +1,5 @@
+import { Area, AreaChart } from 'recharts';
+import { ChartContainer } from '@/components/ui/chart';
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import DataTable from '@/components/data-table';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -77,37 +79,29 @@ function Sparkline({
     label: string;
     color: string;
 }) {
-    const highest = Math.max(...values, 1);
-    const points = values
-        .map(
-            (value, index) =>
-                `${3 + index * 14},${28 - (value / highest) * 23}`,
-        )
-        .join(' ');
     return (
-        <svg
-            viewBox="0 0 90 32"
+        <ChartContainer
+            config={{ value: { label, color: 'var(--primary)' } }}
             className={`h-7 w-16 shrink-0 ${color}`}
-            role="img"
             aria-label={`${label}: ${values.join(', ')}`}
         >
-            <title>{`${label}: ${values.join(', ')}`}</title>
-            <polygon
-                points={`3,31 ${points} 87,31`}
-                fill="currentColor"
-                opacity="0.08"
-            />
-            <polyline
-                points={points}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-            />
-        </svg>
+            <AreaChart
+                accessibilityLayer
+                data={values.map((value) => ({ value }))}
+            >
+                <Area
+                    dataKey="value"
+                    stroke="currentColor"
+                    fill="currentColor"
+                    fillOpacity={0.08}
+                    dot={false}
+                    isAnimationActive={false}
+                />
+            </AreaChart>
+        </ChartContainer>
     );
 }
+
 export default function RoleDashboard({
     operationalDate,
     timezone,
@@ -137,10 +131,10 @@ export default function RoleDashboard({
         trends.picked_up_today,
     ];
     const colors = [
-        'text-blue-600 dark:text-blue-300',
-        'text-amber-600 dark:text-amber-300',
-        'text-blue-600 dark:text-blue-300',
-        'text-emerald-600 dark:text-emerald-300',
+        'text-primary',
+        'text-warning',
+        'text-primary',
+        'text-success',
     ];
     const format = (value: string) =>
         new Date(value).toLocaleString('id-ID', {
@@ -466,7 +460,7 @@ export default function RoleDashboard({
                                                 header: 'Discrepancy',
                                                 hideable: false,
                                                 className: (session) =>
-                                                    `px-3 py-3 tabular-nums ${session.discrepancy_count > 0 ? 'font-semibold text-rose-600 dark:text-rose-300' : ''}`,
+                                                    `px-3 py-3 tabular-nums ${session.discrepancy_count > 0 ? 'font-semibold text-destructive' : ''}`,
                                                 cell: (session) => (
                                                     <>
                                                         {
@@ -562,7 +556,7 @@ export default function RoleDashboard({
                                                         Discrepancy
                                                     </dt>
                                                     <dd
-                                                        className={`mt-1 text-base font-semibold ${session.discrepancy_count > 0 ? 'text-rose-600 dark:text-rose-300' : ''}`}
+                                                        className={`mt-1 text-base font-semibold ${session.discrepancy_count > 0 ? 'text-destructive' : ''}`}
                                                     >
                                                         {
                                                             session.discrepancy_count
@@ -599,9 +593,9 @@ export default function RoleDashboard({
                 </Card>
             )}
             {!isRetail && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs dark:border-amber-900 dark:bg-amber-950/50">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/20 bg-warning/10 px-4 py-3 text-xs">
                     <p className="flex min-w-0 flex-1 items-start gap-2 leading-5">
-                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                         <span>
                             <span className="font-semibold">
                                 {stats.no_packages_today}

@@ -89,7 +89,7 @@ export function ResultMetrics({
                         {label}
                     </p>
                     <p
-                        className={`mt-2 text-2xl font-semibold tabular-nums ${key === 'discrepancy' && summary[key] ? 'text-amber-700 dark:text-amber-300' : ''}`}
+                        className={`mt-2 text-2xl font-semibold tabular-nums ${key === 'discrepancy' && summary[key] ? 'text-warning' : ''}`}
                     >
                         {(summary[key] ?? 0).toLocaleString('id-ID')}
                     </p>
@@ -115,7 +115,7 @@ export function ResultStatus({
             variant="outline"
             className={
                 warning
-                    ? 'border-amber-400 text-amber-800 dark:text-amber-300'
+                    ? 'border-warning/20 text-warning'
                     : 'text-muted-foreground'
             }
         >

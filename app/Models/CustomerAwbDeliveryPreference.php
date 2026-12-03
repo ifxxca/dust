@@ -15,7 +15,7 @@ class CustomerAwbDeliveryPreference extends Model
 
     public static function fromCustomer(Customer $customer): self
     {
-        $additional = config('pickup.email_recipients.enabled') ? ($customer->additional_emails ?? []) : [];
+        $additional = config('pickup.email_recipients.enabled') ? ($customer->getAttribute('additional_emails') ?? []) : [];
 
         $preference = new self(['customer_id' => $customer->id, 'enabled' => $customer->is_active,
             'channel' => 'email', 'recipient' => $customer->email,
@@ -46,7 +46,7 @@ class CustomerAwbDeliveryPreference extends Model
         $emails = $this->getAttribute('recipients');
         if ($emails === null) {
             $customer = Customer::whereKey($this->customer_id)->first();
-            $additional = config('pickup.email_recipients.enabled') && $customer !== null ? ($customer->additional_emails ?? []) : [];
+            $additional = config('pickup.email_recipients.enabled') && $customer !== null ? ($customer->getAttribute('additional_emails') ?? []) : [];
             if (! is_array($additional)) {
                 return [];
             }

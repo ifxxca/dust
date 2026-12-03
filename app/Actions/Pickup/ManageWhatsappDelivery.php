@@ -23,7 +23,7 @@ class ManageWhatsappDelivery
 
     public function queueReceipt(PickupRecord $record): ?PickupWhatsappDelivery
     {
-        if (! $this->waha->installed() || ! $record->finalized_at) {
+        if (! $this->waha->installed() || blank($record->finalized_at)) {
             return null;
         }
         $task = PickupTask::findOrFail($record->pickup_task_id);

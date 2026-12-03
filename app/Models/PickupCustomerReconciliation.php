@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * @property array<string, array<string, int|null>>|null $categories
+ * @property array{mode: string, included_awbs: list<array<string, mixed>>, categories: array<string, array<string, int|null>>, members: list<array{id: int}>, reviewer: array{id: int|null, name: string}, customer: array<string, mixed>, exception?: array<string, mixed>, version: int, material_fingerprint?: string, ...<string, mixed>}|null $approval_snapshot
  * @property list<string>|null $reasons
- * @property array<string, mixed>|null $evidence
+ * @property array{pickup_task_ids?: list<int>, shipments?: list<array<string, mixed>>, ...<string, mixed>}|null $evidence
  */
 class PickupCustomerReconciliation extends Model
 {

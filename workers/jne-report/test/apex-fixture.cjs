@@ -115,7 +115,9 @@ async function apexFixture(options = {}) {
             ...(options.minimalHistory
                 ? ['fixture-user', createdLabel, 'fixture-user']
                 : ['TEST001', job.date_from, job.date_thru]),
-            ...(options.collectionTotal !== undefined ? [options.collectionTotal] : []),
+            ...(options.collectionTotal !== undefined
+                ? [options.collectionTotal]
+                : []),
         ];
         return (
             '<tr><td>' +
@@ -196,8 +198,12 @@ async function apexFixture(options = {}) {
             }
             if (endpoint === 'upload') {
                 state.uploadAttempts++;
-                const evidence = body.toString().match(/name="collection_evidence"\r\n\r\n([^\r\n]+)/)?.[1];
-                state.collectionEvidence = evidence ? JSON.parse(evidence) : null;
+                const evidence = body
+                    .toString()
+                    .match(/name="collection_evidence"\r\n\r\n([^\r\n]+)/)?.[1];
+                state.collectionEvidence = evidence
+                    ? JSON.parse(evidence)
+                    : null;
                 if (options.uploadFailure)
                     return send('{}', 'application/json', 503);
                 state.uploaded = body.includes(Buffer.from('AWB,ID_ACCOUNT'));

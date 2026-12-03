@@ -211,8 +211,8 @@ export default function JneShipperAliases({
                     className={
                         'flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4 ' +
                         (unresolved > 0
-                            ? 'border-amber-500/30 bg-amber-500/5'
-                            : 'border-emerald-500/30 bg-emerald-500/5')
+                            ? 'border-warning/30 bg-warning/5'
+                            : 'border-success/30 bg-success/5')
                     }
                 >
                     <div className="space-y-1">
@@ -281,7 +281,7 @@ export default function JneShipperAliases({
             {importResult && (
                 <div
                     role="status"
-                    className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm"
+                    className="rounded-md border border-success/30 bg-success/5 p-4 text-sm"
                 >
                     {importResult.inserted} nama ditambahkan.{' '}
                     {importResult.duplicates} baris sudah tercatat dan dilewati.
@@ -407,7 +407,7 @@ export default function JneShipperAliases({
                                 </p>
                                 <CardTitle>{selectedCustomer.name}</CardTitle>
                                 {selectedCustomer.pickup_details_missing && (
-                                    <p className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+                                    <p className="rounded-md border border-warning/30 bg-warning/5 p-3 text-sm">
                                         Identitas customer sudah tersedia untuk
                                         pengelompokan AWB. Lengkapi alamat dan
                                         kontak melalui Kelola customer sebelum

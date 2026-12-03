@@ -6,15 +6,15 @@ Referensi: [audit awal](../audits/reconciliation-current-logic-audit.md). Lapora
 
 **Status M1 setelah verifikasi live: BLOCKED/PARTIAL. Empat ekspor asli berhasil dicocokkan dengan census UI dan 12 AWB dini hari diperiksa, tetapi limit ekspor independen, populasi sumber dan cutoff/snapshot belum terbukti. Tidak ada capability verified atau kontrak operasional yang diaktifkan.**
 
-| Milestone | Status | Gate |
-|---|---|---|
-| M1 Source Completeness | BLOCKED/PARTIAL | Bukti populasi, export limit, tanggal dan snapshot/cutoff sumber asli |
-| M2 Auto-Lock | NOT_STARTED | Gate M1 belum terpenuhi |
-| M3 Runtime Recovery | NOT_STARTED | Tidak mengubah scheduler/worker aktif |
-| M4 Exception Classification | NOT_STARTED | Aturan bisnis existing dipertahankan |
-| M5 Cherry-Picking UX | NOT_STARTED | Tidak ada perubahan frontend |
-| M6 Regression | NOT_STARTED | Hanya regresi terkait M1 dijalankan |
-| M7 Rollout Readiness | NOT_STARTED | Belum ada aktivasi/rollout |
+| Milestone                   | Status          | Gate                                                                  |
+| --------------------------- | --------------- | --------------------------------------------------------------------- |
+| M1 Source Completeness      | BLOCKED/PARTIAL | Bukti populasi, export limit, tanggal dan snapshot/cutoff sumber asli |
+| M2 Auto-Lock                | NOT_STARTED     | Gate M1 belum terpenuhi                                               |
+| M3 Runtime Recovery         | NOT_STARTED     | Tidak mengubah scheduler/worker aktif                                 |
+| M4 Exception Classification | NOT_STARTED     | Aturan bisnis existing dipertahankan                                  |
+| M5 Cherry-Picking UX        | NOT_STARTED     | Tidak ada perubahan frontend                                          |
+| M6 Regression               | NOT_STARTED     | Hanya regresi terkait M1 dijalankan                                   |
+| M7 Rollout Readiness        | NOT_STARTED     | Belum ada aktivasi/rollout                                            |
 
 ## Verifikasi live sumber asli — 13 November 2026
 
@@ -24,14 +24,14 @@ Agent-browser tidak tersedia. Browser terhubung tidak memiliki tab/sesi existing
 
 ### Akses dan scope
 
-| Sumber | Endpoint | Hasil akses |
-|---|---|---|
-| Hybrid PM | 10.20.10.250:8081, aplikasi 113 | Login dan report manual/cashless terbaca |
-| Hybrid Puman | 10.20.10.253:8081, aplikasi 113 | Login dan report manual/cashless terbaca |
-| APEX 01 | dash-ccc01.jne.co.id, aplikasi 105 | Login, parameter mode P, History, unduh artifact existing terbaca |
-| APEX 02 | dash-ccc02.jne.co.id, aplikasi 105 | Login dan History terbaca |
-| APEX 03 | dash-ccc03.jne.co.id, aplikasi 105 | Login dan History terbaca |
-| APEX 04 | dash-ccc04.jne.co.id, aplikasi 105 | Endpoint merespons; login belum terverifikasi, tidak diulang dengan tebakan kredensial |
+| Sumber       | Endpoint                           | Hasil akses                                                                            |
+| ------------ | ---------------------------------- | -------------------------------------------------------------------------------------- |
+| Hybrid PM    | 10.20.10.250:8081, aplikasi 113    | Login dan report manual/cashless terbaca                                               |
+| Hybrid Puman | 10.20.10.253:8081, aplikasi 113    | Login dan report manual/cashless terbaca                                               |
+| APEX 01      | dash-ccc01.jne.co.id, aplikasi 105 | Login, parameter mode P, History, unduh artifact existing terbaca                      |
+| APEX 02      | dash-ccc02.jne.co.id, aplikasi 105 | Login dan History terbaca                                                              |
+| APEX 03      | dash-ccc03.jne.co.id, aplikasi 105 | Login dan History terbaca                                                              |
+| APEX 04      | dash-ccc04.jne.co.id, aplikasi 105 | Endpoint merespons; login belum terverifikasi, tidak diulang dengan tebakan kredensial |
 
 Hybrid memakai scope **seluruh user** pada masing-masing server, tanggal kalender dan filter jenis report yang sudah diperiksa setelah Reset. Account APEX dicatat memakai alias, bukan identitas customer: `APEX_P_EXISTING_01` untuk sampel yang dapat diunduh dan `HYBRID_MANUAL_ACCOUNT` untuk pembanding dengan account yang sama seperti enrichment manual Puman.
 
@@ -40,11 +40,11 @@ Hybrid memakai scope **seluruh user** pada masing-masing server, tanggal kalende
 Tanggal 26 Oktober dipakai untuk Puman dan kasus kosong/gagal PM. Tanggal 12 November dipakai sebagai sampel PM yang berisi data.
 
 | Sumber | Kategori | Kalender sumber | CSV / AWB unik | Census UI terminal | Selisih set UI–CSV |
-|---|---|---|---:|---:|---:|
-| Puman | Manual | 2026-10-26 | 588 / 588 | 588 | 0 |
-| Puman | Cashless | 2026-10-26 | 985 / 985 | 985 | 0 |
-| PM | Manual | 2026-11-12 | 405 / 405 | 405 | 0 |
-| PM | Cashless | 2026-11-12 | 664 / 664 | 664 | 0 |
+| ------ | -------- | --------------- | -------------: | -----------------: | -----------------: |
+| Puman  | Manual   | 2026-10-26      |      588 / 588 |                588 |                  0 |
+| Puman  | Cashless | 2026-10-26      |      985 / 985 |                985 |                  0 |
+| PM     | Manual   | 2026-11-12      |      405 / 405 |                405 |                  0 |
+| PM     | Cashless | 2026-11-12      |      664 / 664 |                664 |                  0 |
 
 Sesudah reset, tanggal/user/filter form dibaca kembali. Pagination asli berupa `1 - 50` atau `1 - 15`, **tanpa total N**. Ukuran halaman uji dibesarkan secara terbatas menjadi 1.000 melalui protokol IR yang terlihat pada client resmi. Keempat sampel berakhir pada halaman terminal tanpa Next. Sel aggregate/Count dikecualikan; semua AWB dan checksum set dibandingkan dengan seluruh CSV, bukan hanya jumlahnya. Setelah pemeriksaan, tampilan IR di-reset kembali.
 
@@ -78,15 +78,15 @@ History asli pada ketiga endpoint yang terautentikasi tidak memiliki total AWB, 
 
 VERIFIED pada census sampel berarti set UI/CSV sampel cocok. Kolom berikut menilai kemampuan sumber secara umum yang dibutuhkan untuk automatic full coverage, sehingga tidak dinaikkan hanya dari keberhasilan sampel.
 
-| Source | Category | Population Proven | Export Proven | Date Proven | Cutoff Proven | Result |
-|---|---|---|---|---|---|---|
-| Hybrid PM | Manual | INCONCLUSIVE | INCONCLUSIVE | INCONCLUSIVE | NOT_VERIFIED | INCONCLUSIVE |
-| Hybrid PM | Cashless | INCONCLUSIVE | INCONCLUSIVE | INCONCLUSIVE | NOT_VERIFIED | INCONCLUSIVE |
-| Hybrid Puman | Manual | INCONCLUSIVE | INCONCLUSIVE | INCONCLUSIVE | NOT_VERIFIED | INCONCLUSIVE |
-| Hybrid Puman | Cashless | INCONCLUSIVE | INCONCLUSIVE | INCONCLUSIVE | NOT_VERIFIED | INCONCLUSIVE |
-| APEX 01 | Manual | NOT_VERIFIED | NOT_VERIFIED | INCONCLUSIVE | NOT_VERIFIED | NOT_VERIFIED |
-| APEX 01 | Cashless | NOT_VERIFIED | NOT_VERIFIED | INCONCLUSIVE | NOT_VERIFIED | NOT_VERIFIED |
-| APEX 01 | CSS / Orion | INCONCLUSIVE | INCONCLUSIVE | INCONCLUSIVE | NOT_VERIFIED | INCONCLUSIVE |
+| Source       | Category    | Population Proven | Export Proven | Date Proven  | Cutoff Proven | Result       |
+| ------------ | ----------- | ----------------- | ------------- | ------------ | ------------- | ------------ |
+| Hybrid PM    | Manual      | INCONCLUSIVE      | INCONCLUSIVE  | INCONCLUSIVE | NOT_VERIFIED  | INCONCLUSIVE |
+| Hybrid PM    | Cashless    | INCONCLUSIVE      | INCONCLUSIVE  | INCONCLUSIVE | NOT_VERIFIED  | INCONCLUSIVE |
+| Hybrid Puman | Manual      | INCONCLUSIVE      | INCONCLUSIVE  | INCONCLUSIVE | NOT_VERIFIED  | INCONCLUSIVE |
+| Hybrid Puman | Cashless    | INCONCLUSIVE      | INCONCLUSIVE  | INCONCLUSIVE | NOT_VERIFIED  | INCONCLUSIVE |
+| APEX 01      | Manual      | NOT_VERIFIED      | NOT_VERIFIED  | INCONCLUSIVE | NOT_VERIFIED  | NOT_VERIFIED |
+| APEX 01      | Cashless    | NOT_VERIFIED      | NOT_VERIFIED  | INCONCLUSIVE | NOT_VERIFIED  | NOT_VERIFIED |
+| APEX 01      | CSS / Orion | INCONCLUSIVE      | INCONCLUSIVE  | INCONCLUSIVE | NOT_VERIFIED  | INCONCLUSIVE |
 
 Blocker tepatnya: konfigurasi limit ekspor/definisi populasi di sisi sumber belum tersedia pada role ini; tidak ada upstream count di luar engine report yang mengesahkan seluruh populasi; belum ada jaminan snapshot/cutoff intraday; artifact APEX pembanding yang sesuai tidak lagi dapat diunduh. Fallback konservatif tetap menahan UNKNOWN/pending, bukan mengesahkan FULL setelah timeout atau semata-mata menunggu pergantian hari.
 
@@ -134,11 +134,11 @@ History mengorelasikan artifact, parameter dan link; download menunggu stream tu
 
 SELECT pada database terhubung, hanya artifact COMPLETED/IMPORTED/PROJECTED:
 
-| Jenis | Baris bukti | AWB unik | Account |
-|---|---:|---:|---:|
-| APEX customer mode P | 15.299 | 15.299 | 36 |
-| Hybrid combined mode A | 89.788 | 39.509 | 24 |
-| APEX unresolved mode A | 63.116 | 7.757 | 44 |
+| Jenis                  | Baris bukti | AWB unik | Account |
+| ---------------------- | ----------: | -------: | ------: |
+| APEX customer mode P   |      15.299 |   15.299 |      36 |
+| Hybrid combined mode A |      89.788 |   39.509 |      24 |
+| APEX unresolved mode A |      63.116 |    7.757 |      44 |
 
 Perbandingan lama seluruh artifact tersimpan menemukan 0 overlap pada AWB+account. Karena account/rentang/cutoff tidak dikendalikan, angka ini **tidak digunakan sebagai bukti ketidakkompatibelan atau pembuktian cakupan**. Hasil verifikasi live dan pembanding account yang benar dijelaskan di atas.
 
@@ -206,25 +206,25 @@ Setelah midnight, kalender D+1 wajib walaupun belum ada AWB dini hari diketahui.
 
 ## Perubahan file
 
-| File | Perubahan |
-|---|---|
-| app/Actions/Reports/AssessJneCollectionProof.php | Validator bukti, export assessment, hash isi file dan capability gate |
-| app/Actions/Reports/AssessJneReportCollection.php | Kontrak saja tidak cukup; proof/capability/account/count wajib |
-| app/Actions/Pickup/AssessPickupReportCoverage.php | Cakupan kategori POP efektif, reuse diagnostics tanpa query tambahan per kategori |
-| app/Actions/Reports/ManageJneEvidenceRules.php | Tolak aktivasi kemampuan source/account yang belum disahkan |
-| app/Actions/Reports/ManageReportJobs.php | Bukti dalam transaksi existing, replay immutable dan toleran urutan key JSON |
-| app/Http/Controllers/InternalReportJobController.php | Bukti upload opsional, bounded dan tervalidasi |
-| app/Actions/Reports/CombineHybridReports.php | Penilaian export child pada manifest UNKNOWN |
-| config/jne-reports.php | Registry kosong, tanpa perubahan env/flag |
-| workers/jne-report/src/hybrid.mjs | Readback setelah reset, observasi scope/total sebelum/sesudah |
-| workers/jne-report/src/hybrid-jobs.mjs, src/api.mjs | Meneruskan bukti bersama file |
-| workers/jne-report/src/apex.mjs, src/worker.mjs | Observasi History/total opsional mode P |
-| tests/Feature/JneCollectionProofTest.php | 26 kasus tambahan termasuk jalur HTTP upload–import–projection–coverage |
-| tests/Feature/JneSourceCompletenessRecoveryTest.php | Fixture mengikuti gate baru, guard existing dipertahankan |
-| tests/Fixtures/pickup-automation.php | Capability/proof sintetik eksplisit hanya pada test |
-| tests/Feature/PickupCodeDateMatchingTest.php | Ekspektasi legacy lock tanpa coverage dikoreksi; 17 AWB tetap MATCHED |
-| workers/jne-report/test/hybrid-fixture.mjs, hybrid.test.mjs, apex-fixture.cjs, worker.test.mjs | Fixture IR/History lokal dan enam test tambahan |
-| Dokumen ini | Hasil dan prosedur pembuktian eksternal |
+| File                                                                                           | Perubahan                                                                         |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| app/Actions/Reports/AssessJneCollectionProof.php                                               | Validator bukti, export assessment, hash isi file dan capability gate             |
+| app/Actions/Reports/AssessJneReportCollection.php                                              | Kontrak saja tidak cukup; proof/capability/account/count wajib                    |
+| app/Actions/Pickup/AssessPickupReportCoverage.php                                              | Cakupan kategori POP efektif, reuse diagnostics tanpa query tambahan per kategori |
+| app/Actions/Reports/ManageJneEvidenceRules.php                                                 | Tolak aktivasi kemampuan source/account yang belum disahkan                       |
+| app/Actions/Reports/ManageReportJobs.php                                                       | Bukti dalam transaksi existing, replay immutable dan toleran urutan key JSON      |
+| app/Http/Controllers/InternalReportJobController.php                                           | Bukti upload opsional, bounded dan tervalidasi                                    |
+| app/Actions/Reports/CombineHybridReports.php                                                   | Penilaian export child pada manifest UNKNOWN                                      |
+| config/jne-reports.php                                                                         | Registry kosong, tanpa perubahan env/flag                                         |
+| workers/jne-report/src/hybrid.mjs                                                              | Readback setelah reset, observasi scope/total sebelum/sesudah                     |
+| workers/jne-report/src/hybrid-jobs.mjs, src/api.mjs                                            | Meneruskan bukti bersama file                                                     |
+| workers/jne-report/src/apex.mjs, src/worker.mjs                                                | Observasi History/total opsional mode P                                           |
+| tests/Feature/JneCollectionProofTest.php                                                       | 26 kasus tambahan termasuk jalur HTTP upload–import–projection–coverage           |
+| tests/Feature/JneSourceCompletenessRecoveryTest.php                                            | Fixture mengikuti gate baru, guard existing dipertahankan                         |
+| tests/Fixtures/pickup-automation.php                                                           | Capability/proof sintetik eksplisit hanya pada test                               |
+| tests/Feature/PickupCodeDateMatchingTest.php                                                   | Ekspektasi legacy lock tanpa coverage dikoreksi; 17 AWB tetap MATCHED             |
+| workers/jne-report/test/hybrid-fixture.mjs, hybrid.test.mjs, apex-fixture.cjs, worker.test.mjs | Fixture IR/History lokal dan enam test tambahan                                   |
+| Dokumen ini                                                                                    | Hasil dan prosedur pembuktian eksternal                                           |
 
 QueryReconciliationWorkspace dari putaran sebelumnya tetap memakai assessor yang sama; tidak ada perubahan tambahan UI. Banyak perubahan working tree sudah ada sebelum tugas ini dan tidak direset/commit.
 
@@ -237,16 +237,16 @@ JneCollectionProofTest, JneSourceCompletenessRecoveryTest, JneConfiguredIdentity
 
 Node: node --test test/*.test.mjs, 190 kasus, sekitar 90 detik. Sesudah fixture label terpisah diperbaiki agar menyerupai markup Oracle, subset Hybrid/jobs diuji ulang: 39 PASS, 0 FAIL/SKIP.
 
-| Matriks M1 | Bukti test |
-|---|---|
-| Full/truncated Hybrid export | Count upstream vs CSV, ukuran halaman berbeda, range mustahil/unknown, filter tersisa |
-| Missing/failed child | Combined/split/pipeline memeriksa komposisi, checksum, readiness dan kegagalan |
-| Zero rows | Marker asli dibedakan dari bukti kosong tidak sah/header sintetis |
-| Full/subset APEX | Full bersyarat dengan capability/proof fixture; A/list tetap subset |
-| Account/shared account | Account bukan identitas customer; origin/scope/national/kategori salah ditahan |
-| Date/cutoff | Midnight memerlukan D+1; timestamp/freshness invalid ditolak |
-| Replay/late/conflict | Import/upload idempoten, proof immutable, latest attempt, snapshot/late discrepancy existing |
-| Missing contract/capability | Tidak full, aktivasi ditolak |
+| Matriks M1                   | Bukti test                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Full/truncated Hybrid export | Count upstream vs CSV, ukuran halaman berbeda, range mustahil/unknown, filter tersisa        |
+| Missing/failed child         | Combined/split/pipeline memeriksa komposisi, checksum, readiness dan kegagalan               |
+| Zero rows                    | Marker asli dibedakan dari bukti kosong tidak sah/header sintetis                            |
+| Full/subset APEX             | Full bersyarat dengan capability/proof fixture; A/list tetap subset                          |
+| Account/shared account       | Account bukan identitas customer; origin/scope/national/kategori salah ditahan               |
+| Date/cutoff                  | Midnight memerlukan D+1; timestamp/freshness invalid ditolak                                 |
+| Replay/late/conflict         | Import/upload idempoten, proof immutable, latest attempt, snapshot/late discrepancy existing |
+| Missing contract/capability  | Tidak full, aktivasi ditolak                                                                 |
 
 Satu test lama awalnya gagal karena mengharapkan lock/manifest ketika coverage=false dan kontrak tidak ada. Itu bertentangan dengan acceptance M1. Test sekarang memastikan 17 AWB dan jumlah tetap cocok, tetapi lock/manifests ditahan dan customer-day WAITING_DATA. Kode lock tidak diubah untuk memenuhi assertion.
 
@@ -273,17 +273,17 @@ Login, report read-only, Reset dan download sudah diizinkan serta dijalankan pad
 
 ## Acceptance dan kesiapan
 
-| Kriteria | Hasil |
-|---|---|
-| Full coverage asli untuk semua required source/category | BLOCKED: belum ada source tersertifikasi |
-| Hybrid tidak dipalsukan full | PASS lokal; export/enrichment bukan full coverage |
-| APEX authoritative hanya jika terbukti | PASS lokal; capability+contract+artifact proof wajib |
-| Date/cutoff/readiness/representation | PASS pada regresi terisolasi |
-| Pending/failed/subset/truncation tidak full | PASS pada matriks M1 |
-| Aktivasi hanya untuk kemampuan disahkan | PASS lokal; registry produksi kosong |
-| Traceability/idempotency | PASS pada endpoint/assessor/manifest |
-| Regresi terkait yang diketahui | 391 kasus terpilih lulus; suite penuh/UAT seluruh sumber belum dijalankan |
-| Aman mulai M2 | **Belum melewati gate M1** |
+| Kriteria                                                | Hasil                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Full coverage asli untuk semua required source/category | BLOCKED: belum ada source tersertifikasi                                  |
+| Hybrid tidak dipalsukan full                            | PASS lokal; export/enrichment bukan full coverage                         |
+| APEX authoritative hanya jika terbukti                  | PASS lokal; capability+contract+artifact proof wajib                      |
+| Date/cutoff/readiness/representation                    | PASS pada regresi terisolasi                                              |
+| Pending/failed/subset/truncation tidak full             | PASS pada matriks M1                                                      |
+| Aktivasi hanya untuk kemampuan disahkan                 | PASS lokal; registry produksi kosong                                      |
+| Traceability/idempotency                                | PASS pada endpoint/assessor/manifest                                      |
+| Regresi terkait yang diketahui                          | 391 kasus terpilih lulus; suite penuh/UAT seluruh sumber belum dijalankan |
+| Aman mulai M2                                           | **Belum melewati gate M1**                                                |
 
 Tidak ada perubahan data operasional, POP/handover final, ownership, audit historis atau snapshot. Verifikasi live hanya memakai login/report read-only yang diizinkan; tidak ada Process/upload, migration operasional, aktivasi kontrak, backfill, collector massal, email, restart, deploy, commit atau push.
 

@@ -176,7 +176,7 @@ export default function PickupProof({
                         recipients={proof.receipt.recipient_statuses}
                     />
                     {proof.receipt.last_error && (
-                        <p className="text-sm text-amber-700 dark:text-amber-300">
+                        <p className="text-sm text-warning">
                             {proof.receipt.last_error}
                         </p>
                     )}

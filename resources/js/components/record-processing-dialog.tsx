@@ -281,7 +281,7 @@ export default function RecordProcessingDialog({
                             Total deklarasi sistem ini: {total}.{' '}
                             {row?.received_quantity != null &&
                                 total > row.received_quantity && (
-                                    <span className="text-amber-800 dark:text-amber-300">
+                                    <span className="text-warning">
                                         Melebihi Retail; akan ditandai untuk
                                         rekonsiliasi, tanpa mengubah jumlah.
                                     </span>
@@ -341,10 +341,7 @@ export default function RecordProcessingDialog({
                             </p>
                         )}
                         {stale && (
-                            <p
-                                role="alert"
-                                className="text-sm text-amber-800 dark:text-amber-300"
-                            >
+                            <p role="alert" className="text-sm text-warning">
                                 Baseline berubah. Tinjau ulang; jumlah dan
                                 alasan tetap tersimpan.
                             </p>

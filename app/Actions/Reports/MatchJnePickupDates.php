@@ -27,12 +27,12 @@ class MatchJnePickupDates
             $decision = $decisions[$source->id] ?? [];
             $job = $source->reportJob;
             $contract = $contracts->get(JneSourceContract::key($job->source, $job->report_type));
-            $registeredPrefix = in_array($decision['method'] ?? '', ['SHIPPER_CODE_PREFIX', 'SHIPPER_ALIAS_CODE', 'SHIPPER_BASE_CODE', 'ACCOUNT'], true)
+            $registeredIdentity = in_array($decision['method'] ?? '', ['SHIPPER_CODE_PREFIX', 'SHIPPER_ALIAS_CODE', 'SHIPPER_BASE_CODE', 'SHIPPER_NAME', 'ACCOUNT'], true)
                 && $job->status === 'COMPLETED' && $job->import_status === 'IMPORTED';
             $verifiedColumn = ($decision['method'] ?? '') === 'CUSTOMER_CODE' && $contract !== null
                 && ($contract->definition['pickup_date_column'] ?? null) === 'TGL_ENTRY'
                 && ($contract->definition['automatic_reconciliation'] ?? false) === true;
-            if (($decision['status'] ?? '') !== 'MATCHED' || ! $source->entry_at || (! $registeredPrefix && ! $verifiedColumn)) {
+            if (($decision['status'] ?? '') !== 'MATCHED' || ! $source->entry_at || (! $registeredIdentity && ! $verifiedColumn)) {
                 continue;
             }
             $date = PickupResultPeriod::date($source->entry_at)->toDateString();

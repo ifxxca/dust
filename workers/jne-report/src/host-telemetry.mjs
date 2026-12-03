@@ -58,7 +58,7 @@ export function createHostSampler(
                 idle <= total
                     ? Math.round(1000 * (1 - idle / total)) / 10
                     : null;
-            const { cpu_times, ...metrics } = current;
+            const { cpu_times: _cpuTimes, ...metrics } = current;
             const memory =
                 current.memory_total_bytes > 0
                     ? Math.round(

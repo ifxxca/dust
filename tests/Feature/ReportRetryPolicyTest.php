@@ -112,6 +112,10 @@ test('APEX submission uncertainty fails closed and a pinned History is resumed w
     $checkpoint = route('internal.report-jobs.retry-checkpoint', $job);
     $this->postJson($checkpoint, ['submission_state' => 'uncertain'], retryHeaders(claim: $token))->assertOk();
     $history = ['origin' => 'https://dash-ccc02.jne.co.id', 'id' => '123', 'filename' => 'original.csv', 'created' => '06-NOV-2026 10:00', 'submitted_at' => now()->getTimestampMs()];
+    expect(fn () => app(ReportRetryPolicy::class)->checkpoint($job->fresh(), [
+        'submission_state' => 'history', 'history' => array_diff_key($history, ['filename' => true]),
+    ]))->toThrow(HttpException::class);
+    expect($job->fresh()->retry_submission_state)->toBe('uncertain');
     $this->postJson($checkpoint, ['submission_state' => 'history', 'history' => [...$history, 'origin' => 'https://evil.test']], retryHeaders(claim: $token))->assertUnprocessable();
     $this->postJson($checkpoint, ['submission_state' => 'history', 'history' => $history], retryHeaders(claim: $token))->assertOk();
     $this->postJson($checkpoint, ['submission_state' => 'history', 'history' => [...$history, 'id' => '124']], retryHeaders(claim: $token))->assertConflict();
@@ -289,6 +293,17 @@ test('verified empty customer reports finish without consuming retry attempts on
     $token = retryClaim()->assertOk()->json('data.claim_token');
     retryFailure($job, $token, overrides: ['status' => 'NO_DATA', 'error_message' => 'APEX_NO_DATA: History confirms exact account and period.'])->assertOk()->assertJsonPath('data.status', 'NO_DATA');
     expect($job->refresh()->attempt_count)->toBe(1)->and($job->retry_available_at)->toBeNull()->and($job->retry_final_at)->toBeNull();
+    expect($job->resultKind())->toBe('EMPTY')->and($job->error_message)->toBeNull();
+});
+
+test('partial no-data evidence is incomplete and never triggers an automatic Process resubmission', function () {
+    $job = ReportJob::factory()->create();
+    $token = retryClaim()->assertOk()->json('data.claim_token');
+    retryFailure($job, $token, overrides: ['error_message' => 'APEX_PARTIAL_NO_DATA: Only the first day is empty.'])
+        ->assertOk()->assertJsonPath('data.status', 'NEEDS_ATTENTION');
+
+    expect($job->refresh()->resultKind())->toBe('INCOMPLETE');
+    expect($job->retry_available_at)->toBeNull()->and($job->attempt_count)->toBe(1);
 });
 
 test('retrying reports are failed attempts rather than final failures in Control Center', function () {

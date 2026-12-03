@@ -54,10 +54,11 @@ class QueryCustomerPickupDays
             ->selectRaw("case when g.id is null or g.pickup_count <> b.pickup_count or b.compiled_count <> b.pickup_count or b.min_group_id <> g.id or b.max_group_id <> g.id or b.dirty_count > 0 then 'NOT_EVALUATED' else g.status end as automation_status")
             ->selectRaw('case when g.id is null or g.pickup_count <> b.pickup_count or b.compiled_count <> b.pickup_count or b.min_group_id <> g.id or b.max_group_id <> g.id or b.dirty_count > 0 then 1 else 0 end as input_version, 0 as evaluated_input_version')
             ->selectRaw("coalesce(d.status, case when m.status = 'READY' then 'AWAITING_CONFIGURATION' when m.status = 'FAILED' then 'DOCUMENT_FAILED' when m.status = 'REVIEW' then 'REVIEW' when m.id is not null then 'BUILDING_DOCUMENT' else 'NOT_READY' end) as delivery_status");
-        $query->selectRaw(Schema::hasColumn('pickup_customer_reconciliations', 'approval_snapshot')
+        $hasApprovalSnapshot = Schema::hasColumn('pickup_customer_reconciliations', 'approval_snapshot');
+        $query->selectRaw($hasApprovalSnapshot
             ? "case when g.approval_snapshot is not null then case when g.post_lock_change is not null then 'LOCKED_REVIEW' else 'LOCKED' end else 'PENDING' end as finalization_status"
             : "'PENDING' as finalization_status");
-        $query->selectRaw(Schema::hasColumn('pickup_customer_reconciliations', 'approval_snapshot') ? "g.approval_snapshot ->> '$.mode' as closure_mode" : 'NULL as closure_mode');
+        $query->selectRaw($hasApprovalSnapshot ? "g.approval_snapshot ->> '$.mode' as closure_mode" : 'NULL as closure_mode');
         if (! empty($filters['category'])) {
             $category = $filters['category'];
             $query->where(fn ($present) => $present->where('b.'.$category, '>', 0)->orWhere('g.categories->'.$category.'->confirmed', '>', 0));

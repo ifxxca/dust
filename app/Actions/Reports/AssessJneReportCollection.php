@@ -22,7 +22,7 @@ class AssessJneReportCollection
         }
 
         return collect(array_keys(config('jne-reports.collection_capabilities', [])))
-            ->contains(fn (string $key): bool => str_starts_with($key, $source.':'.$type.':')
+            ->contains(fn (int|string $key): bool => is_string($key) && str_starts_with($key, $source.':'.$type.':')
                 && AssessJneCollectionProof::capability($source, $type, substr($key, strlen($source.':'.$type.':'))) !== null);
     }
 
@@ -33,7 +33,7 @@ class AssessJneReportCollection
         $hybrid = in_array($job->source, ['hybrid', 'roberto', 'nuralamt'], true);
         $subset = ! $hybrid && ($job->report_mode === 'A' || $job->report_type === 'unresolved' || ! empty($parameters['awbs']));
         $evidence = ['report_id' => $job->id, 'source' => $job->source, 'report_type' => $job->report_type,
-            'account' => $job->customer_account, 'date_from' => $job->date_from?->toDateString(), 'date_thru' => $job->date_thru?->toDateString(),
+            'account' => $job->customer_account, 'date_from' => $job->date_from->toDateString(), 'date_thru' => $job->date_thru->toDateString(),
             'checksum' => $job->file_checksum, 'source_checksum' => $job->source_file_checksum,
             'row_count' => $job->row_count, 'imported_awb_count' => $job->imported_awb_count,
             'contract_id' => $contract?->id, 'contract_revision' => $contract?->revision,
@@ -73,7 +73,7 @@ class AssessJneReportCollection
         if (! is_string($job->file_checksum) || ! preg_match('/^[a-f0-9]{64}$/D', $job->file_checksum)) {
             $reasons[] = 'Checksum CSV sumber belum tersedia.';
         }
-        if (! $job->date_from || ! $job->date_thru || $job->date_from->greaterThan($job->date_thru)) {
+        if (blank($job->date_from) || blank($job->date_thru) || $job->date_from->greaterThan($job->date_thru)) {
             $reasons[] = 'Rentang tanggal sumber tidak sah.';
         } else {
             $from = CarbonImmutable::parse($job->date_from->toDateString(), config('jne-reports.source_timezone'))->utc();
@@ -94,7 +94,7 @@ class AssessJneReportCollection
             $reasons[] = 'Cutoff koleksi tidak tersedia, berada di masa depan, atau mendahului tanggal entry pada bukti CSV.';
         }
         $rows = $job->row_count ?? ($job->imported_awb_count + $job->duplicate_awb_count);
-        if ($rows === null || $rows !== $job->imported_awb_count + $job->duplicate_awb_count
+        if ($rows !== $job->imported_awb_count + $job->duplicate_awb_count
             || $job->imported_awb_count !== JneReportAwb::where('report_job_id', $job->id)->count()) {
             $reasons[] = 'Jumlah baris CSV, hasil impor dan bukti AWB tersimpan tidak konsisten.';
         }

@@ -3,7 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import JneReports from '@/pages/jne-reports';
 import JneReportRequests from '@/components/jne-report-requests';
-import { JneRunState, JneHybridSources } from '@/components/jne-run-state';
+import {
+    JneRunState,
+    JneRunResult,
+    JneRunProgress,
+    JneHybridSources,
+} from '@/components/jne-run-state';
 import { reportStage } from './jne-report-flow';
 
 test('a running report waiting upstream does not claim it is still preparing the form', () => {
@@ -98,8 +103,8 @@ test('final Hybrid failures show the last error and used attempts', () => {
 
 test.each([
     ['unresolved', 'Tidak ada AWB jatuh tempo'],
-    ['combined', 'Tidak ada AWB'],
-    ['apex', 'Tidak ada AWB'],
+    ['combined', 'Kosong terkonfirmasi'],
+    ['apex', 'Kosong terkonfirmasi'],
 ])(
     'empty %s runs describe their own selection outcome',
     (report_type, label) => {
@@ -111,7 +116,7 @@ test.each([
 );
 
 test.each([
-    ['ATTENTION', 'Perlu diperiksa'],
+    ['ATTENTION', 'Pemrosesan CSV gagal'],
     ['PROCESSING', 'Memproses CSV APEX'],
     ['READY', 'Siap dimonitor'],
     ['CSV_STORED', 'CSV tersimpan'],
@@ -127,6 +132,90 @@ test.each([
         }
     },
 );
+
+test('a verified empty period finishes without an error callout or unfinished pipeline', () => {
+    const run = {
+        status: 'NO_DATA',
+        report_type: 'apex',
+        result_kind: 'EMPTY' as const,
+    };
+    const html = renderToStaticMarkup(
+        <>
+            <JneRunState run={run} />
+            <JneRunResult run={run} />
+            <JneRunProgress run={run} />
+        </>,
+    );
+    expect(html).toContain('Kosong terkonfirmasi');
+    expect(html).toContain('Tidak memerlukan retry');
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('Tahapan penarikan');
+    expect(html).not.toContain('Gagal');
+});
+
+test('partial empty evidence remains visibly incomplete rather than a technical failure or fully empty result', () => {
+    const run = {
+        status: 'NEEDS_ATTENTION',
+        workflow_stage: 'ATTENTION',
+        result_kind: 'INCOMPLETE' as const,
+        error_message: 'APEX_PARTIAL_NO_DATA: only the first date.',
+    };
+    const html = renderToStaticMarkup(
+        <>
+            <JneRunState run={run} />
+            <JneRunResult run={run} />
+        </>,
+    );
+    expect(html).toContain('Hasil belum lengkap');
+    expect(html).toContain('Periksa History report yang sama');
+    expect(html).not.toContain('Gagal teknis');
+    expect(html).not.toContain('Kosong terkonfirmasi');
+    expect(reportStage({ ...run, import_status: 'NOT_IMPORTED' })).toEqual({
+        label: 'Hasil belum lengkap',
+        issue: true,
+    });
+});
+
+test('an unverified empty-looking response remains a technical failure', () => {
+    const run = {
+        status: 'NEEDS_ATTENTION',
+        workflow_stage: 'ATTENTION',
+        result_kind: 'FAILED' as const,
+        error_message: 'HYBRID_FILTER: No Data Found belum terkonfirmasi.',
+    };
+    const html = renderToStaticMarkup(
+        <>
+            <JneRunState run={run} />
+            <JneRunResult run={run} />
+        </>,
+    );
+    expect(html).toContain('Gagal teknis');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain('HYBRID_FILTER');
+    expect(html).not.toContain('Kosong terkonfirmasi');
+});
+
+test('verified empty Hybrid exports are labeled separately from saved non-empty siblings', () => {
+    const html = renderToStaticMarkup(
+        <JneHybridSources
+            timezone="Asia/Jakarta"
+            sources={[
+                {
+                    id: 1,
+                    source: 'roberto',
+                    report_type: 'cashless',
+                    status: 'SOURCE_SAVED',
+                    result_kind: 'EMPTY',
+                    source_row_count: 0,
+                    awb_count: 0,
+                    error_message: null,
+                },
+            ]}
+        />,
+    );
+    expect(html).toContain('Kosong terkonfirmasi · 0 AWB');
+    expect(html).not.toContain('Gagal teknis');
+});
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,

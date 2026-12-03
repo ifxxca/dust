@@ -7,7 +7,10 @@ import {
 } from './hybrid.mjs';
 import { log, ReportError } from './errors.mjs';
 import { requestHybridService, startHybridService } from './hybrid-service.mjs';
-import { startOperationsMonitor, stopOperationsMonitor } from './operations-telemetry.mjs';
+import {
+    startOperationsMonitor,
+    stopOperationsMonitor,
+} from './operations-telemetry.mjs';
 
 try {
     const { values } = parseArgs({

@@ -4,21 +4,21 @@ Audit date: 29 October 2026 (Asia/Bangkok). Scope: current working tree, includi
 
 There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or High issue was established by this audit. Confidence: 2 Confirmed, 9 Strong evidence, 2 Potential. “Confirmed” identifies exactly what was demonstrated (a query access path or failed quality check); it does not imply production impact was measured. P1 means high-value work, not High severity.
 
-| ID | Area | Severity | Confidence | Location | Problem | Impact | Minimal Fix | Priority |
-|---|---|---|---|---|---|---|---|---|
-| [TA-01](#ta-01) | Database | Medium | Confirmed | [app/Actions/Reports/ResolveJneCustomerCodes.php:55](../../app/Actions/Reports/ResolveJneCustomerCodes.php#L55) | Normalized customer-code lookup bypasses the existing ordinary index | Each exact lookup batch can inspect the customer table; growth compounds with historical import matching. | First measure the exact lookup separately from suggestions. | P2; Optimize when volume increases |
-| [TA-02](#ta-02) | Database / handover | Medium | Strong evidence | [app/Actions/Handover/CreateSession.php:25](../../app/Actions/Handover/CreateSession.php#L25) | Handover creation performs per-task relationship reads | More database round trips and longer task-lock duration during a frequent bulk workflow. | Batch-read the required proof IDs and existing memberships after acquiring task locks in stable order. | P1; Fix before production/pilot |
-| [TA-03](#ta-03) | Database / reconciliation | Medium | Strong evidence | [app/Actions/Pickup/PickupAwbEligibility.php:21](../../app/Actions/Pickup/PickupAwbEligibility.php#L21) | Cross-day AWB eligibility adds one existence query per shipment | Cross-day reconciliation can hold customer/task locks across many unnecessary round trips. | Fetch the applicable processed pending task/shipment/date keys once per evaluation and reuse a scoped lookup. | P1; Fix before production/pilot |
-| [TA-04](#ta-04) | Database / projection | Medium | Strong evidence | [app/Actions/Reports/ProjectJneShipments.php:22](../../app/Actions/Reports/ProjectJneShipments.php#L22) | Projection omits entry_at and falls back to a lazy latestSource read | Avoidable reads in the import transaction and reliance on fallback semantics. | Include the source date actually required by the matcher; retain a batched fallback only for genuinely missing dates. | P1; Fix before production/pilot |
-| [TA-05](#ta-05) | Backend / invalidation | Medium | Strong evidence | [app/Observers/PickupAutomationObserver.php:26](../../app/Observers/PickupAutomationObserver.php#L26) | Global evidence changes synchronously fan out over historical pickups | Interactive latency, large callback lists and extra write/lock pressure as history grows. | Move broad invalidation to a bounded producer job and coalesce customer-day keys. | P1; Fix before production/pilot |
-| [TA-06](#ta-06) | Imports / memory | Medium | Strong evidence | [app/Actions/Reports/ImportReportAwbs.php:19](../../app/Actions/Reports/ImportReportAwbs.php#L19) | Import/projection chunks writes after loading full report and history | At 10×/100× retained history, matching and provenance work can dominate a small new import; 60-second PHP job limits may become relevant. | Profile first. | P2; Optimize when volume increases |
-| [TA-07](#ta-07) | Concurrency | Medium | Strong evidence | [app/Actions/Pickup/FinalizePickup.php:25](../../app/Actions/Pickup/FinalizePickup.php#L25) | POP capture and reconciliation acquire customer/task locks in opposite order | A deadlock victim rolls back, potentially returning an error for a valid POP submission. | Define and apply one lock order across the intersecting actions, starting with a narrow customer/task finalization fix. | P1; Fix before production/pilot |
-| [TA-08](#ta-08) | Observability / jobs | Medium | Strong evidence | [app/Jobs/ImportJneReportAwbs.php:34](../../app/Jobs/ImportJneReportAwbs.php#L34) | Import and scheduled-report exceptions lose diagnostic context | Operators can see that work failed but engineers may be unable to distinguish schema, storage, malformed input and programming errors. | Report unexpected exceptions with report/job/profile ID and phase; keep credentials, raw CSV and tokens out of structured fields. | P1; Fix before production/pilot |
-| [TA-09](#ta-09) | Receipt reliability | Medium | Strong evidence | [app/Http/Controllers/ProofOfPickupController.php:21](../../app/Http/Controllers/ProofOfPickupController.php#L21) | POP request waits for SMTP and a killed sender has no receipt lease recovery | User sees uncertain POP completion despite committed proof; receipt requires manual investigation. | Queue receipt sending after commit with bounded transport timeouts and an explicit stale-processing-to-UNKNOWN recovery path. | P1; Fix before production/pilot |
-| [TA-10](#ta-10) | Queue recovery | Medium | Potential | [app/Actions/Reports/ManageReportJobs.php:257](../../app/Actions/Reports/ManageReportJobs.php#L257) | After-commit enqueue failure can strand report processing as QUEUED | One profile may stop producing new report cycles until manual repair. | Initially alert on old QUEUED work. | P2; Monitor only |
-| [TA-11](#ta-11) | Testing / CI | Medium | Confirmed | [database/factories/CashlessEntryAlertFactory.php:23](../../database/factories/CashlessEntryAlertFactory.php#L23) | Current quality checks are not fully green and client tests are not a CI step | PHPStan blocks the declared CI gate; stale assertions obscure real regressions. | Resolve factory typing through an accurately typed lookup/helper, normalize snapshot setup, make the client test exercise the disclosure, and explicitly run the scoped web/mobile client suite in CI. | P1; Fix now |
-| [TA-12](#ta-12) | Frontend polling | Low | Strong evidence | [resources/js/pages/jne-report-awbs.tsx:73](../../resources/js/pages/jne-report-awbs.tsx#L73) | Completed report-detail pages continue polling their AWB page | Small avoidable load per open foreground tab; aggregate impact depends on simultaneous users. | If measured material, poll while work is active and stop/reduce at stable terminal state, retaining manual refresh and relevant recovery metadata updates.. | P3; Optimize when volume increases |
-| [TA-13](#ta-13) | Production readiness | Informational | Potential | [bootstrap/app.php:21](../../bootstrap/app.php#L21) | Production operational controls are not established by repository evidence | Unverified detection/recovery capability. | Inventory existing controls first; fill demonstrated gaps with queue/business-age metrics and runbooks. | P2; Monitor only |
+| ID              | Area                      | Severity      | Confidence      | Location                                                                                                          | Problem                                                                       | Impact                                                                                                                                    | Minimal Fix                                                                                                                                                                                            | Priority                           |
+| --------------- | ------------------------- | ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| [TA-01](#ta-01) | Database                  | Medium        | Confirmed       | [app/Actions/Reports/ResolveJneCustomerCodes.php:55](../../app/Actions/Reports/ResolveJneCustomerCodes.php#L55)   | Normalized customer-code lookup bypasses the existing ordinary index          | Each exact lookup batch can inspect the customer table; growth compounds with historical import matching.                                 | First measure the exact lookup separately from suggestions.                                                                                                                                            | P2; Optimize when volume increases |
+| [TA-02](#ta-02) | Database / handover       | Medium        | Strong evidence | [app/Actions/Handover/CreateSession.php:25](../../app/Actions/Handover/CreateSession.php#L25)                     | Handover creation performs per-task relationship reads                        | More database round trips and longer task-lock duration during a frequent bulk workflow.                                                  | Batch-read the required proof IDs and existing memberships after acquiring task locks in stable order.                                                                                                 | P1; Fix before production/pilot    |
+| [TA-03](#ta-03) | Database / reconciliation | Medium        | Strong evidence | [app/Actions/Pickup/PickupAwbEligibility.php:21](../../app/Actions/Pickup/PickupAwbEligibility.php#L21)           | Cross-day AWB eligibility adds one existence query per shipment               | Cross-day reconciliation can hold customer/task locks across many unnecessary round trips.                                                | Fetch the applicable processed pending task/shipment/date keys once per evaluation and reuse a scoped lookup.                                                                                          | P1; Fix before production/pilot    |
+| [TA-04](#ta-04) | Database / projection     | Medium        | Strong evidence | [app/Actions/Reports/ProjectJneShipments.php:22](../../app/Actions/Reports/ProjectJneShipments.php#L22)           | Projection omits entry_at and falls back to a lazy latestSource read          | Avoidable reads in the import transaction and reliance on fallback semantics.                                                             | Include the source date actually required by the matcher; retain a batched fallback only for genuinely missing dates.                                                                                  | P1; Fix before production/pilot    |
+| [TA-05](#ta-05) | Backend / invalidation    | Medium        | Strong evidence | [app/Observers/PickupAutomationObserver.php:26](../../app/Observers/PickupAutomationObserver.php#L26)             | Global evidence changes synchronously fan out over historical pickups         | Interactive latency, large callback lists and extra write/lock pressure as history grows.                                                 | Move broad invalidation to a bounded producer job and coalesce customer-day keys.                                                                                                                      | P1; Fix before production/pilot    |
+| [TA-06](#ta-06) | Imports / memory          | Medium        | Strong evidence | [app/Actions/Reports/ImportReportAwbs.php:19](../../app/Actions/Reports/ImportReportAwbs.php#L19)                 | Import/projection chunks writes after loading full report and history         | At 10×/100× retained history, matching and provenance work can dominate a small new import; 60-second PHP job limits may become relevant. | Profile first.                                                                                                                                                                                         | P2; Optimize when volume increases |
+| [TA-07](#ta-07) | Concurrency               | Medium        | Strong evidence | [app/Actions/Pickup/FinalizePickup.php:25](../../app/Actions/Pickup/FinalizePickup.php#L25)                       | POP capture and reconciliation acquire customer/task locks in opposite order  | A deadlock victim rolls back, potentially returning an error for a valid POP submission.                                                  | Define and apply one lock order across the intersecting actions, starting with a narrow customer/task finalization fix.                                                                                | P1; Fix before production/pilot    |
+| [TA-08](#ta-08) | Observability / jobs      | Medium        | Strong evidence | [app/Jobs/ImportJneReportAwbs.php:34](../../app/Jobs/ImportJneReportAwbs.php#L34)                                 | Import and scheduled-report exceptions lose diagnostic context                | Operators can see that work failed but engineers may be unable to distinguish schema, storage, malformed input and programming errors.    | Report unexpected exceptions with report/job/profile ID and phase; keep credentials, raw CSV and tokens out of structured fields.                                                                      | P1; Fix before production/pilot    |
+| [TA-09](#ta-09) | Receipt reliability       | Medium        | Strong evidence | [app/Http/Controllers/ProofOfPickupController.php:21](../../app/Http/Controllers/ProofOfPickupController.php#L21) | POP request waits for SMTP and a killed sender has no receipt lease recovery  | User sees uncertain POP completion despite committed proof; receipt requires manual investigation.                                        | Queue receipt sending after commit with bounded transport timeouts and an explicit stale-processing-to-UNKNOWN recovery path.                                                                          | P1; Fix before production/pilot    |
+| [TA-10](#ta-10) | Queue recovery            | Medium        | Potential       | [app/Actions/Reports/ManageReportJobs.php:257](../../app/Actions/Reports/ManageReportJobs.php#L257)               | After-commit enqueue failure can strand report processing as QUEUED           | One profile may stop producing new report cycles until manual repair.                                                                     | Initially alert on old QUEUED work.                                                                                                                                                                    | P2; Monitor only                   |
+| [TA-11](#ta-11) | Testing / CI              | Medium        | Confirmed       | [database/factories/CashlessEntryAlertFactory.php:23](../../database/factories/CashlessEntryAlertFactory.php#L23) | Current quality checks are not fully green and client tests are not a CI step | PHPStan blocks the declared CI gate; stale assertions obscure real regressions.                                                           | Resolve factory typing through an accurately typed lookup/helper, normalize snapshot setup, make the client test exercise the disclosure, and explicitly run the scoped web/mobile client suite in CI. | P1; Fix now                        |
+| [TA-12](#ta-12) | Frontend polling          | Low           | Strong evidence | [resources/js/pages/jne-report-awbs.tsx:73](../../resources/js/pages/jne-report-awbs.tsx#L73)                     | Completed report-detail pages continue polling their AWB page                 | Small avoidable load per open foreground tab; aggregate impact depends on simultaneous users.                                             | If measured material, poll while work is active and stop/reduce at stable terminal state, retaining manual refresh and relevant recovery metadata updates..                                            | P3; Optimize when volume increases |
+| [TA-13](#ta-13) | Production readiness      | Informational | Potential       | [bootstrap/app.php:21](../../bootstrap/app.php#L21)                                                               | Production operational controls are not established by repository evidence    | Unverified detection/recovery capability.                                                                                                 | Inventory existing controls first; fill demonstrated gaps with queue/business-age metrics and runbooks.                                                                                                | P2; Monitor only                   |
 
 <a id="ta-01"></a>
 
@@ -35,7 +35,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 7. **Effort:** S for profiling; M if data normalization/schema work is justified.
 8. **Regression coverage:** Exact mixed-case and whitespace codes, aliases, inactive customers, shared accounts and conflicting owners; compare query plans after any later change.
 
-
 <a id="ta-02"></a>
 
 ## TA-02 — Handover creation performs per-task relationship reads
@@ -50,7 +49,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 6. **Minimal recommendation:** Batch-read the required proof IDs and existing memberships after acquiring task locks in stable order. Preserve membership uniqueness, task locks, replay semantics and all-or-nothing validation; do not merely remove locking.
 7. **Effort:** S.
 8. **Regression coverage:** SELECT-count growth, mixed ineligible batch rollback, duplicate membership, same-key replay, simultaneous create/amend on the same task.
-
 
 <a id="ta-03"></a>
 
@@ -67,7 +65,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 7. **Effort:** S–M.
 8. **Regression coverage:** Constant pending-lookup count, cross-day eligible/ineligible dates, wrong customer/task, unresolved pending, preserved finalized quantities and locked ownership.
 
-
 <a id="ta-04"></a>
 
 ## TA-04 — Projection omits entry_at and falls back to a lazy latestSource read
@@ -82,7 +79,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 6. **Minimal recommendation:** Include the source date actually required by the matcher; retain a batched fallback only for genuinely missing dates. Verify old-report handling before changing fallback selection.
 7. **Effort:** S.
 8. **Regression coverage:** Projection SELECT growth, missing entry dates, out-of-order snapshots, multi-source date conflict, same-day boundaries, existing manual/locked decisions.
-
 
 <a id="ta-05"></a>
 
@@ -99,7 +95,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 7. **Effort:** M.
 8. **Regression coverage:** All affected historical cohorts eventually invalidated; no missed member/input versions; duplicate invalidations coalesce; disabled automation stays inert; producer retries are safe.
 
-
 <a id="ta-06"></a>
 
 ## TA-06 — Import/projection chunks writes after loading full report and history
@@ -114,7 +109,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 6. **Minimal recommendation:** Profile first. Consider bounded/staged import and AWB-group projection while preserving atomic validation, conflicting-duplicate detection and cross-source identity decisions. Index source provenance by AWB only if the scan is measured as material.
 7. **Effort:** M–L; keep separate from small query fixes.
 8. **Regression coverage:** Identical/conflicting duplicate AWBs across chunk boundaries, full rollback on late invalid CSV row, checksum mismatch, provenance retention, retry without duplicate observations, peak-memory regression on representative data.
-
 
 <a id="ta-07"></a>
 
@@ -131,7 +125,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 7. **Effort:** M.
 8. **Regression coverage:** Deterministic MySQL finalization/reconciliation and correction/verification interleavings; one final proof, correct submission replay, no orphan evidence and preserved revision baselines.
 
-
 <a id="ta-08"></a>
 
 ## TA-08 — Import and scheduled-report exceptions lose diagnostic context
@@ -146,7 +139,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 6. **Minimal recommendation:** Report unexpected exceptions with report/job/profile ID and phase; keep credentials, raw CSV and tokens out of structured fields. Preserve existing safe user text and deliberate business failure states.
 7. **Effort:** S.
 8. **Regression coverage:** Importer and projector unexpected failures emit one diagnostic; known validation errors retain field messages; queue completion/failed-job semantics are intentional; logs omit secrets.
-
 
 <a id="ta-09"></a>
 
@@ -163,7 +155,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 7. **Effort:** M.
 8. **Regression coverage:** Slow mail, worker death after claim, accepted-but-response-lost mail, no duplicate resend, POP submission lookup/replay remains successful, stale receipt becomes actionable UNKNOWN.
 
-
 <a id="ta-10"></a>
 
 ## TA-10 — After-commit enqueue failure can strand report processing as QUEUED
@@ -178,7 +169,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 6. **Minimal recommendation:** Initially alert on old QUEUED work. If reproduced, add a bounded, idempotent recovery path that verifies/republishes missing work from the retained CSV; consider an outbox only if operational evidence warrants it.
 7. **Effort:** S for measurement; M for tested recovery.
 8. **Regression coverage:** Lost publication, duplicate recovery jobs, crash after import but before projection, intact checksum, no new external scraping and no duplicate observations.
-
 
 <a id="ta-11"></a>
 
@@ -195,7 +185,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 7. **Effort:** S.
 8. **Regression coverage:** Rerun the three failing checks; client disclosure interaction and preserved source fields; POP values and revisions remain unchanged after additive cashless evidence.
 
-
 <a id="ta-12"></a>
 
 ## TA-12 — Completed report-detail pages continue polling their AWB page
@@ -211,7 +200,6 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 7. **Effort:** S.
 8. **Regression coverage:** Active import transitions remain visible; terminal pages stop unnecessary list fetches; failures/retries and manual refresh still work; component unmount clears polling.
 
-
 <a id="ta-13"></a>
 
 ## TA-13 — Production operational controls are not established by repository evidence
@@ -226,4 +214,3 @@ There are **13 findings: 11 Medium, 1 Low and 1 Informational**. No Critical or 
 6. **Minimal recommendation:** Inventory existing controls first; fill demonstrated gaps with queue/business-age metrics and runbooks. Establish HTTPS/signing/device and restore evidence before pilot approval.
 7. **Effort:** S for evidence collection; M for gaps that actually exist.
 8. **Regression coverage:** Stopped-worker/scheduler alert drill, redacted import failure diagnostic, timed isolated restore, release-origin guard and physical Android interruption tests.
-

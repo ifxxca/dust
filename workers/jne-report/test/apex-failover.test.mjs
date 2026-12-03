@@ -14,7 +14,7 @@ const environment = {
     APEX_PASSWORD: 'fixture-password',
 };
 
-test('report and job waiting are unlimited by default and reject negative limits', () => {
+void test('report and job waiting are unlimited by default and reject negative limits', () => {
     const input = {
         ...environment,
         APEX_LOGIN_URL: 'https://one.test/apex/f?p=105',
@@ -34,7 +34,7 @@ test('report and job waiting are unlimited by default and reject negative limits
     });
 });
 
-test('multiple login URLs preserve order, deduplicate, and retain the single URL configuration', () => {
+void test('multiple login URLs preserve order, deduplicate, and retain the single URL configuration', () => {
     const primary = 'https://dash-ccc01.jne.co.id/apex/f?p=105';
     const backup = 'https://dash-ccc02.jne.co.id/apex/f?p=105';
     assert.deepEqual(
@@ -68,7 +68,7 @@ for (const invalid of [
         Array.from({ length: 9 }, (_, i) => `https://example${i}.test`),
     ),
 ]) {
-    test(
+    void test(
         'invalid alternate URL configuration is rejected: ' +
             invalid.replace(/password/g, 'redacted'),
         () => {
@@ -80,7 +80,7 @@ for (const invalid of [
     );
 }
 
-test('an explicit APEX base endpoint must belong to the primary server', () => {
+void test('an explicit APEX base endpoint must belong to the primary server', () => {
     assert.throws(
         () =>
             loadConfig({
@@ -124,7 +124,7 @@ async function setup(t, primaryOptions = {}, count = 2) {
     return { directory, nodes, client };
 }
 
-test('503 on the primary moves to the backup, isolates its session, and keeps the healthy server', async (t) => {
+void test('503 on the primary moves to the backup, isolates its session, and keeps the healthy server', async (t) => {
     const { directory, nodes, client } = await setup(t);
     nodes[0].state.available = false;
     const file = await client.retrieve(
@@ -157,7 +157,7 @@ test('503 on the primary moves to the backup, isolates its session, and keeps th
     assert.equal(nodes[0].state.endpointRequests, 1);
 });
 
-test('authentication can rotate nodes before a report is started', async (t) => {
+void test('authentication can rotate nodes before a report is started', async (t) => {
     const { nodes, client } = await setup(t);
     nodes[0].state.available = false;
     await client.authenticate();
@@ -165,7 +165,7 @@ test('authentication can rotate nodes before a report is started', async (t) => 
     assert.equal(nodes[1].state.logins, 1);
 });
 
-test('failure while reading the pre-submission history starts a fresh snapshot on the backup', async (t) => {
+void test('failure while reading the pre-submission history starts a fresh snapshot on the backup', async (t) => {
     const { directory, nodes, client } = await setup(t, {
         historyUnavailable: true,
     });
@@ -181,7 +181,7 @@ test('failure while reading the pre-submission history starts a fresh snapshot o
     assert.equal(client.endpointIndex, 1);
 });
 
-test('switching servers does not carry cookies from the previous browser context', async (t) => {
+void test('switching servers does not carry cookies from the previous browser context', async (t) => {
     const { nodes, client } = await setup(t);
     await client.open(45);
     await client.context.addCookies([
@@ -198,7 +198,7 @@ test('switching servers does not carry cookies from the previous browser context
     );
 });
 
-test('a refused connection moves to the next server', async (t) => {
+void test('a refused connection moves to the next server', async (t) => {
     const { nodes, client } = await setup(t);
     await nodes[0].close();
     nodes[0].close = async () => {};
@@ -206,7 +206,7 @@ test('a refused connection moves to the next server', async (t) => {
     assert.equal(client.endpointIndex, 1);
 });
 
-test('the next job can move again after a previously healthy backup goes down', async (t) => {
+void test('the next job can move again after a previously healthy backup goes down', async (t) => {
     const { directory, nodes, client } = await setup(t, {}, 3);
     nodes[0].state.available = false;
     await client.retrieve(
@@ -227,7 +227,7 @@ test('the next job can move again after a previously healthy backup goes down', 
     assert.equal(nodes[2].state.submissions, 1);
 });
 
-test('four unavailable servers terminate without submitting any report', async (t) => {
+void test('four unavailable servers terminate without submitting any report', async (t) => {
     const { directory, nodes, client } = await setup(t, {}, 4);
     nodes.forEach((node) => {
         node.state.available = false;
@@ -251,14 +251,14 @@ test('four unavailable servers terminate without submitting any report', async (
     );
 });
 
-test('rejected credentials do not get retried against another server', async (t) => {
+void test('rejected credentials do not get retried against another server', async (t) => {
     const { nodes, client } = await setup(t, { loginRefused: true });
     await assert.rejects(client.open(45), { code: 'LOGIN_REQUIRED' });
     assert.equal(nodes[0].state.logins, 1);
     assert.equal(nodes[1].state.endpointRequests, 0);
 });
 
-test('losing the original server after Process never submits the report to a backup', async (t) => {
+void test('losing the original server after Process never submits the report to a backup', async (t) => {
     const { directory, nodes, client } = await setup(t, {
         failAfterSubmission: true,
     });
@@ -277,7 +277,7 @@ test('losing the original server after Process never submits the report to a bac
     assert.equal(client.endpointIndex, 0);
 });
 
-test('an aborted job never opens another endpoint', async (t) => {
+void test('an aborted job never opens another endpoint', async (t) => {
     const { directory, nodes, client } = await setup(t);
     const controller = new AbortController();
     controller.abort();

@@ -42,8 +42,6 @@ test('security page requires password confirmation when enabled', function () {
 });
 
 test('security page renders without two factor when feature is disabled', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
     config(['fortify.features' => []]);
 
     $user = User::factory()->create();
@@ -54,7 +52,8 @@ test('security page renders without two factor when feature is disabled', functi
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/security')
-            ->where('canManageTwoFactor', false)
+            ->missing('canManageTwoFactor')
+            ->where('passwordRules', 'minlength: 8;')
             ->missing('twoFactorEnabled')
             ->missing('requiresConfirmation'),
         );

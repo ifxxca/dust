@@ -26,7 +26,7 @@ class OperationalUserController extends Controller
             ->selectRaw('hybrid_password IS NOT NULL as hybrid_configured')
             ->orderBy('name')->orderBy('id')->paginate(20);
 
-        return response()->json(['data' => $users->getCollection()->map(fn (User $user): array => [...$user->only(['id', 'name', 'email', 'role', 'is_active', 'hybrid_username']), 'hybrid_configured' => (bool) $user->hybrid_configured]), 'meta' => ['current_page' => $users->currentPage(), 'last_page' => $users->lastPage(), 'total' => $users->total()]]);
+        return response()->json(['data' => $users->getCollection()->map(fn (User $user): array => [...$user->only(['id', 'name', 'email', 'role', 'is_active', 'hybrid_username']), 'hybrid_configured' => (bool) $user->getAttribute('hybrid_configured')]), 'meta' => ['current_page' => $users->currentPage(), 'last_page' => $users->lastPage(), 'total' => $users->total()]]);
     }
 
     public function hybrid(Request $request, User $user, ManageUserHybridAccount $accounts): JsonResponse

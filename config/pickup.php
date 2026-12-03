@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'awb_signatures' => json_decode(file_get_contents(__DIR__.'/awb-signatures.json'), true, flags: JSON_THROW_ON_ERROR),
+    'awb_signatures' => json_decode((file_get_contents(__DIR__.'/awb-signatures.json') ?: throw new RuntimeException('Registry signature AWB tidak dapat dibaca.')), true, flags: JSON_THROW_ON_ERROR),
     'timezone' => env('PICKUP_TIMEZONE', 'Asia/Jakarta'),
     'generation_policy' => env('PICKUP_GENERATION_POLICY'),
     'receipt_channel' => env('PICKUP_RECEIPT_CHANNEL'),
@@ -11,6 +11,8 @@ return [
     ],
     'allow_incomplete_customer' => (bool) env('PICKUP_ALLOW_INCOMPLETE_CUSTOMER', false),
     'cashless_entry' => [
+        'automatic_recovery' => true,
+        'stalled_seconds' => 600,
         'report_confirmation_enabled' => (bool) env('CASHLESS_REPORT_CONFIRMATION_ENABLED', false),
         'handover_lock' => (bool) env('CASHLESS_HANDOVER_LOCK_ENABLED', true),
         'per_user_accounts' => (bool) env('CASHLESS_PER_USER_ACCOUNTS', false),

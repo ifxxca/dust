@@ -226,6 +226,36 @@ function Stop-PenarikanProcesses {
     throw 'Some project processes are still running. Check permissions and run stop again.'
 }
 
+function Get-PenarikanHybridHeartbeat {
+    param([string] $ProjectDirectory, [int] $ProcessId)
+
+    $telemetryPath = Join-Path $ProjectDirectory 'storage/app/private/operations-telemetry'
+    $enabled = $true
+    foreach ($environmentPath in @((Join-Path $ProjectDirectory '.env'), (Join-Path $ProjectDirectory 'workers/jne-report/.env'), (Join-Path $ProjectDirectory 'workers/jne-report/.env.hybrid'))) {
+        if (!(Test-Path -LiteralPath $environmentPath)) { continue }
+        foreach ($line in Get-Content -LiteralPath $environmentPath) {
+            if ($line -match '^\s*CONTROL_CENTER_PATH\s*=\s*(.*?)\s*$') { $telemetryPath = $Matches[1].Trim('"', "'") }
+            if ($line -match '^\s*CONTROL_CENTER_ENABLED\s*=\s*(.*?)\s*$') { $enabled = $Matches[1].Trim('"', "'").ToLowerInvariant() -ne 'false' }
+        }
+    }
+    if (![IO.Path]::IsPathRooted($telemetryPath)) { $telemetryPath = Join-Path (Join-Path $ProjectDirectory 'workers/jne-report') $telemetryPath }
+    $workerPath = Join-Path $telemetryPath 'workers'
+    $fresh = $false
+    if (Test-Path -LiteralPath $workerPath) {
+        foreach ($file in @(Get-ChildItem -LiteralPath $workerPath -File -Filter '*.json' | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 128)) {
+            try {
+                $observation = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+                if ($observation.pid -ne $ProcessId -or $observation.runtime -ne 'Node Hybrid') { continue }
+                $observedAt = if ($observation.observed_at -is [DateTime]) { $observation.observed_at.ToUniversalTime() } else { [DateTimeOffset]::Parse($observation.observed_at).UtcDateTime }
+                $age = ([DateTime]::UtcNow - $observedAt).TotalSeconds
+                $fresh = $age -ge 0 -and $age -le 90 -and $observation.state -ne 'STOPPED'
+                break
+            } catch { continue }
+        }
+    }
+    [pscustomobject]@{ Enabled = $enabled; Fresh = $fresh }
+}
+
 function Set-PenarikanTunnelState {
     param([ValidateSet('Start', 'Stop', 'Status')] [string] $Action, [switch] $CheckOnly)
 

@@ -15,6 +15,7 @@ vi.mock('@capacitor/core', () => ({
     registerPlugin: () => native,
 }));
 
+let readPreferences = vi.fn<() => string | null>(() => null);
 let state = 'running';
 let vibrate = vi.fn();
 let resume = vi.fn(async () => {
@@ -37,8 +38,9 @@ beforeEach(() => {
     });
     tones = [];
     gains = [];
+    readPreferences = vi.fn<() => string | null>(() => null);
     vi.stubGlobal('localStorage', {
-        getItem: vi.fn(() => null),
+        getItem: readPreferences,
         setItem: vi.fn(),
     });
     vi.stubGlobal('navigator', { vibrate });
@@ -212,7 +214,7 @@ test('duplicates have a third feedback distinct from processing failure', async 
 
 test('operator preferences suppress sound and vibration independently', async () => {
     const { playScanSuccess, playScanError } = await import('./scan-feedback');
-    vi.mocked(localStorage.getItem).mockReturnValue(
+    readPreferences.mockReturnValue(
         JSON.stringify({
             successSound: false,
             failureSound: true,
@@ -231,7 +233,7 @@ test('native bridge receives preferences and vibration testing never plays sound
     native.isPluginAvailable.mockReturnValue(true);
     const { playScanSuccess, testScanVibration } =
         await import('./scan-feedback');
-    vi.mocked(localStorage.getItem).mockReturnValue(
+    readPreferences.mockReturnValue(
         JSON.stringify({ successSound: false, vibration: true }),
     );
     playScanSuccess();

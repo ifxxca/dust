@@ -10,7 +10,11 @@ import {
 } from '@/components/ui/table';
 import { JneRunState } from '@/components/jne-run-state';
 import { jneTimestamp } from '@/lib/jne-monitoring';
-import { reportLabel, sourceLabel } from '@/lib/scraping';
+import {
+    reportLabel,
+    sourceLabel,
+    type ReportResultKind,
+} from '@/lib/scraping';
 
 export type RunEvent = {
     id: number;
@@ -27,6 +31,7 @@ export type JneRun = {
     national_account?: string;
     status: string;
     worker_id: string | null;
+    result_kind?: ReportResultKind;
     attempt_count: number;
     row_count: number | null;
     source_row_count: number | null;
@@ -50,6 +55,7 @@ export type JneRun = {
         source: string;
         report_type: string;
         status: string;
+        result_kind?: ReportResultKind;
         source_row_count: number | null;
         awb_count: number | null;
         error_message: string | null;

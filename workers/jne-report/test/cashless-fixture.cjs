@@ -3,6 +3,7 @@ const http = require('node:http');
 function cashlessFixture() {
     const state = {
         news: 0,
+        newTimes: [],
         logins: 0,
         scans: [],
         approvals: [],
@@ -34,7 +35,7 @@ function cashlessFixture() {
             document.getElementById('Connote Reports').dispatchEvent(new CustomEvent('apexafterrefresh',{bubbles:true}));}catch{}
         });</script></body></html>`;
     const rows = (ho) =>
-        `${(state.hos[ho] || []).length ? `<span class="a-IRR-pagination-label">1 - ${Math.min(50, state.hos[ho].length)} of ${state.hos[ho].length}</span>` : '<div class="a-IRR-noDataMsg">No data found.</div>'}<table class="a-IRR-table"><tr><th>Cnote No</th></tr>${(
+        `${state.settings.stickyHeader ? '<table class="a-IRR-table"><tr><th>Cnote No</th></tr></table>' : ''}${(state.hos[ho] || []).length ? (state.settings.rangeOnly ? `<ul class="a-IRR-pagination"><li class="a-IRR-pagination-item is-disabled"></li><li class="a-IRR-pagination-item"><span class="a-IRR-pagination-label">1 - ${Math.min(50, state.hos[ho].length)}</span></li><li class="a-IRR-pagination-item ${state.hos[ho].length <= 50 ? 'is-disabled' : ''}"></li></ul>` : `<span class="a-IRR-pagination-label">1 - ${Math.min(50, state.hos[ho].length)} of ${state.hos[ho].length}</span>`) : '<div class="a-IRR-noDataMsg">No data found.</div>'}<table class="a-IRR-table"><tr><th>Cnote No</th></tr>${(
             state.hos[ho] || []
         )
             .slice(0, 50)
@@ -52,6 +53,7 @@ function cashlessFixture() {
         };
         if (url.pathname === '/fixture/reset') {
             state.news = 0;
+            state.newTimes = [];
             state.logins = 0;
             state.scans = [];
             state.approvals = [];
@@ -62,6 +64,10 @@ function cashlessFixture() {
         }
         if (url.pathname === '/fixture/state')
             return send(JSON.stringify(state), 'application/json');
+        if (url.pathname === '/fixture/settings') {
+            Object.assign(state.settings, JSON.parse(raw));
+            return send('{}', 'application/json');
+        }
         if (url.pathname === '/login') {
             state.logins++;
             response.setHeader(
@@ -91,6 +97,8 @@ function cashlessFixture() {
                 message = 'Destinasi tidak lengkap';
             else if (awb.startsWith('ORION'))
                 message = `Connote ${awb} sudah dientry di orion`;
+            else if (awb.startsWith('CANCELLED'))
+                message = `Connote ${awb} sudah dicancel oleh marketplace`;
             else if (awb.startsWith('UNKNOWN'))
                 message = 'Respons server tidak dikenal';
             else {
@@ -119,6 +127,8 @@ function cashlessFixture() {
         }
         if (url.pathname === '/rows') return send(rows(currentHo));
         const parts = (url.searchParams.get('p') || '').split(':');
+        if (parts[6] === 'P80_NO' && Object.hasOwn(state.hos, parts[7]))
+            currentHo = parts[7];
         if (parts[1] === '1')
             return send(
                 '<input id="pFlowId" type="hidden" value="113"><input id="pInstance" type="hidden" value="1">',
@@ -128,18 +138,22 @@ function cashlessFixture() {
                 ? [...(state.hos[currentHo] || []), 'EXTRA']
                 : state.hos[currentHo] || [];
             return send(
-                '"Cnote No","HO No"\n' +
+                (state.settings.omitHoColumn
+                    ? '"Cnote No"\n'
+                    : '"Cnote No","HO No"\n') +
                     awbs
                         .map(
                             (awb) =>
-                                `"${state.settings.textPrefix ? "'" : ''}${awb}","${currentHo}"`,
+                                `"${state.settings.textPrefix ? "'" : ''}${awb}"${state.settings.omitHoColumn ? '' : `,"${currentHo}"`}`,
                         )
                         .join('\n'),
                 'text/csv',
             );
         }
         if (fields.get('request') === 'NEW') {
-            currentHo = `HO-015-TEST-${++state.news}`;
+            state.news++;
+            state.newTimes.push(Date.now());
+            currentHo = `HO-015-TEST-${state.settings.secondHo ? Math.floor(Date.now() / 1000) : state.news}`;
             state.hos[currentHo] = [];
         }
         if (fields.get('request') === 'APPROVE') {

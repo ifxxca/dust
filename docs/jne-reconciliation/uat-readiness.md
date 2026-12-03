@@ -4,14 +4,14 @@ Prepared 25 October 2026. The safe technical implementation across M1–M8 is re
 
 ## State distinctions
 
-| State | Result |
-|---|---|
-| Implemented | Four-source recovery/checkpointing, canonical provenance, configurable exact identity/scopes, reused Sertim, category/completeness workflow, equivalent-evidence review, tracking policy and monitoring |
-| Automated verification | 756 PHP tests passed, five pre-existing skips, 7,067 assertions; 89 frontend tests; 75 worker tests; actual Chromium forms; PHPStan, Pint, TypeScript and production build passed |
-| Ready for UAT | One consolidated plan in uat-plan.md with real sample checklist, expected/actual fields and rollback criteria |
-| Operationally verified | Pending; synthetic fixtures do not certify live Hybrid/APEX semantics or availability |
-| Blocked by external source contract | Production activation of B1–B4/B6–B8 meanings; technical configuration/review support is implemented |
-| Production ready | Pending operational sign-off, target MySQL/environment validation and separately authorized rollout |
+| State                               | Result                                                                                                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Implemented                         | Four-source recovery/checkpointing, canonical provenance, configurable exact identity/scopes, reused Sertim, category/completeness workflow, equivalent-evidence review, tracking policy and monitoring |
+| Automated verification              | 756 PHP tests passed, five pre-existing skips, 7,067 assertions; 89 frontend tests; 75 worker tests; actual Chromium forms; PHPStan, Pint, TypeScript and production build passed                       |
+| Ready for UAT                       | One consolidated plan in uat-plan.md with real sample checklist, expected/actual fields and rollback criteria                                                                                           |
+| Operationally verified              | Pending; synthetic fixtures do not certify live Hybrid/APEX semantics or availability                                                                                                                   |
+| Blocked by external source contract | Production activation of B1–B4/B6–B8 meanings; technical configuration/review support is implemented                                                                                                    |
+| Production ready                    | Pending operational sign-off, target MySQL/environment validation and separately authorized rollout                                                                                                     |
 
 ## Five additive continuation migrations
 
@@ -25,14 +25,14 @@ These were exercised in disposable test databases and remain unapplied to the op
 
 ## Activation defaults
 
-| Environment key | Default | UAT prerequisite |
-|---|---|---|
-| JNE_APEX_BATCH_CHECKPOINTS_ENABLED | false | Batch migration, compatible worker/API rollout, exact restart/uncertainty acceptance |
-| JNE_SOURCE_EVIDENCE_ENABLED | false | Source evidence migration and original-file checksum validation |
-| JNE_EVIDENCE_POLICIES_ENABLED | false | Configuration/audit migrations and verified actual source/mapping contracts |
-| JNE_CATEGORY_RECONCILIATION_ENABLED | false | Evidence gate plus signed-off literal category/Hybrid-origin rules |
-| JNE_COLLECTION_ATTESTATION_ENABLED | false | Evidence gate plus approved required-source/cutoff checklist |
-| JNE_TRACKING_POLICIES_ENABLED | false | Policy migration, verified approved profile policy; schedule activation remains separate |
+| Environment key                     | Default | UAT prerequisite                                                                         |
+| ----------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| JNE_APEX_BATCH_CHECKPOINTS_ENABLED  | false   | Batch migration, compatible worker/API rollout, exact restart/uncertainty acceptance     |
+| JNE_SOURCE_EVIDENCE_ENABLED         | false   | Source evidence migration and original-file checksum validation                          |
+| JNE_EVIDENCE_POLICIES_ENABLED       | false   | Configuration/audit migrations and verified actual source/mapping contracts              |
+| JNE_CATEGORY_RECONCILIATION_ENABLED | false   | Evidence gate plus signed-off literal category/Hybrid-origin rules                       |
+| JNE_COLLECTION_ATTESTATION_ENABLED  | false   | Evidence gate plus approved required-source/cutoff checklist                             |
+| JNE_TRACKING_POLICIES_ENABLED       | false   | Policy migration, verified approved profile policy; schedule activation remains separate |
 
 Do not flip these in production as a side effect of testing. No production schedule, ownership, finalized POP or live JNE Process was modified by this continuation. Existing defaults/legacy operational policies remain intact.
 

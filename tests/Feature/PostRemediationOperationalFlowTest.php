@@ -39,10 +39,10 @@ test('two customer operational flow retains closed handover quantities across la
         $this->actingAs($staff)->postJson(route('api.tasks.start', $task), ['expected_version' => 2])->assertCreated();
         $this->postJson(route('api.tasks.visit', $task), ['expected_version' => 3, 'outcome' => 'COLLECTED'])->assertOk();
         $body = ['expected_version' => 4, 'submission_key' => (string) Str::uuid(), 'manual_hybrid' => 2, 'cashless_hybrid' => 1, 'css_orion' => 1,
-            'cashless_capture' => true, 'cashless_awbs' => ['TGVALID'.$code], 'signature' => UploadedFile::fake()->image('signature.png')];
+            'cashless_capture' => true, 'cashless_awbs' => ['TG000000'.$code], 'signature' => UploadedFile::fake()->image('signature.png')];
         $this->postJson(route('api.tasks.proof', $task), $body)->assertCreated()->assertJsonPath('data.total', 4);
         $this->postJson(route('api.tasks.proof', $task), $body)->assertOk();
-        foreach (['MANUAL' => ['M'.$code.'A', 'M'.$code.'B'], 'CASHLESS' => ['TGVALID'.$code], 'ORION' => ['O'.$code]] as $category => $awbs) {
+        foreach (['MANUAL' => ['M'.$code.'A', 'M'.$code.'B'], 'CASHLESS' => ['TG000000'.$code], 'ORION' => ['O'.$code]] as $category => $awbs) {
             foreach ($awbs as $awb) {
                 $csv .= $awb.',SHARED_VALIDATION,'.$code.',Wrong Shipper,ON PROCESS,2026-10-26 23:30:00,'.$category.",5\n";
             }

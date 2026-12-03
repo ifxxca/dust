@@ -1,11 +1,16 @@
 <?php
 
+use App\Actions\Reports\MatchJneShipments;
 use App\Actions\Reports\ProjectJneShipments;
+use App\Actions\Reports\QueueJneCustomerMappings;
+use App\Actions\Reports\ResolveJneCustomers;
 use App\Jobs\ImportJneReportAwbs;
+use App\Jobs\SyncJneCustomerMappings;
 use App\Models\Customer;
 use App\Models\JneReportAwb;
 use App\Models\JneReportProfile;
 use App\Models\JneShipment;
+use App\Models\JneShipmentMatchEvent;
 use App\Models\JneShipperAlias;
 use App\Models\PickupProcessingRecord;
 use App\Models\PickupRecord;
@@ -13,6 +18,7 @@ use App\Models\PickupTask;
 use App\Models\ReportJob;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -35,6 +41,108 @@ function projectAliasSource(JneReportProfile $profile, string $name, string $ref
 
     return JneShipment::where('latest_report_awb_id', $source->id)->sole();
 }
+
+test('registered Unilever group matches CSS Orion variants while preserving category and ownership boundaries', function () {
+    $customer = Customer::factory()->create(['name' => 'Unilever']);
+    JneShipperAlias::factory()->create(['customer_id' => $customer->id, 'shipper_name' => 'UNILEVER']);
+    $other = Customer::factory()->create();
+    JneShipperAlias::factory()->create(['customer_id' => $other->id, 'shipper_name' => 'UNILEVER CONFLICT']);
+    $apex = ReportJob::factory()->create(['source' => 'apex']);
+    $hybrid = ReportJob::factory()->create(['source' => 'hybrid', 'report_type' => 'hybrid']);
+    $sources = collect();
+    foreach (['PT UNILEVER INDONESIA TBK', 'UNILEVER OC', 'UNILEVER BRAND COMUNITY', 'UNILEVER SHOPEE', 'UNILEVER NEW DIVISION'] as $index => $name) {
+        $sources->push(JneReportAwb::factory()->create(['report_job_id' => $apex->id, 'awb' => 'CSS100'.$index, 'shipper_name' => $name]));
+    }
+    $manual = JneReportAwb::factory()->create(['report_job_id' => $apex->id, 'awb' => '010150012345626', 'shipper_name' => 'UNILEVER']);
+    $cashless = JneReportAwb::factory()->create(['report_job_id' => $apex->id, 'awb' => 'CM123456789', 'shipper_name' => 'UNILEVER OC']);
+    $substring = JneReportAwb::factory()->create(['report_job_id' => $apex->id, 'awb' => 'CSS2001', 'shipper_name' => 'NONUNILEVER']);
+    $foreignSource = JneReportAwb::factory()->create(['report_job_id' => $hybrid->id, 'awb' => 'CSS2002', 'shipper_name' => 'UNILEVER OC']);
+    $conflict = JneReportAwb::factory()->create(['report_job_id' => $apex->id, 'awb' => 'CSS2003', 'shipper_name' => 'UNILEVER CONFLICT']);
+    $decisions = app(ResolveJneCustomers::class)->handle($sources->concat([$manual, $cashless, $substring, $foreignSource, $conflict]));
+    foreach ($sources as $source) {
+        expect($decisions[$source->id])->toMatchArray(['status' => 'MATCHED', 'customer_id' => $customer->id, 'method' => 'SHIPPER_NAME']);
+        expect($decisions[$source->id]['evidence'][0])->toMatchArray(['registered_name' => 'UNILEVER', 'match' => 'SHIPPER_GROUP', 'awb_prefix' => 'CSS']);
+    }
+    foreach ([$manual, $cashless, $substring, $foreignSource] as $source) {
+        expect($decisions[$source->id]['customer_id'])->toBeNull();
+    }
+    expect($decisions[$conflict->id]['status'])->toBe('AMBIGUOUS');
+    $customer->update(['is_active' => false]);
+    expect(app(ResolveJneCustomers::class)->handle($sources)[$sources->first()->id]['customer_id'])->toBeNull();
+});
+
+test('Unilever group follows verified Orion categories and rejects conflicting or different categories', function () {
+    $customer = Customer::factory()->create();
+    JneShipperAlias::factory()->create(['customer_id' => $customer->id, 'shipper_name' => 'UNILEVER']);
+    $report = ReportJob::factory()->create(['source' => 'apex']);
+    $orion = JneReportAwb::factory()->create(['report_job_id' => $report->id, 'awb' => 'ORION123', 'shipper_name' => 'UNILEVER OTHER']);
+    $manual = JneReportAwb::factory()->create(['report_job_id' => $report->id, 'awb' => 'CSS9001', 'shipper_name' => 'UNILEVER OTHER']);
+    $conflict = JneReportAwb::factory()->create(['report_job_id' => $report->id, 'awb' => 'CSS9002', 'shipper_name' => 'UNILEVER OTHER']);
+    foreach ([[$orion, 'css_orion', 'MATCHED'], [$manual, 'manual_hybrid', 'MATCHED'], [$conflict, null, 'CONFLICT']] as [$source, $category, $status]) {
+        JneShipment::factory()->create(['awb' => $source->awb, 'latest_report_awb_id' => $source->id, 'category' => $category, 'category_status' => $status]);
+    }
+    $decisions = app(ResolveJneCustomers::class)->handle(collect([$orion, $manual, $conflict]));
+    expect($decisions[$orion->id]['customer_id'])->toBe($customer->id);
+    expect($decisions[$manual->id]['customer_id'])->toBeNull();
+    expect($decisions[$conflict->id]['customer_id'])->toBeNull();
+});
+
+test('a new CSS import recognizes a registered shipper group before category projection and remains idempotent', function () {
+    config(['jne-reports.category_markers_enabled' => true]);
+    $customer = Customer::factory()->create(['name' => 'Unilever']);
+    JneShipperAlias::factory()->create(['customer_id' => $customer->id, 'shipper_name' => 'UNILEVER']);
+    $report = ReportJob::factory()->create(['source' => 'apex', 'report_type' => 'apex', 'report_mode' => 'P', 'status' => 'COMPLETED', 'import_status' => 'IMPORTED']);
+    $source = JneReportAwb::factory()->create(['report_job_id' => $report->id, 'awb' => 'CSS5001', 'shipper_name' => 'UNILEVER NEW DEPARTMENT', 'observed_at' => now()]);
+
+    app(ProjectJneShipments::class)->handle($report->id);
+    $shipment = JneShipment::where('awb', $source->awb)->sole();
+    expect($shipment)->customer_id->toBe($customer->id)->category->toBe('css_orion')->customer_match_status->toBe('MATCHED');
+    $events = JneShipmentMatchEvent::where('jne_shipment_id', $shipment->id)->count();
+    app(ProjectJneShipments::class)->handle($report->id);
+    expect($shipment->fresh()->customer_id)->toBe($customer->id);
+    expect(JneShipmentMatchEvent::where('jne_shipment_id', $shipment->id)->count())->toBe($events);
+    $this->assertDatabaseCount('jne_shipment_observations', 1);
+});
+
+test('registering a shipper group queues existing variants and respects account ownership conflicts', function () {
+    $customer = Customer::factory()->create(['name' => 'Unilever']);
+    $other = Customer::factory()->create();
+    $profile = JneReportProfile::factory()->create(['customer_mapping_mode' => 'ACCOUNT_VERIFIED', 'customer_id' => $other->id]);
+    JneShipperAlias::factory()->create(['customer_id' => $customer->id, 'shipper_name' => 'UNILEVER']);
+    $source = JneReportAwb::factory()->create(['awb' => 'CSS3001', 'shipper_name' => 'UNILEVER BRAND COMMUNITY', 'customer_account' => $profile->customer_account]);
+    JneShipment::factory()->create(['awb' => $source->awb, 'latest_report_awb_id' => $source->id, 'latest_report_job_id' => $source->report_job_id]);
+    Queue::fake([SyncJneCustomerMappings::class]);
+    $actor = User::factory()->create(['role' => 'admin_supervisor']);
+
+    $run = app(QueueJneCustomerMappings::class)->handle(['UNILEVER'], $actor->id);
+    expect($run->normalized_names)->toContain('UNILEVER BRAND COMMUNITY');
+    Queue::assertPushed(SyncJneCustomerMappings::class, fn ($job): bool => $job->runId === $run->id);
+    expect(app(ResolveJneCustomers::class)->handle(collect([$source]))[$source->id]['status'])->toBe('CONFLICT');
+});
+
+test('alias synchronization leaves unrelated shipment categories untouched and repeated completion is idempotent', function () {
+    config(['jne-reports.category_markers_enabled' => true]);
+    $customer = Customer::factory()->create();
+    JneShipperAlias::factory()->create(['customer_id' => $customer->id, 'shipper_name' => 'TARGET NAME']);
+    $report = ReportJob::factory()->create(['source' => 'apex', 'report_type' => 'apex', 'report_mode' => 'P']);
+    $target = JneReportAwb::factory()->create(['report_job_id' => $report->id, 'shipper_name' => 'TARGET NAME']);
+    $unrelated = JneReportAwb::factory()->create(['report_job_id' => $report->id, 'shipper_name' => 'UNRELATED NAME']);
+    foreach ([$target, $unrelated] as $source) {
+        JneShipment::factory()->create(['awb' => $source->awb, 'latest_report_awb_id' => $source->id, 'latest_report_job_id' => $report->id, 'category' => null, 'category_status' => 'UNMATCHED']);
+    }
+    Queue::fake([SyncJneCustomerMappings::class]);
+    $run = app(QueueJneCustomerMappings::class)->handle(['TARGET NAME'], User::factory()->create()->id);
+    $job = new SyncJneCustomerMappings($run->id);
+    $job->handle(app(MatchJneShipments::class));
+    expect(JneShipment::where('awb', $target->awb)->sole()->customer_id)->toBe($customer->id);
+    $untouched = JneShipment::where('awb', $unrelated->awb)->sole();
+    expect($untouched->category)->toBeNull();
+    expect(JneShipmentMatchEvent::where('jne_shipment_id', $untouched->id)->count())->toBe(0);
+    $events = JneShipmentMatchEvent::count();
+    $job->handle(app(MatchJneShipments::class));
+    expect(JneShipmentMatchEvent::count())->toBe($events);
+    Queue::assertPushed(SyncJneCustomerMappings::class);
+});
 
 test('one customer has many aliases and a shared account resolves each AWB independently', function () {
     $profile = JneReportProfile::factory()->create(['customer_mapping_mode' => 'SHIPPER_NAME']);

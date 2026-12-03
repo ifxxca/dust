@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
@@ -345,7 +346,7 @@ export default function PackageProcessingMonitoring({
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-2 text-sm">
                 <ProcessingDeclarations summary={data.summary} />
                 <Link
-                    className="font-medium text-amber-800 hover:underline dark:text-amber-300"
+                    className="font-medium text-warning hover:underline"
                     href={routes.index({
                         query: {
                             ...Object.fromEntries(
@@ -438,9 +439,13 @@ export default function PackageProcessingMonitoring({
                             ...applied,
                             ...(filters.q ? [['q', filters.q]] : []),
                         ].map(([key, value]) => (
-                            <button
+                            <Button
+                                variant="ghost"
                                 key={key}
-                                className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted/40 px-2.5 py-1 text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+                                className={cn(
+                                    'h-auto min-h-11 justify-start whitespace-normal',
+                                    'inline-flex max-w-full items-center gap-1 rounded-full border bg-muted/40 px-2.5 py-1 text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary',
+                                )}
                                 aria-label={`Hapus filter ${fields.find(([field]) => field === key)?.[1] ?? key}`}
                                 onClick={() =>
                                     submit({
@@ -464,7 +469,7 @@ export default function PackageProcessingMonitoring({
                                     )?.[1] ?? value}
                                 </span>
                                 <X className="size-3 shrink-0" />
-                            </button>
+                            </Button>
                         ))}
                     </div>
                 )}
@@ -529,7 +534,7 @@ export default function PackageProcessingMonitoring({
                             {data.rows.data.map((row) => (
                                 <TableRow
                                     key={`${row.id}-${row.category}`}
-                                    className="cursor-pointer focus-within:bg-blue-50/50 hover:bg-blue-50/50 dark:hover:bg-muted"
+                                    className="cursor-pointer focus-within:bg-primary/10 hover:bg-primary/10 dark:hover:bg-muted"
                                     onClick={(event) => {
                                         if (
                                             (event.target as Element).closest(
@@ -552,18 +557,22 @@ export default function PackageProcessingMonitoring({
                                         >
                                             {row.customer_name}
                                         </p>
-                                        <button
+                                        <Button
+                                            variant="ghost"
                                             onClick={(event) =>
                                                 openQuick(
                                                     row.id,
                                                     event.currentTarget,
                                                 )
                                             }
-                                            className="mt-0.5 block max-w-44 truncate font-mono text-xs text-primary"
+                                            className={cn(
+                                                'h-auto min-h-11 justify-start whitespace-normal',
+                                                'mt-0.5 block max-w-44 truncate font-mono text-xs text-primary',
+                                            )}
                                             title={row.reference}
                                         >
                                             {row.reference}
-                                        </button>
+                                        </Button>
                                     </TableCell>
                                     <TableCell className="hidden 2xl:table-cell">
                                         {row.staff_name ?? '—'}

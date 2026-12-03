@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 class CorrectFailedCashlessAwb
 {
-    public const Correctable = ['NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'ORION_REJECTED', 'CANCELLED'];
+    public const Correctable = ['NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'ORION_REJECTED', 'MARKETPLACE_CANCELLED', 'CANCELLED'];
 
     public function __construct(private ReevaluateJneAwbs $reevaluate, private QueuePickupReconciliations $queue, private ManageCashlessEntryBatches $batches) {}
 

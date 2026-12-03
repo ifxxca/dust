@@ -24,7 +24,7 @@ export default function Login({ status, canResetPassword }: Props) {
             {status && (
                 <div
                     role="status"
-                    className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+                    className="flex items-start gap-2 rounded-xl border border-success/20 bg-success/10 p-4 text-sm leading-6 text-success"
                 >
                     <CheckCircle2 className="mt-1 size-4 shrink-0" />
                     {status}
@@ -49,7 +49,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     autoComplete="email"
                                     placeholder="nama@perusahaan.com"
-                                    className="h-12 rounded-lg bg-slate-50/60 px-4 dark:bg-slate-900"
+                                    className="h-12 rounded-lg bg-muted bg-muted/60 px-4"
                                     aria-invalid={Boolean(errors.email)}
                                     aria-describedby={
                                         errors.email ? 'email-error' : undefined
@@ -80,7 +80,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     autoComplete="current-password"
                                     placeholder="Masukkan kata sandi Anda"
-                                    className="h-12 rounded-lg bg-slate-50/60 pl-4 dark:bg-slate-900"
+                                    className="h-12 rounded-lg bg-muted bg-muted/60 pl-4"
                                     aria-invalid={Boolean(errors.password)}
                                     aria-describedby={
                                         errors.password
@@ -99,7 +99,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 <Checkbox id="remember" name="remember" />
                                 <Label
                                     htmlFor="remember"
-                                    className="font-normal text-slate-600 dark:text-slate-300"
+                                    className="font-normal text-muted-foreground"
                                 >
                                     Ingat saya di perangkat ini
                                 </Label>
@@ -107,7 +107,7 @@ export default function Login({ status, canResetPassword }: Props) {
 
                             <Button
                                 type="submit"
-                                className="h-12 w-full rounded-lg shadow-lg shadow-blue-600/10 dark:bg-blue-600 dark:hover:bg-blue-700"
+                                className="h-12 w-full rounded-lg bg-primary shadow-lg shadow-primary/10 hover:bg-primary"
                                 disabled={processing}
                                 data-test="login-button"
                             >
@@ -121,19 +121,19 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
-                            <Mail className="mt-0.5 size-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                        <div className="flex items-start gap-3 rounded-xl border border-border bg-muted p-4">
+                            <Mail className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                             <div className="space-y-1">
                                 <p className="text-xs font-medium">
                                     Belum memiliki akses?
                                 </p>
-                                <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                                <p className="text-xs leading-5 text-muted-foreground">
                                     Hubungi Admin retail untuk mendapatkan akun
                                     atau bantuan akses workspace.
                                 </p>
                             </div>
                         </div>
-                        <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
                             <ShieldCheck className="size-3.5" />
                             Gunakan akun dan perangkat kerja Anda.
                         </p>

@@ -6,21 +6,21 @@ Revisi Automation First: 13 November 2026. Repository: `S:/2026/dust`.
 
 Ringkasan audit disampaikan di chat sebelum perubahan struktur. Mesin rekonsiliasi dipertahankan; tidak ada aplikasi, registry AWB, atau tabel audit baru.
 
-| Area | Fondasi yang ditemukan | Perubahan / keputusan |
-| --- | --- | --- |
-| Unit rekonsiliasi | `ReconcileCustomerPickupDay` menggabungkan customer per hari retail; buku tetap memiliki hasil individu | Workspace mengikuti kelompok yang sama; tidak memecah atau mengubah jumlah buku |
-| Baseline | POP efektif termasuk revisi; verifikasi gudang dan `needsReview()` | Eligibility memeriksa baseline terkini dan membandingkannya dengan hasil hitung |
-| Atribusi | `MatchJneShipments`, kode customer, alias, tanggal, account scope, event pencocokan | Tetap digunakan; account bersama tidak otomatis menjadi identitas customer |
-| Registry AWB | `jne_shipments` unik, dengan sumber dan observasi terpisah | Daftar investigasi membaca registry yang sama |
-| Kategori | `ResolveJneCategories`, penanda Manual/Cashless/CSS-Orion dan bukti kategori | Tidak mengubah klasifikasi atau jumlah final lewat cherry-picking |
-| Koreksi | `ReviewPickupAwbs` dan `ReviewJneExceptions`, versi optimistis, alasan, event | Batch ADD/REMOVE/CONFIRM memakai layanan tersebut; perhitungan ditunda sampai seluruh batch selesai |
-| Sertim Cashless | Klaim AWB mencegah atribusi yang bertentangan | Kandidat konflik ditampilkan; mutasi tetap ditolak sampai koreksi Sertim yang sah |
-| Kelengkapan | `AssessPickupReportCoverage` dan `QueryJneCollectionWindows` | Keputusan evaluator lama dipakai; panel baru menjelaskan report, kontrak, status, checksum, subset AWB, dan gap |
-| Lifecycle lama | Jumlah sesuai dapat membentuk `DONE`/lock tanpa cakupan sumber; snapshot V2 masih meminta persetujuan manual | Snapshot kini otomatis, atomik, idempoten; cakupan sumber wajib sebelum lock dan dokumen |
-| Dokumen | Manifest berversi, snapshot, checksum unduhan, render queue, delivery queue | Dipertahankan; bukti pasca-lock yang memerlukan review menahan dokumen baru dan pengiriman lanjutan |
-| Preferensi customer | Versi preferensi, recipient, alasan perubahan, audit | Dipertahankan; tidak diaktifkan otomatis |
-| Worker | Job rekonsiliasi unik per customer/hari dan transaksi | Dipertahankan; tidak menambahkan worker atau mekanisme retry baru |
-| Otorisasi | Detail/koreksi rekonsiliasi hanya Admin aktif | Semua endpoint workspace mempertahankan pembatasan tersebut |
+| Area                | Fondasi yang ditemukan                                                                                       | Perubahan / keputusan                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Unit rekonsiliasi   | `ReconcileCustomerPickupDay` menggabungkan customer per hari retail; buku tetap memiliki hasil individu      | Workspace mengikuti kelompok yang sama; tidak memecah atau mengubah jumlah buku                                 |
+| Baseline            | POP efektif termasuk revisi; verifikasi gudang dan `needsReview()`                                           | Eligibility memeriksa baseline terkini dan membandingkannya dengan hasil hitung                                 |
+| Atribusi            | `MatchJneShipments`, kode customer, alias, tanggal, account scope, event pencocokan                          | Tetap digunakan; account bersama tidak otomatis menjadi identitas customer                                      |
+| Registry AWB        | `jne_shipments` unik, dengan sumber dan observasi terpisah                                                   | Daftar investigasi membaca registry yang sama                                                                   |
+| Kategori            | `ResolveJneCategories`, penanda Manual/Cashless/CSS-Orion dan bukti kategori                                 | Tidak mengubah klasifikasi atau jumlah final lewat cherry-picking                                               |
+| Koreksi             | `ReviewPickupAwbs` dan `ReviewJneExceptions`, versi optimistis, alasan, event                                | Batch ADD/REMOVE/CONFIRM memakai layanan tersebut; perhitungan ditunda sampai seluruh batch selesai             |
+| Sertim Cashless     | Klaim AWB mencegah atribusi yang bertentangan                                                                | Kandidat konflik ditampilkan; mutasi tetap ditolak sampai koreksi Sertim yang sah                               |
+| Kelengkapan         | `AssessPickupReportCoverage` dan `QueryJneCollectionWindows`                                                 | Keputusan evaluator lama dipakai; panel baru menjelaskan report, kontrak, status, checksum, subset AWB, dan gap |
+| Lifecycle lama      | Jumlah sesuai dapat membentuk `DONE`/lock tanpa cakupan sumber; snapshot V2 masih meminta persetujuan manual | Snapshot kini otomatis, atomik, idempoten; cakupan sumber wajib sebelum lock dan dokumen                        |
+| Dokumen             | Manifest berversi, snapshot, checksum unduhan, render queue, delivery queue                                  | Dipertahankan; bukti pasca-lock yang memerlukan review menahan dokumen baru dan pengiriman lanjutan             |
+| Preferensi customer | Versi preferensi, recipient, alasan perubahan, audit                                                         | Dipertahankan; tidak diaktifkan otomatis                                                                        |
+| Worker              | Job rekonsiliasi unik per customer/hari dan transaksi                                                        | Dipertahankan; tidak menambahkan worker atau mekanisme retry baru                                               |
+| Otorisasi           | Detail/koreksi rekonsiliasi hanya Admin aktif                                                                | Semua endpoint workspace mempertahankan pembatasan tersebut                                                     |
 
 ## 2. Gap dan struktur yang ditambahkan
 
@@ -152,7 +152,6 @@ Fixture browser: set `APP_ENV=testing`, `UI_UX_DATABASE` ke **file SQLite baru d
 - [ ] Jalankan seluruh suite `php artisan test --compact` di lingkungan pengujian sebelum persetujuan deploy.
 
 Referensi audit antarmuka: [Web Interface Guidelines](https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md), skill UI/UX Pro Max, dan komponen shadcn yang sudah terpasang.
-
 
 ## 12. Hasil revisi Automation First
 

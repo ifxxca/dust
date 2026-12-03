@@ -1,3 +1,4 @@
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import { Head, useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
@@ -152,255 +153,288 @@ export default function PushTest({
                 {(!enabled || !configured) && (
                     <p
                         role="alert"
-                        className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+                        className="rounded-xl border border-warning/20 bg-warning/10 p-4 text-sm text-warning"
                     >
                         Firebase backend belum siap. Pengelola server perlu
                         mengaktifkan push serta memeriksa project dan
                         service-account Firebase di luar repository.
                     </p>
                 )}
-                <section
-                    className="space-y-4 rounded-xl border bg-card p-4 sm:p-6"
+                <Card
+                    role="region"
+                    className="gap-0 space-y-4 rounded-xl border bg-card p-4 py-0 sm:p-6"
                     aria-label="Perangkat penerima"
                 >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="font-semibold">
-                            Pilih perangkat penerima
-                        </h2>
-                        <Button
-                            variant="outline"
-                            disabled={busy || list.processing}
-                            onClick={() => setRevision((value) => value + 1)}
-                        >
-                            <RefreshCw className="mr-2 size-4" />
-                            Muat Ulang
-                        </Button>
-                    </div>
-                    <form
-                        className="flex gap-2"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            setPage(1);
-                            setSearch(q);
-                            setRevision((value) => value + 1);
-                        }}
-                    >
-                        <Input
-                            aria-label="Cari nama Pickup Staff"
-                            placeholder="Cari nama Pickup Staff…"
-                            value={q}
-                            maxLength={100}
-                            onChange={(event) => setQ(event.target.value)}
-                        />
-                        <Button type="submit" variant="outline">
-                            <Search className="mr-2 size-4" />
-                            Cari
-                        </Button>
-                    </form>
-                    <p className="text-sm text-muted-foreground">
-                        Perangkat muncul setelah Pickup Staff login dan
-                        mengaktifkan notifikasi di Akun Android. Waktu
-                        registrasi bukan bukti perangkat sedang online.
-                    </p>
-                    {listError ? (
-                        <p role="alert" className="text-sm text-destructive">
-                            {listError}
-                        </p>
-                    ) : list.processing ? (
-                        <EmptyState loading />
-                    ) : !list.response?.data.length ? (
-                        <EmptyState
-                            title="Belum ada perangkat terdaftar"
-                            description="Pastikan akun Pickup Staff aktif, login di Android, lalu pilih Aktifkan Notifikasi dan muat ulang halaman ini."
-                        />
-                    ) : (
-                        <div className="divide-y rounded-lg border px-3">
-                            {list.response.data.map((device) => (
-                                <label
-                                    key={device.id}
-                                    className="flex min-h-20 items-start gap-3 py-3"
-                                >
-                                    <input
-                                        className="mt-1 size-4"
-                                        type="radio"
-                                        name="push-device"
-                                        checked={selected?.id === device.id}
-                                        disabled={
-                                            !device.eligible ||
-                                            submitted ||
-                                            busy
-                                        }
-                                        onChange={() => setSelected(device)}
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                        <p className="font-medium">
-                                            {device.staff_name}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {device.device_label}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            Registrasi diperbarui{' '}
-                                            {new Date(
-                                                device.updated_at,
-                                            ).toLocaleString('id-ID')}
-                                        </p>
-                                    </div>
-                                    <Badge
-                                        variant={
-                                            device.eligible
-                                                ? 'secondary'
-                                                : 'outline'
-                                        }
-                                    >
-                                        {device.eligible
-                                            ? 'Sesi aktif'
-                                            : 'Login / aktivasi ulang'}
-                                    </Badge>
-                                </label>
-                            ))}
-                        </div>
-                    )}
-                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                        <span>{list.response?.meta.total ?? 0} perangkat</span>
-                        <div className="flex gap-2">
+                    <CardHeader className="p-0">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <CardTitle>
+                                <h2 className="font-semibold">
+                                    Pilih perangkat penerima
+                                </h2>
+                            </CardTitle>
                             <Button
                                 variant="outline"
-                                disabled={page <= 1 || list.processing || busy}
-                                onClick={() => setPage((value) => value - 1)}
-                            >
-                                Sebelumnya
-                            </Button>
-                            <Button
-                                variant="outline"
-                                disabled={
-                                    page >=
-                                        (list.response?.meta.last_page ?? 1) ||
-                                    list.processing ||
-                                    busy
+                                disabled={busy || list.processing}
+                                onClick={() =>
+                                    setRevision((value) => value + 1)
                                 }
-                                onClick={() => setPage((value) => value + 1)}
                             >
-                                Berikutnya
+                                <RefreshCw className="mr-2 size-4" />
+                                Muat Ulang
                             </Button>
                         </div>
-                    </div>
-                </section>
-                <section
-                    className="space-y-4 rounded-xl border bg-card p-4 sm:p-6"
-                    aria-label="Kirim dan periksa tes"
-                >
-                    <h2 className="font-semibold">Pesan tes</h2>
-                    <div className="rounded-lg bg-muted p-3 text-sm">
-                        <p className="font-medium">
-                            Tes notifikasi Retail Operations
-                        </p>
-                        <p>
-                            Ini adalah notifikasi uji dari Admin. Tidak ada
-                            perubahan pada tugas pickup.
-                        </p>
-                    </div>
-                    {selected && (
-                        <p className="text-sm">
-                            Penerima: <strong>{selected.staff_name}</strong> ·{' '}
-                            {selected.device_label}
-                        </p>
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            disabled={
-                                !selected ||
-                                !enabled ||
-                                !configured ||
-                                submitted ||
-                                busy
-                            }
-                            onClick={() => {
-                                if (!selected || submitted || busy) return;
-                                setSubmitted(true);
-                                setMessage('');
-                                send.transform(() => ({
-                                    device_id: selected.id,
-                                    submission_key: requestId,
-                                }));
-                                void send
-                                    .post(store.url())
-                                    .then((response) => {
-                                        if (response) setResult(response.data);
-                                    })
-                                    .catch((error: unknown) =>
-                                        setMessage(errorMessage(error)),
-                                    );
+                    </CardHeader>
+                    <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                        <form
+                            className="flex gap-2"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                setPage(1);
+                                setSearch(q);
+                                setRevision((value) => value + 1);
                             }}
                         >
-                            {send.processing
-                                ? 'Mengantrekan…'
-                                : 'Kirim Tes Notifikasi'}
-                        </Button>
-                        {submitted && (
-                            <Button
-                                variant="outline"
-                                disabled={busy}
-                                onClick={check}
-                            >
-                                Periksa Hasil
+                            <Input
+                                aria-label="Cari nama Pickup Staff"
+                                placeholder="Cari nama Pickup Staff…"
+                                value={q}
+                                maxLength={100}
+                                onChange={(event) => setQ(event.target.value)}
+                            />
+                            <Button type="submit" variant="outline">
+                                <Search className="mr-2 size-4" />
+                                Cari
                             </Button>
-                        )}
-                        {submitted && (
-                            <Button
-                                variant="outline"
-                                disabled={busy}
-                                onClick={() => {
-                                    setRequestId(submissionKey());
-                                    setSubmitted(false);
-                                    setResult(null);
-                                    setMessage('');
-                                    setSelected(null);
-                                    send.clearErrors();
-                                    setRevision((value) => value + 1);
-                                }}
+                        </form>
+                        <p className="text-sm text-muted-foreground">
+                            Perangkat muncul setelah Pickup Staff login dan
+                            mengaktifkan notifikasi di Akun Android. Waktu
+                            registrasi bukan bukti perangkat sedang online.
+                        </p>
+                        {listError ? (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
                             >
-                                Buat Tes Baru
-                            </Button>
+                                {listError}
+                            </p>
+                        ) : list.processing ? (
+                            <EmptyState loading />
+                        ) : !list.response?.data.length ? (
+                            <EmptyState
+                                title="Belum ada perangkat terdaftar"
+                                description="Pastikan akun Pickup Staff aktif, login di Android, lalu pilih Aktifkan Notifikasi dan muat ulang halaman ini."
+                            />
+                        ) : (
+                            <div className="divide-y rounded-lg border px-3">
+                                {list.response.data.map((device) => (
+                                    <label
+                                        key={device.id}
+                                        className="flex min-h-20 items-start gap-3 py-3"
+                                    >
+                                        <input
+                                            className="mt-1 size-4"
+                                            type="radio"
+                                            name="push-device"
+                                            checked={selected?.id === device.id}
+                                            disabled={
+                                                !device.eligible ||
+                                                submitted ||
+                                                busy
+                                            }
+                                            onChange={() => setSelected(device)}
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-medium">
+                                                {device.staff_name}
+                                            </p>
+                                            <p className="text-sm text-muted-foreground">
+                                                {device.device_label}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                Registrasi diperbarui{' '}
+                                                {new Date(
+                                                    device.updated_at,
+                                                ).toLocaleString('id-ID')}
+                                            </p>
+                                        </div>
+                                        <Badge
+                                            variant={
+                                                device.eligible
+                                                    ? 'secondary'
+                                                    : 'outline'
+                                            }
+                                        >
+                                            {device.eligible
+                                                ? 'Sesi aktif'
+                                                : 'Login / aktivasi ulang'}
+                                        </Badge>
+                                    </label>
+                                ))}
+                            </div>
                         )}
-                    </div>
-                    {Object.entries(send.errors).map(([key, value]) => (
-                        <p
-                            key={key}
-                            role="alert"
-                            className="text-sm text-destructive"
-                        >
-                            {value}
-                        </p>
-                    ))}
-                    {message && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {message}
-                        </p>
-                    )}
-                    {state && result && (
-                        <div
-                            role="status"
-                            className="space-y-2 rounded-lg border p-4"
-                        >
-                            <p className="font-semibold">{state.title}</p>
-                            <p className="text-sm">{state.description}</p>
-                            <p className="text-xs text-muted-foreground">
-                                Diperbarui{' '}
-                                {new Date(result.updated_at).toLocaleString(
-                                    'id-ID',
-                                )}
-                                . Hasil disimpan sementara selama 30 menit.
+                        <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                            <span>
+                                {list.response?.meta.total ?? 0} perangkat
+                            </span>
+                            <div className="flex gap-2">
+                                <Button
+                                    variant="outline"
+                                    disabled={
+                                        page <= 1 || list.processing || busy
+                                    }
+                                    onClick={() =>
+                                        setPage((value) => value - 1)
+                                    }
+                                >
+                                    Sebelumnya
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    disabled={
+                                        page >=
+                                            (list.response?.meta.last_page ??
+                                                1) ||
+                                        list.processing ||
+                                        busy
+                                    }
+                                    onClick={() =>
+                                        setPage((value) => value + 1)
+                                    }
+                                >
+                                    Berikutnya
+                                </Button>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+                <Card
+                    role="region"
+                    className="gap-0 space-y-4 rounded-xl border bg-card p-4 py-0 sm:p-6"
+                    aria-label="Kirim dan periksa tes"
+                >
+                    <CardHeader className="p-0">
+                        <CardTitle>
+                            <h2 className="font-semibold">Pesan tes</h2>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex min-w-0 flex-col gap-4 p-0">
+                        <div className="rounded-lg bg-muted p-3 text-sm">
+                            <p className="font-medium">
+                                Tes notifikasi Retail Operations
+                            </p>
+                            <p>
+                                Ini adalah notifikasi uji dari Admin. Tidak ada
+                                perubahan pada tugas pickup.
                             </p>
                         </div>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                        Periksa Android sebelum membuat tes baru jika hasil
-                        masih belum pasti. Tidak ada pengiriman ulang otomatis.
-                        APK lama tetap bisa menerima notifikasi background;
-                        tampilan foreground pesan tes memerlukan APK terbaru.
-                    </p>
-                </section>
+                        {selected && (
+                            <p className="text-sm">
+                                Penerima: <strong>{selected.staff_name}</strong>{' '}
+                                · {selected.device_label}
+                            </p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                disabled={
+                                    !selected ||
+                                    !enabled ||
+                                    !configured ||
+                                    submitted ||
+                                    busy
+                                }
+                                onClick={() => {
+                                    if (!selected || submitted || busy) return;
+                                    setSubmitted(true);
+                                    setMessage('');
+                                    send.transform(() => ({
+                                        device_id: selected.id,
+                                        submission_key: requestId,
+                                    }));
+                                    void send
+                                        .post(store.url())
+                                        .then((response) => {
+                                            if (response)
+                                                setResult(response.data);
+                                        })
+                                        .catch((error: unknown) =>
+                                            setMessage(errorMessage(error)),
+                                        );
+                                }}
+                            >
+                                {send.processing
+                                    ? 'Mengantrekan…'
+                                    : 'Kirim Tes Notifikasi'}
+                            </Button>
+                            {submitted && (
+                                <Button
+                                    variant="outline"
+                                    disabled={busy}
+                                    onClick={check}
+                                >
+                                    Periksa Hasil
+                                </Button>
+                            )}
+                            {submitted && (
+                                <Button
+                                    variant="outline"
+                                    disabled={busy}
+                                    onClick={() => {
+                                        setRequestId(submissionKey());
+                                        setSubmitted(false);
+                                        setResult(null);
+                                        setMessage('');
+                                        setSelected(null);
+                                        send.clearErrors();
+                                        setRevision((value) => value + 1);
+                                    }}
+                                >
+                                    Buat Tes Baru
+                                </Button>
+                            )}
+                        </div>
+                        {Object.entries(send.errors).map(([key, value]) => (
+                            <p
+                                key={key}
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {value}
+                            </p>
+                        ))}
+                        {message && (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {message}
+                            </p>
+                        )}
+                        {state && result && (
+                            <div
+                                role="status"
+                                className="space-y-2 rounded-lg border p-4"
+                            >
+                                <p className="font-semibold">{state.title}</p>
+                                <p className="text-sm">{state.description}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Diperbarui{' '}
+                                    {new Date(result.updated_at).toLocaleString(
+                                        'id-ID',
+                                    )}
+                                    . Hasil disimpan sementara selama 30 menit.
+                                </p>
+                            </div>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                            Periksa Android sebelum membuat tes baru jika hasil
+                            masih belum pasti. Tidak ada pengiriman ulang
+                            otomatis. APK lama tetap bisa menerima notifikasi
+                            background; tampilan foreground pesan tes memerlukan
+                            APK terbaru.
+                        </p>
+                    </CardContent>
+                </Card>
                 <Disclosure>
                     <DisclosureSummary className="cursor-pointer">
                         Jika tes masih menunggu worker

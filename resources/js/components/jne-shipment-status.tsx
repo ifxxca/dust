@@ -22,18 +22,18 @@ export default function JneShipmentStatus({ status }: { status: string }) {
                   : status === 'EXCEPTION'
                     ? TriangleAlert
                     : CircleHelp;
-    const tone =
+    const variant =
         status === 'DELIVERED'
-            ? 'border-emerald-600/20 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+            ? 'success'
             : status === 'IN_TRANSIT'
-              ? 'border-blue-600/20 bg-blue-50 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300'
+              ? 'default'
               : status === 'EXCEPTION'
-                ? 'border-amber-600/30 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-300'
-                : '';
+                ? 'warning'
+                : 'outline';
     return (
         <Badge
-            variant="outline"
-            className={`max-w-full text-left whitespace-normal ${tone}`}
+            variant={variant}
+            className="max-w-full text-left whitespace-normal"
         >
             <Icon aria-hidden="true" />
             {trackingLabels[status] || status || trackingLabels.UNKNOWN}

@@ -21,7 +21,7 @@ class HandoverResource extends JsonResource
     {
         $mayWrite = ! $request->routeIs('mobile.*') || $request->user()->tokenCan('mobile:handover');
         $mayReceive = $request->user()->canVerifyHandover() && $mayWrite;
-        if ($this->status !== 'CLOSED' && $this->relationLoaded('items') && $this->cashless_readiness === null) {
+        if ($this->status !== 'CLOSED' && $this->relationLoaded('items') && $this->resource->getAttribute('cashless_readiness') === null) {
             $tasks = new Collection($this->items->map(fn ($item) => $item->task->setRelation('proof', $item->proof))->all());
             $this->resource->setAttribute('cashless_readiness', app(CashlessHandoverReadiness::class)->handle($tasks));
         }

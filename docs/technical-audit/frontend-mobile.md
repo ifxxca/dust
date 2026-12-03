@@ -39,4 +39,3 @@ The reviewed server result endpoint restricts results to the active creator and 
 Both TypeScript projects passed. Scoped Vitest ran **246 client tests: 245 passed, 1 failed**. The failure expects help text inside the initially closed pickup editor (TA-11); it is not evidence that backend manual decisions are overwritten. All 32 client test files were discovered, including mobile API, storage, draft, camera, signature, execution, handover and push tests.
 
 No Android build, emulator/device session or live UI was exercised. Prior UI audit/remediation documents and mobile design/refinement reports were read as historical context; their screenshots and pass counts were not attributed to this audit. Accessibility, touch targets and desktop/mobile layout were not re-certified through browser testing. Preserve current task-first layout while addressing technical issues.
-

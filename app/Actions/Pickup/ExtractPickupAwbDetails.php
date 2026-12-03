@@ -4,6 +4,7 @@ namespace App\Actions\Pickup;
 
 use App\Actions\Reports\ExtractJneAwbMetrics;
 use App\Models\JneReportAwb;
+use Illuminate\Support\Facades\File;
 
 class ExtractPickupAwbDetails
 {
@@ -17,12 +18,12 @@ class ExtractPickupAwbDetails
      */
     public function handle(?JneReportAwb $source, ?string $category): array
     {
-        $raw = $source?->raw_data ?? [];
-        $destination = $this->label($source?->destination ?? $raw['DEST'] ?? null);
-        $this->districts ??= json_decode(file_get_contents(config_path('jne-districts.json')), true, flags: JSON_THROW_ON_ERROR)['districts'];
+        $raw = $source->raw_data ?? [];
+        $destination = $this->label($source->destination ?? $raw['DEST'] ?? null);
+        $this->districts ??= json_decode(File::get(config_path('jne-districts.json')), true, flags: JSON_THROW_ON_ERROR)['districts'];
         $districts = $this->districts[$destination ?? ''] ?? [];
         $cod = $this->label($raw['COD_FLAG'] ?? null);
-        $amount = $source?->amount_cents ?? $this->metrics->handle($raw)['amount_cents'];
+        $amount = $source->amount_cents ?? $this->metrics->handle($raw)['amount_cents'];
         $amount = $amount !== null && $amount >= 0 ? (int) $amount : null;
         $displayAmount = match (true) {
             $category === 'cashless_hybrid', $cod === 'Y' => 0,

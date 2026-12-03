@@ -1,3 +1,4 @@
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
 import { Link, router } from '@inertiajs/react';
 import {
@@ -365,73 +366,39 @@ export default function PickupReconciliationDetail({
                                 group={needsReview ? 'review' : undefined}
                             />
                         </div>
-                        <div
-                            role="tablist"
-                            aria-label="Bagian detail rekonsiliasi"
-                            className="mt-4 flex overflow-x-auto border-b px-4"
+                        <Tabs
+                            value={tab}
+                            onValueChange={setTab}
+                            className="min-w-0 px-4"
                         >
-                            {[
-                                ['summary', 'Ringkasan'],
-                                ['categories', 'Rincian kategori'],
-                                [
-                                    'manage',
-                                    detail.customer_day
-                                        ? 'Buku pickup'
-                                        : 'Atur resi',
-                                ],
-                                ['evidence', 'Bukti & AWB'],
-                                ['history', 'Riwayat'],
-                            ].map(([key, label], index, tabs) => (
-                                <button
-                                    key={key}
-                                    id={`recon-tab-${key}`}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={tab === key}
-                                    aria-controls={`recon-panel-${key}`}
-                                    tabIndex={tab === key ? 0 : -1}
-                                    className={cn(
-                                        'min-h-11 min-w-20 flex-1 border-b-2 px-1 text-[11px] font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                        tab === key
-                                            ? 'border-primary text-primary'
-                                            : 'border-transparent text-muted-foreground',
-                                    )}
-                                    onClick={() => setTab(key)}
-                                    onKeyDown={(event) => {
-                                        if (
-                                            [
-                                                'ArrowLeft',
-                                                'ArrowRight',
-                                                'Home',
-                                                'End',
-                                            ].includes(event.key)
-                                        ) {
-                                            event.preventDefault();
-                                            const next =
-                                                event.key === 'Home'
-                                                    ? 0
-                                                    : event.key === 'End'
-                                                      ? tabs.length - 1
-                                                      : (index +
-                                                            (event.key ===
-                                                            'ArrowRight'
-                                                                ? 1
-                                                                : -1) +
-                                                            tabs.length) %
-                                                        tabs.length;
-                                            setTab(tabs[next][0]);
-                                            document
-                                                .getElementById(
-                                                    `recon-tab-${tabs[next][0]}`,
-                                                )
-                                                ?.focus();
-                                        }
-                                    }}
-                                >
-                                    {label}
-                                </button>
-                            ))}
-                        </div>
+                            <TabsList
+                                aria-label="Bagian detail rekonsiliasi"
+                                className="mt-4 h-auto min-h-11 w-full flex-wrap justify-start"
+                            >
+                                {[
+                                    ['summary', 'Ringkasan'],
+                                    ['categories', 'Rincian kategori'],
+                                    [
+                                        'manage',
+                                        detail.customer_day
+                                            ? 'Buku pickup'
+                                            : 'Atur resi',
+                                    ],
+                                    ['evidence', 'Bukti & AWB'],
+                                    ['history', 'Riwayat'],
+                                ].map(([key, label]) => (
+                                    <TabsTrigger
+                                        key={key}
+                                        id={`recon-tab-${key}`}
+                                        aria-controls={`recon-panel-${key}`}
+                                        value={key}
+                                        className="min-h-11"
+                                    >
+                                        {label}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        </Tabs>
                         <div
                             id={`recon-panel-${tab}`}
                             role="tabpanel"

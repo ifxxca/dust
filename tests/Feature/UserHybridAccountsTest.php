@@ -3,6 +3,7 @@
 use App\Actions\Pickup\ManageCashlessEntryBatches;
 use App\Models\CashlessEntryBatch;
 use App\Models\PickupCashlessAwb;
+use App\Models\PickupRecord;
 use App\Models\PickupTask;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,46 @@ function personalWorkerHeaders(int $slot = 1): array
 {
     return ['Authorization' => 'Bearer '.str_repeat('t', 40), 'X-Worker-ID' => 'cashless-roberto-'.$slot];
 }
+
+test('personal account recovery observes the same delayed scheduling and credentials isolation', function () {
+    $this->freezeTime();
+    $owner = personalHybridUser('recover-owner');
+    $batch = personalCashlessBatch($owner, 'UNKNOWN');
+    $batch->update(['error_message' => 'API_UNAVAILABLE: Koneksi terputus.']);
+    DB::table('cashless_entry_user_lanes')->insert(['source' => 'roberto', 'user_id' => $owner->id, 'active_batch_id' => $batch->id]);
+    $task = PickupTask::findOrFail($batch->pickup_task_id);
+    $task->update(['status' => 'PICKED_UP']);
+    PickupRecord::factory()->create(['pickup_task_id' => $task->id]);
+    $record = PickupCashlessAwb::factory()->create(['pickup_task_id' => $task->id, 'customer_id' => $task->customer_id]);
+    $batch->items()->create(['pickup_cashless_awb_id' => $record->id, 'awb' => $record->awb, 'status' => 'PENDING']);
+    $manager = app(ManageCashlessEntryBatches::class);
+
+    expect($manager->recoverAutomatically($batch->id)['queued'])->toBe(1);
+    expect($manager->claim('roberto', 'cashless-roberto-1', (string) Str::uuid()))->toBeNull();
+    $this->travel(41)->seconds();
+    expect($manager->claim('roberto', 'cashless-roberto-1', (string) Str::uuid())->id)->toBe($batch->id);
+});
+
+test('an unapproved HO holds only its account while another account and original HO recovery can proceed', function (string $itemStatus) {
+    $manager = app(ManageCashlessEntryBatches::class);
+    $owner = personalHybridUser('owner-open-ho');
+    $old = personalCashlessBatch($owner, 'UNKNOWN');
+    $old->update(['ho_number' => 'HO-015-OLD']);
+    $record = PickupCashlessAwb::factory()->create(['pickup_task_id' => $old->pickup_task_id]);
+    $old->items()->create(['pickup_cashless_awb_id' => $record->id, 'awb' => $record->awb, 'status' => $itemStatus]);
+    $next = personalCashlessBatch($owner);
+    $other = personalCashlessBatch(personalHybridUser('owner-other'));
+
+    expect($manager->claim('roberto', 'cashless-roberto-1', (string) Str::uuid())->id)->toBe($other->id)
+        ->and($manager->claim('roberto', 'cashless-roberto-2', (string) Str::uuid()))->toBeNull()
+        ->and($next->fresh()->status)->toBe('QUEUED');
+
+    $old->update(['status' => 'VERIFYING', 'worker_id' => null]);
+    expect($manager->claim('roberto', 'cashless-roberto-2', (string) Str::uuid())->id)->toBe($old->id);
+    $old->update(['status' => 'PARTIAL', 'approved_at' => now(), 'lease_until' => null]);
+    DB::table('cashless_entry_user_lanes')->where('user_id', $owner->id)->update(['active_batch_id' => null]);
+    expect($manager->claim('roberto', 'cashless-roberto-2', (string) Str::uuid())->id)->toBe($next->id);
+})->with(['ACCEPTED', 'IN_FLIGHT', 'UNKNOWN']);
 
 test('only an admin can configure encrypted staff credentials without returning or sharing the password', function () {
     $admin = User::factory()->create(['role' => 'admin_supervisor']);

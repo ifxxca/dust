@@ -65,6 +65,17 @@ export type OperationalOverviewData = {
     }[];
     tracking: {
         statuses: ChartDatum[];
+        sla?: Record<
+            | 'ON_TIME'
+            | 'OVER_SLA'
+            | 'DELIVERED_ON_TIME'
+            | 'DELIVERED_LATE'
+            | 'RETURN'
+            | 'EXCLUDED'
+            | 'UNKNOWN',
+            number
+        >;
+        potential_overdue?: number;
         destinations: { code: string | null; name: string; value: number }[];
         observed_at: string | null;
     } | null;

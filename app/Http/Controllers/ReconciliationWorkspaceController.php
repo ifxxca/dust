@@ -58,7 +58,7 @@ class ReconciliationWorkspaceController extends Controller
             return response()->json(['data' => $items->slice(($page - 1) * 30, 30)->map(fn (array $row): array => [...$row, 'consignee_name' => $row['consignee_name'] ?? null, 'customer' => $snapshot['customer'], 'source_id' => $row['latest_report_awb_id'], 'report_id' => $row['latest_report_job_id'], 'included' => true, 'conflict' => false, 'review_status' => 'LOCKED_SNAPSHOT'])->values(), 'current_page' => $page, 'last_page' => max(1, (int) ceil($items->count() / 30)), 'total' => $items->count()]);
         }
         $task->loadMissing('proof');
-        $date = $filters['date'] ?? PickupResultPeriod::date($task->proof?->picked_up_at ?? $task->scheduled_at)->toDateString();
+        $date = $filters['date'] ?? PickupResultPeriod::date($task->proof->picked_up_at ?? $task->scheduled_at)->toDateString();
         $from = PickupResultPeriod::start($date)->utc();
         $mode = $filters['mode'] ?? 'exceptions';
         $rows = match ($mode) {
@@ -88,7 +88,7 @@ class ReconciliationWorkspaceController extends Controller
             $rows->whereIn('jne_shipments.pickup_task_id', $ids);
         }
         if ($mode === 'exceptions') {
-            $excess = collect($workspace->group($task)?->categories ?? [])->filter(fn (array $count): bool => ($count['excess'] ?? 0) > 0)->keys()->all();
+            $excess = collect($workspace->group($task)->categories ?? [])->filter(fn (array $count): bool => ($count['excess'] ?? 0) > 0)->keys()->all();
             $rows->where(fn (Builder $query) => $query->where('customer_match_status', '!=', 'MATCHED')->orWhere('match_status', '!=', 'MATCHED')->orWhere('category_status', '!=', 'MATCHED')
                 ->orWhere('customer_id', '!=', $task->customer_id)->orWhereNull('customer_id')->orWhere('tracking_status', 'CANCELLED')->orWhereIn('category', $excess));
         }

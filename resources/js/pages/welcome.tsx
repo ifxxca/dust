@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowDown,
@@ -40,7 +41,7 @@ const features = [
 
 export default function Welcome() {
     return (
-        <div className="min-h-screen bg-[#f8fafc] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div className="min-h-screen bg-background bg-muted text-foreground">
             <Head title="Retail Pickup — Operasional lebih terarah">
                 <meta
                     name="description"
@@ -49,11 +50,11 @@ export default function Welcome() {
             </Head>
             <a
                 href="#main-content"
-                className="sr-only fixed top-3 left-3 z-50 rounded-lg bg-primary px-4 py-3 text-white focus:not-sr-only"
+                className="sr-only fixed top-3 left-3 z-50 rounded-lg bg-primary px-4 py-3 text-foreground focus:not-sr-only"
             >
                 Lewati ke konten
             </a>
-            <header className="border-b border-slate-200/80 bg-white/90 dark:border-slate-800 dark:bg-slate-950">
+            <header className="border-b border-border border-border/80 bg-card/90 bg-muted">
                 <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
                     <Link
                         href={home()}
@@ -68,19 +69,19 @@ export default function Welcome() {
                     >
                         <a
                             href="#fitur"
-                            className="hidden text-sm font-medium text-slate-600 transition-colors hover:text-primary sm:block dark:text-slate-300"
+                            className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-primary sm:block"
                         >
                             Fitur
                         </a>
                         <a
                             href="#alur-kerja"
-                            className="hidden text-sm font-medium text-slate-600 transition-colors hover:text-primary sm:block dark:text-slate-300"
+                            className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-primary sm:block"
                         >
                             Alur kerja
                         </a>
                         <Button
                             asChild
-                            className="h-10 rounded-lg px-5 dark:bg-blue-600 dark:hover:bg-blue-700"
+                            className="h-10 rounded-lg bg-primary px-5 hover:bg-primary"
                         >
                             <Link href={login()}>
                                 Masuk <ArrowRight className="size-4" />
@@ -90,13 +91,16 @@ export default function Welcome() {
                 </div>
             </header>
             <main id="main-content">
-                <section className="relative overflow-hidden border-b border-slate-200/80 dark:border-slate-800">
+                <section className="relative overflow-hidden border-b border-border border-border/80">
                     <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:px-12 lg:py-24">
                         <div className="flex flex-col items-start gap-7">
-                            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300">
-                                <span className="size-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+                            <Badge
+                                variant="outline"
+                                className="gap-2 border-primary/20 bg-primary/10 px-3 py-1.5 text-primary"
+                            >
+                                <span className="size-1.5 rounded-full bg-primary" />
                                 WORKSPACE OPERASIONAL RETAIL
-                            </span>
+                            </Badge>
                             <h1 className="max-w-xl text-5xl leading-[1.08] font-semibold tracking-[-0.045em] sm:text-6xl lg:text-[4.1rem]">
                                 Pickup teratur.
                                 <br />
@@ -106,7 +110,7 @@ export default function Welcome() {
                                     Kerja lebih tenang.
                                 </span>
                             </h1>
-                            <p className="max-w-md text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-400">
+                            <p className="max-w-md text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
                                 Dari permintaan customer hingga serah terima
                                 paket. Kelola seluruh proses pickup dalam satu
                                 workspace yang jelas dan terarah.
@@ -115,7 +119,7 @@ export default function Welcome() {
                                 <Button
                                     asChild
                                     size="lg"
-                                    className="h-12 rounded-xl px-6 shadow-lg shadow-blue-600/15 dark:bg-blue-600 dark:hover:bg-blue-700"
+                                    className="h-12 rounded-xl bg-primary px-6 shadow-lg shadow-primary/15 hover:bg-primary"
                                 >
                                     <Link href={login()}>
                                         Masuk ke workspace{' '}
@@ -124,13 +128,13 @@ export default function Welcome() {
                                 </Button>
                                 <a
                                     href="#alur-kerja"
-                                    className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600 hover:text-primary dark:text-slate-300"
+                                    className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary"
                                 >
                                     Lihat alur kerja{' '}
                                     <ArrowDown className="size-4" />
                                 </a>
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                 <ShieldCheck className="size-4 shrink-0 text-primary" />
                                 Khusus tim operasional. Akun disediakan oleh
                                 Admin.
@@ -140,7 +144,7 @@ export default function Welcome() {
                             <PickupPreview />
                         </div>
                     </div>
-                    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 pb-8 text-sm text-slate-500 sm:px-8 lg:px-12 dark:text-slate-400">
+                    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 pb-8 text-sm text-muted-foreground sm:px-8 lg:px-12">
                         <span className="text-xs font-medium tracking-widest uppercase">
                             Satu alur. Seluruh tim.
                         </span>
@@ -164,7 +168,7 @@ export default function Welcome() {
                 </section>
                 <section
                     id="fitur"
-                    className="scroll-mt-8 bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-12 dark:bg-slate-950"
+                    className="scroll-mt-8 bg-card bg-muted px-5 py-16 sm:px-8 sm:py-20 lg:px-12"
                 >
                     <div className="mx-auto max-w-6xl">
                         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -178,7 +182,7 @@ export default function Welcome() {
                                     Dalam satu tempat.
                                 </h2>
                             </div>
-                            <p className="max-w-sm text-sm leading-7 text-slate-500 dark:text-slate-400">
+                            <p className="max-w-sm text-sm leading-7 text-muted-foreground">
                                 Informasi yang terpusat membantu setiap peran
                                 melanjutkan pekerjaan dengan konteks yang tepat.
                             </p>
@@ -193,20 +197,20 @@ export default function Welcome() {
                                 }) => (
                                     <article
                                         key={number}
-                                        className="rounded-2xl border border-slate-200 bg-slate-50/70 p-7 dark:border-slate-800 dark:bg-slate-900/60"
+                                        className="rounded-2xl border border-border bg-muted/60 bg-muted/70 p-7"
                                     >
                                         <div className="mb-8 flex items-center justify-between">
-                                            <span className="flex size-11 items-center justify-center rounded-xl border border-blue-100 bg-white text-primary dark:border-slate-700 dark:bg-slate-800">
+                                            <span className="flex size-11 items-center justify-center rounded-xl border border-border border-primary/20 bg-card bg-muted text-primary">
                                                 <Icon className="size-5" />
                                             </span>
-                                            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                                            <span className="font-mono text-xs text-muted-foreground">
                                                 /{number}
                                             </span>
                                         </div>
                                         <h3 className="mb-3 text-lg font-semibold tracking-tight">
                                             {title}
                                         </h3>
-                                        <p className="text-sm leading-7 text-slate-500 dark:text-slate-400">
+                                        <p className="text-sm leading-7 text-muted-foreground">
                                             {description}
                                         </p>
                                     </article>
@@ -217,7 +221,7 @@ export default function Welcome() {
                 </section>
                 <section
                     id="alur-kerja"
-                    className="scroll-mt-8 border-y border-slate-200 px-5 py-16 sm:px-8 sm:py-20 lg:px-12 dark:border-slate-800"
+                    className="scroll-mt-8 border-y border-border px-5 py-16 sm:px-8 sm:py-20 lg:px-12"
                 >
                     <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.85fr_1.5fr] lg:gap-20">
                         <div className="space-y-4">
@@ -229,7 +233,7 @@ export default function Welcome() {
                                 <br />
                                 ke penyelesaian.
                             </h2>
-                            <p className="max-w-sm text-sm leading-7 text-slate-500 dark:text-slate-400">
+                            <p className="max-w-sm text-sm leading-7 text-muted-foreground">
                                 Setiap langkah punya penanggung jawab. Setiap
                                 progres punya catatan.
                             </p>
@@ -257,17 +261,17 @@ export default function Welcome() {
                             ].map(
                                 ({ icon: Icon, title, description }, index) => (
                                     <li key={title} className="flex gap-5">
-                                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-primary dark:border-slate-700 dark:bg-slate-900">
+                                        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-card bg-muted text-primary">
                                             <Icon className="size-5" />
                                         </span>
                                         <div className="space-y-2 pt-0.5">
                                             <h3 className="text-base font-semibold">
-                                                <span className="mr-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                                                <span className="mr-2 text-xs font-normal text-muted-foreground">
                                                     0{index + 1}
                                                 </span>
                                                 {title}
                                             </h3>
-                                            <p className="text-sm leading-6 text-slate-500 dark:text-slate-400">
+                                            <p className="text-sm leading-6 text-muted-foreground">
                                                 {description}
                                             </p>
                                         </div>
@@ -277,13 +281,13 @@ export default function Welcome() {
                         </ol>
                     </div>
                 </section>
-                <section className="bg-white px-5 py-12 sm:px-8 lg:px-12 dark:bg-slate-950">
-                    <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 rounded-2xl bg-slate-900 p-8 text-white sm:p-10 md:flex-row md:items-center dark:bg-slate-800">
+                <section className="bg-card bg-muted px-5 py-12 sm:px-8 lg:px-12">
+                    <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 rounded-2xl bg-muted p-8 text-foreground sm:p-10 md:flex-row md:items-center">
                         <div className="space-y-2">
                             <h2 className="text-2xl font-semibold tracking-tight">
                                 Siap untuk pickup berikutnya?
                             </h2>
-                            <p className="text-sm leading-6 text-slate-300">
+                            <p className="text-sm leading-6 text-muted-foreground">
                                 Masuk dengan akun Anda dan lanjutkan pekerjaan
                                 hari ini.
                             </p>
@@ -291,7 +295,7 @@ export default function Welcome() {
                         <Button
                             asChild
                             size="lg"
-                            className="h-12 shrink-0 rounded-xl bg-white px-6 text-slate-900 hover:bg-blue-50"
+                            className="h-12 shrink-0 rounded-xl bg-card px-6 text-foreground hover:bg-primary/10"
                         >
                             <Link href={login()}>
                                 Buka workspace <ArrowRight className="size-4" />
@@ -300,8 +304,8 @@ export default function Welcome() {
                     </div>
                 </section>
             </main>
-            <footer className="bg-white px-5 pb-8 sm:px-8 lg:px-12 dark:bg-slate-950">
-                <div className="mx-auto flex max-w-6xl flex-col justify-between gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row dark:border-slate-800 dark:text-slate-400">
+            <footer className="bg-card bg-muted px-5 pb-8 sm:px-8 lg:px-12">
+                <div className="mx-auto flex max-w-6xl flex-col justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row">
                     <span>Retail Pickup · Workspace Operasional</span>
                     <span>Menghubungkan tim, merapikan setiap pickup.</span>
                 </div>

@@ -46,7 +46,175 @@ function runJson(code) {
     return JSON.parse(result.stdout.trim());
 }
 
-test(
+void test(
+    'Hybrid supervisor restarts clean and unexpected exits with bounded backoff',
+    { skip: !windows, timeout: 40000 },
+    async () => {
+        const directory = mkdtempSync(
+            path.join(tmpdir(), 'retail-launcher-hybrid-'),
+        );
+        const launcherDirectory = path.join(directory, 'workers/jne-report');
+        mkdirSync(path.join(launcherDirectory, 'src'), { recursive: true });
+        for (const name of ['local-services.ps1', 'start-local.ps1']) {
+            copyFileSync(
+                path.join(path.dirname(helpers), name),
+                path.join(launcherDirectory, name),
+            );
+        }
+        appendFileSync(
+            path.join(launcherDirectory, 'local-services.ps1'),
+            '\nfunction Start-Sleep { param($Seconds) [Threading.Thread]::Sleep(50) }\n',
+        );
+        writeFileSync(
+            path.join(launcherDirectory, 'src/hybrid-cli.mjs'),
+            `
+import fs from 'node:fs';
+const file = new URL('../../../attempts.json', import.meta.url);
+const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).attempt : 0;
+const attempt = previous + 1;
+fs.writeFileSync(file, JSON.stringify({attempt}));
+if (attempt < 4) process.exit(attempt === 1 ? 0 : 1);
+setInterval(() => {}, 1000);
+`,
+        );
+        const supervisor = spawn(
+            'powershell.exe',
+            [
+                '-NoProfile',
+                '-NonInteractive',
+                '-ExecutionPolicy',
+                'Bypass',
+                '-File',
+                path.join(launcherDirectory, 'start-local.ps1'),
+                '-Service',
+                'hybrid',
+            ],
+            { windowsHide: true },
+        );
+        let output = '';
+        supervisor.stdout.on('data', (chunk) => {
+            output += chunk;
+        });
+        supervisor.stderr.on('data', (chunk) => {
+            output += chunk;
+        });
+        try {
+            const deadline = Date.now() + 30000;
+            let attempt = 0;
+            while (Date.now() < deadline && supervisor.exitCode === null) {
+                try {
+                    attempt = JSON.parse(
+                        readFileSync(
+                            path.join(directory, 'attempts.json'),
+                            'utf8',
+                        ),
+                    ).attempt;
+                } catch {}
+                if (attempt >= 4) break;
+                await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            assert.equal(attempt, 4, output);
+            assert.equal(supervisor.exitCode, null, output);
+            for (const delay of [30, 60, 120])
+                assert.match(
+                    output,
+                    new RegExp('Restarting in ' + delay + ' seconds'),
+                );
+        } finally {
+            const stopped = powershell(
+                'Stop-PenarikanProcesses -ProjectDirectory ' + quote(directory),
+            );
+            assert.equal(stopped.status, 0, stopped.stderr);
+            assert(
+                realpathSync(directory)
+                    .toLowerCase()
+                    .startsWith(
+                        realpathSync(tmpdir()).toLowerCase() +
+                            path.sep +
+                            'retail-launcher-hybrid-',
+                    ),
+            );
+            rmSync(directory, { recursive: true, force: true });
+        }
+    },
+);
+
+void test(
+    'Hybrid watchdog distinguishes a fresh matching PID from stale or disabled telemetry',
+    { skip: !windows },
+    () => {
+        const directory = mkdtempSync(
+            path.join(tmpdir(), 'retail-launcher-heartbeat-'),
+        );
+        mkdirSync(
+            path.join(
+                directory,
+                'storage/app/private/operations-telemetry/workers',
+            ),
+            { recursive: true },
+        );
+        const file = path.join(
+            directory,
+            'storage/app/private/operations-telemetry/workers/test.json',
+        );
+        const check = () =>
+            runJson(
+                'Get-PenarikanHybridHeartbeat -ProjectDirectory ' +
+                    quote(directory) +
+                    ' -ProcessId 2718 | ConvertTo-Json -Compress',
+            );
+        try {
+            writeFileSync(
+                file,
+                JSON.stringify({
+                    pid: 2718,
+                    runtime: 'Node Hybrid',
+                    state: 'IDLE',
+                    observed_at: new Date().toISOString(),
+                }),
+            );
+            assert.deepEqual(check(), { Enabled: true, Fresh: true });
+            writeFileSync(
+                file,
+                JSON.stringify({
+                    pid: 2718,
+                    runtime: 'Node Hybrid',
+                    state: 'IDLE',
+                    observed_at: new Date(Date.now() - 180000).toISOString(),
+                }),
+            );
+            assert.deepEqual(check(), { Enabled: true, Fresh: false });
+            writeFileSync(
+                file,
+                JSON.stringify({
+                    pid: 999,
+                    runtime: 'Node Hybrid',
+                    state: 'IDLE',
+                    observed_at: new Date().toISOString(),
+                }),
+            );
+            assert.deepEqual(check(), { Enabled: true, Fresh: false });
+            writeFileSync(
+                path.join(directory, '.env'),
+                'CONTROL_CENTER_ENABLED=false\n',
+            );
+            assert.equal(check().Enabled, false);
+        } finally {
+            assert(
+                realpathSync(directory)
+                    .toLowerCase()
+                    .startsWith(
+                        realpathSync(tmpdir()).toLowerCase() +
+                            path.sep +
+                            'retail-launcher-heartbeat-',
+                    ),
+            );
+            rmSync(directory, { recursive: true, force: true });
+        }
+    },
+);
+
+void test(
     'queue supervisor recovers after memory and unexpected exits and applies bounded worker lifetimes',
     { skip: !windows, timeout: 30000 },
     async () => {
@@ -142,7 +310,7 @@ sleep(60);
     },
 );
 
-test(
+void test(
     'web readiness uses a real TCP connection when Windows omits the listener and verifies the project and port',
     { skip: !windows },
     async () => {
@@ -205,7 +373,7 @@ test(
     },
 );
 
-test(
+void test(
     'web readiness rejects a known foreign owner even when a project server process exists',
     { skip: !windows },
     () => {
@@ -220,7 +388,7 @@ test(
     },
 );
 
-test(
+void test(
     'web readiness falls back to the verified project server when Windows reports an unknown PID zero',
     { skip: !windows },
     () => {
@@ -234,7 +402,7 @@ test(
     },
 );
 
-test(
+void test(
     'web wait retries until ready and reports a failed startup without claiming success',
     { skip: !windows },
     () => {
@@ -258,7 +426,7 @@ test(
     },
 );
 
-test(
+void test(
     'background web startup succeeds without TCP inventory and a second start reuses the server',
     { skip: !windows, timeout: 30000 },
     async () => {
@@ -355,7 +523,7 @@ test(
     },
 );
 
-test(
+void test(
     'launcher uses the tunnel port by default and reads SERVER_PORT from the ordinary env file',
     { skip: !windows },
     () => {
@@ -370,7 +538,10 @@ test(
             assert.deepEqual(runJson(query), {
                 WebPort: 8010,
                 WorkerUrl: 'http://127.0.0.1:8010',
-                WebDriver: 'artisan', PhpWorkers: 4, FastCgiPort: 0, NginxPath: '',
+                WebDriver: 'artisan',
+                PhpWorkers: 4,
+                FastCgiPort: 0,
+                NginxPath: '',
             });
             writeFileSync(
                 path.join(directory, '.env'),
@@ -379,7 +550,10 @@ test(
             assert.deepEqual(runJson(query), {
                 WebPort: 8123,
                 WorkerUrl: 'http://127.0.0.1:8123',
-                WebDriver: 'artisan', PhpWorkers: 4, FastCgiPort: 0, NginxPath: '',
+                WebDriver: 'artisan',
+                PhpWorkers: 4,
+                FastCgiPort: 0,
+                NginxPath: '',
             });
             for (const value of ['0', '65536', 'invalid']) {
                 writeFileSync(
@@ -406,7 +580,7 @@ test(
     },
 );
 
-test(
+void test(
     'stop selects only this projects supervisors and service roots',
     { skip: !windows },
     () => {
@@ -485,7 +659,7 @@ test(
     },
 );
 
-test(
+void test(
     'stop orders supervisors before children and includes browser descendants without unrelated processes',
     { skip: !windows },
     () => {
@@ -507,7 +681,7 @@ test(
     },
 );
 
-test(
+void test(
     'recycled parent process IDs do not capture older unrelated children',
     { skip: !windows },
     () => {
@@ -522,7 +696,7 @@ test(
     },
 );
 
-test(
+void test(
     'start and stop dry runs dispatch to different actions without executing services',
     { skip: !windows },
     () => {
@@ -551,7 +725,7 @@ test(
     },
 );
 
-test(
+void test(
     'stop terminates an isolated worker and its child while another Node process stays alive',
     { skip: !windows },
     async () => {
@@ -620,7 +794,7 @@ test(
     },
 );
 
-test(
+void test(
     'Cloudflare service permission failures report an actionable error instead of claiming success',
     { skip: !windows },
     () => {

@@ -40,7 +40,7 @@ class PickupCherryPickingSimulationSeeder extends Seeder
             throw new RuntimeException('Gunakan konfigurasi simulasi: evidence/kategori/auto-lock aktif, scheduler otomatis dan pengiriman nonaktif.');
         }
         if (PickupTask::where('reference', 'SIM-CP-20261102-01')->exists()) {
-            $this->command?->info('Simulasi sudah tersedia; hasil koreksi Anda tetap dipertahankan.');
+            optional($this->command)->info('Simulasi sudah tersedia; hasil koreksi Anda tetap dipertahankan.');
 
             return;
         }
@@ -74,6 +74,11 @@ class PickupCherryPickingSimulationSeeder extends Seeder
             }
 
             $stream = fopen('php://temp', 'w+b');
+
+            if ($stream === false) {
+
+                throw new RuntimeException('Temporary CSV stream tidak dapat dibuka.');
+            }
             fputcsv($stream, ['AWB', 'ID_ACCOUNT', 'CUSTOMER_CODE', 'SHIPPER_NAME', 'CONSIGNEE_NAME', 'STATUS_WEB', 'STATUS_POD', 'AWB_CANCEL', 'NOREF', 'TGL_ENTRY', 'PROCESS_TYPE', 'QTY'], ',', '"', '');
             $awbNumber = 0;
             foreach ($customers as $number => $customer) {
@@ -99,6 +104,6 @@ class PickupCherryPickingSimulationSeeder extends Seeder
                 app(ReconcilePickupProcessing::class)->handle($task->id);
             }
         });
-        $this->command?->info('Simulasi 2 November 2026: 10 pickup, '.(49 + $wrongCodeAwbs).' AWB, 8 cocok, 1 kurang '.$wrongCodeAwbs.', 1 lebih '.$wrongCodeAwbs.'.');
+        optional($this->command)->info('Simulasi 2 November 2026: 10 pickup, '.(49 + $wrongCodeAwbs).' AWB, 8 cocok, 1 kurang '.$wrongCodeAwbs.', 1 lebih '.$wrongCodeAwbs.'.');
     }
 }

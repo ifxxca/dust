@@ -113,9 +113,18 @@ try {
                 assert((await rows().first().boundingBox()).y < height);
             }
             if (name === 'detail') {
-                const information = page.getByRole('region', { name: 'Informasi Resi', exact: true });
-                assert.match(await information.innerText(), /Pengirim JNE\s+Pengirim Audit/);
-                assert.match(await information.innerText(), /Penerima\s+Penerima Fixture/);
+                const information = page.getByRole('region', {
+                    name: 'Informasi Resi',
+                    exact: true,
+                });
+                assert.match(
+                    await information.innerText(),
+                    /Pengirim JNE\s+Pengirim Audit/,
+                );
+                assert.match(
+                    await information.innerText(),
+                    /Penerima\s+Penerima Fixture/,
+                );
             }
             checks.push(`${name} ${width}x${height}`);
         }
@@ -127,29 +136,67 @@ try {
         if (new URL(request.url()).pathname === root) searchRequests++;
     };
     page.on('request', countSearch);
-    await page.getByRole('textbox', { name: 'Pengirim (report)', exact: true }).fill('Pengirim Audit');
-    assert.equal(searchRequests, 0, 'typing shipper does not request a new listing');
+    await page
+        .getByRole('textbox', { name: 'Pengirim (report)', exact: true })
+        .fill('Pengirim Audit');
+    assert.equal(
+        searchRequests,
+        0,
+        'typing shipper does not request a new listing',
+    );
     await page.getByRole('button', { name: 'Cari', exact: true }).click();
-    await page.waitForURL((url) => url.searchParams.get('shipper') === 'Pengirim Audit');
+    await page.waitForURL(
+        (url) => url.searchParams.get('shipper') === 'Pengirim Audit',
+    );
     await page.locator('form button[type="submit"]:enabled').waitFor();
     page.off('request', countSearch);
     assert.equal(searchRequests, 1, 'one request on explicit search');
-    assert(await rows().count() > 0);
+    assert((await rows().count()) > 0);
     const visibleRows = page.locator('tbody tr');
-    for (const text of await visibleRows.allTextContents()) assert(text.includes('Pengirim Audit'));
-    await page.screenshot({ path: path.join(output, 'shipper-desktop.png'), fullPage: true });
-    await page.getByRole('link', { name: /^Lihat resi/ }).first().click();
+    for (const text of await visibleRows.allTextContents())
+        assert(text.includes('Pengirim Audit'));
+    await page.screenshot({
+        path: path.join(output, 'shipper-desktop.png'),
+        fullPage: true,
+    });
+    await page
+        .getByRole('link', { name: /^Lihat resi/ })
+        .first()
+        .click();
     await page.getByRole('link', { name: 'Kembali', exact: true }).click();
-    await page.waitForURL((url) => url.pathname === root && url.searchParams.get('shipper') === 'Pengirim Audit');
+    await page.waitForURL(
+        (url) =>
+            url.pathname === root &&
+            url.searchParams.get('shipper') === 'Pengirim Audit',
+    );
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole('textbox', { name: 'Pengirim (report)', exact: true }).waitFor();
-    assert.match(await page.locator('section[aria-label="Daftar resi"] ul').innerText(), /Pengirim \(report\): Pengirim Audit/);
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.screenshot({ path: path.join(output, 'shipper-mobile.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Hapus filter Pengirim: Pengirim Audit', exact: true }).click();
+    await page
+        .getByRole('textbox', { name: 'Pengirim (report)', exact: true })
+        .waitFor();
+    assert.match(
+        await page.locator('section[aria-label="Daftar resi"] ul').innerText(),
+        /Pengirim \(report\): Pengirim Audit/,
+    );
+    assert(
+        await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+    );
+    await page.screenshot({
+        path: path.join(output, 'shipper-mobile.png'),
+        fullPage: true,
+    });
+    await page
+        .getByRole('button', {
+            name: 'Hapus filter Pengirim: Pengirim Audit',
+            exact: true,
+        })
+        .click();
     await page.waitForURL((url) => !url.searchParams.get('shipper'));
     await page.setViewportSize({ width: 1440, height: 900 });
-    checks.push('shipper explicit search, visible desktop/mobile names, filtered return and removable chip');
+    checks.push(
+        'shipper explicit search, visible desktop/mobile names, filtered return and removable chip',
+    );
     await visit(root + '/overview');
     await page.getByRole('link', { name: /^Total Resi/ }).click();
     await page.waitForURL((url) => url.pathname === root);
@@ -255,9 +302,12 @@ try {
         (url) => url.searchParams.get('freshness_hours') === '24',
     );
     await sheet.waitFor({ state: 'hidden' });
-    assert(await rows().count() > 0);
+    assert((await rows().count()) > 0);
     for (const text of await page.locator('tbody tr').allTextContents()) {
-        assert(text.includes('Data belum diperbarui'), 'stale results display their observation warning');
+        assert(
+            text.includes('Data belum diperbarui'),
+            'stale results display their observation warning',
+        );
     }
     await reset();
     await submitSearch('NO_SYNTHETIC_MATCH');
@@ -278,16 +328,35 @@ try {
     await page.locator('#q-error').waitFor();
     await reset();
     await visit(root + '/attention');
-    const categories = page.getByRole('navigation', { name: 'Kategori perhatian', exact: true });
-    assert(!/Customer belum terhubung|Status tidak dikenal|Data belum diperbarui/i.test(await categories.innerText()));
+    const categories = page.getByRole('navigation', {
+        name: 'Kategori perhatian',
+        exact: true,
+    });
+    assert(
+        !/Customer belum terhubung|Status tidak dikenal|Data belum diperbarui/i.test(
+            await categories.innerText(),
+        ),
+    );
     await categories.getByRole('button', { name: /^Over SLA/ }).click();
-    await page.waitForURL(url => url.searchParams.get('attention') === 'over_sla');
-    const attentionRows = page.locator('section[aria-label="Daftar resi perlu perhatian"] ul.divide-y');
+    await page.waitForURL(
+        (url) => url.searchParams.get('attention') === 'over_sla',
+    );
+    const attentionRows = page.locator(
+        'section[aria-label="Daftar resi perlu perhatian"] ul.divide-y',
+    );
     assert.match(await attentionRows.innerText(), /Terlambat 3 hari/);
-    await page.getByRole('link', { name: /^Lihat resi/ }).filter({visible:true}).first().click();
-    await page.getByRole('region', {name: 'Evaluasi SLA'}).waitFor();
-    await page.getByRole('link', {name: 'Kembali',exact:true}).click();
-    await page.waitForURL(url => url.pathname.endsWith('/attention') && url.searchParams.get('attention') === 'over_sla');
+    await page
+        .getByRole('link', { name: /^Lihat resi/ })
+        .filter({ visible: true })
+        .first()
+        .click();
+    await page.getByRole('region', { name: 'Evaluasi SLA' }).waitFor();
+    await page.getByRole('link', { name: 'Kembali', exact: true }).click();
+    await page.waitForURL(
+        (url) =>
+            url.pathname.endsWith('/attention') &&
+            url.searchParams.get('attention') === 'over_sla',
+    );
     await visit(root);
     sheet = await openFilters();
     await choose(sheet, 'Status SLA', 'Over SLA');
@@ -295,10 +364,17 @@ try {
     await sheet.locator('#overdue_min').fill('3');
     await sheet.locator('#overdue_max').fill('3');
     await apply(sheet);
-    await page.waitForURL(url => url.searchParams.get('sla_status') === 'OVER_SLA');
-    assert(await rows().count() > 0);
-    assert.match(await page.locator('section[aria-label="Daftar resi"] ul').innerText(), /Terlambat 3 hari/);
-    checks.push('SLA filters, action-only attention, detail evidence and retained return context');
+    await page.waitForURL(
+        (url) => url.searchParams.get('sla_status') === 'OVER_SLA',
+    );
+    assert((await rows().count()) > 0);
+    assert.match(
+        await page.locator('section[aria-label="Daftar resi"] ul').innerText(),
+        /Terlambat 3 hari/,
+    );
+    checks.push(
+        'SLA filters, action-only attention, detail evidence and retained return context',
+    );
     await visit(root);
     let release;
     const pending = new Promise((resolve) => {

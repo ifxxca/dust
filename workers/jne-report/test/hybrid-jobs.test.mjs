@@ -38,7 +38,7 @@ function jobFixture(overrides = {}) {
     return { job, client, api, state };
 }
 
-test('Hybrid worker records CSV validation failures with the stage and keeps the browser available', async () => {
+void test('Hybrid worker records CSV validation failures with the stage and keeps the browser available', async () => {
     const { job, client, api, state } = jobFixture();
     client.retrieve = async () => {
         throw new ReportError('HYBRID_CSV_DATE', 'Tanggal tidak sesuai.');
@@ -58,7 +58,7 @@ test('Hybrid worker records CSV validation failures with the stage and keeps the
     assert.equal(state.failures[0].status, 'NEEDS_ATTENTION');
 });
 
-test('Hybrid worker leaves an unconfirmed upload for review without fetching the report again', async () => {
+void test('Hybrid worker leaves an unconfirmed upload for review without fetching the report again', async () => {
     const { job, client, api, state } = jobFixture();
     api.uploadSource = async () => ({ status: 'DOWNLOADING' });
 
@@ -72,7 +72,7 @@ test('Hybrid worker leaves an unconfirmed upload for review without fetching the
     assert.deepEqual(state.progress, ['WAITING_REPORT', 'DOWNLOADING']);
 });
 
-test('Hybrid worker returns one CSV timeout to queue retry without retrying or uploading internally', async () => {
+void test('Hybrid worker returns one CSV timeout to queue retry without retrying or uploading internally', async () => {
     const { job, client, api, state } = jobFixture({ automatic_retry: true });
     client.phase = 'prepare_csv';
     client.retrieve = async (_kind, _date, options) => {
@@ -94,7 +94,7 @@ test('Hybrid worker returns one CSV timeout to queue retry without retrying or u
     assert.match(state.failures[0].message, /^\[prepare_csv\]/);
 });
 
-test('Hybrid worker rejects a job for another account before accessing the browser', async () => {
+void test('Hybrid worker rejects a job for another account before accessing the browser', async () => {
     const { job, client, api, state } = jobFixture({ source: 'nuralamt' });
 
     assert.equal(
@@ -107,7 +107,7 @@ test('Hybrid worker rejects a job for another account before accessing the brows
     assert.equal(state.failures[0].code, 'HYBRID_JOB');
 });
 
-test('Hybrid worker reports a lost lease without uploading and never exposes raw errors', async () => {
+void test('Hybrid worker reports a lost lease without uploading and never exposes raw errors', async () => {
     const { job, client, api, state } = jobFixture();
     api.progress = async () => {
         throw new Error('private credentials must not appear');
@@ -124,7 +124,7 @@ test('Hybrid worker reports a lost lease without uploading and never exposes raw
     assert.ok(!state.failures[0].message.includes('private credentials'));
 });
 
-test('unknown prepare CSV errors retain a safe category without pretending to be network errors', async () => {
+void test('unknown prepare CSV errors retain a safe category without pretending to be network errors', async () => {
     const { job, client, api, state } = jobFixture({
         automatic_retry: true,
         attempt_count: 1,
@@ -148,7 +148,7 @@ test('unknown prepare CSV errors retain a safe category without pretending to be
     );
 });
 
-test('confirmed locator ambiguity is permanent while timeout and reset remain transient', async () => {
+void test('confirmed locator ambiguity is permanent while timeout and reset remain transient', async () => {
     for (const [name, message, code, cause] of [
         [
             'Error',
@@ -195,7 +195,7 @@ test('confirmed locator ambiguity is permanent while timeout and reset remain tr
     }
 });
 
-test('a stale browser phase cannot turn a queue failure into a conservative source retry', async () => {
+void test('a stale browser phase cannot turn a queue failure into a conservative source retry', async () => {
     const { job, client, api, state } = jobFixture({ automatic_retry: true });
     client.phase = 'prepare_csv';
     api.progress = async () => {
@@ -207,7 +207,7 @@ test('a stale browser phase cannot turn a queue failure into a conservative sour
     assert.equal(state.downloads, 0);
 });
 
-test('worker API forwards safe Hybrid retry evidence and Retry-After using the original ownership token', async () => {
+void test('worker API forwards safe Hybrid retry evidence and Retry-After using the original ownership token', async () => {
     const api = new WorkerApi({});
     api.request = async (endpoint, makeBody, token) => {
         assert.equal(endpoint, '134/fail');

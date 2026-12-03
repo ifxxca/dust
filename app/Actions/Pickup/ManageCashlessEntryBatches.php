@@ -18,6 +18,8 @@ class ManageCashlessEntryBatches
 
     public const CaptureSource = 'roberto';
 
+    private const RecoveryTransient = ['API_UNAVAILABLE', 'API_TRANSIENT', 'WORKER_ACTIVE', 'CASHLESS_SESSION', 'CASHLESS_UNKNOWN', 'CASHLESS_RESPONSE'];
+
     /** @return array{confirmed: int, batch_ids: list<int>, checksum: string} */
     public function confirmApprovedReport(string $source, string $date, string $csv, string $checksum, ?int $reportId = null, ?int $taskId = null, bool $dryRun = false): array
     {
@@ -25,6 +27,9 @@ class ManageCashlessEntryBatches
         abort_unless(strlen($csv) <= 20971520 && hash_equals($checksum, hash('sha256', $csv)), 409, 'Checksum report tidak sesuai.');
         $result = ['confirmed' => 0, 'batch_ids' => [], 'checksum' => $checksum];
         $stream = fopen('php://temp', 'w+b');
+        if ($stream === false) {
+            throw new \RuntimeException('Temporary CSV stream tidak dapat dibuka.');
+        }
         fwrite($stream, $csv);
         rewind($stream);
         $approved = [];
@@ -164,8 +169,8 @@ class ManageCashlessEntryBatches
                 if ($record->customer_id !== $task->customer_id || ($item !== null && ($batch === null || $item->awb !== $record->awb))
                     || preg_match('/^[A-Z0-9_$-]{6,16}$/D', $record->awb) !== 1 || preg_match('/^(0101|0166)[0-9]+$/D', $record->awb) === 1) {
                     $skipped['review']++;
-                } elseif (in_array($batch?->status, ['DONE', 'PARTIAL'], true) && (($item?->status === 'CONFIRMED' && $item->previous_ho !== null)
-                    || ($item?->status === 'ACCEPTED' && $batch->approved_at !== null))) {
+                } elseif (in_array($batch?->status, ['DONE', 'PARTIAL'], true) && (($item->status === 'CONFIRMED' && $item->previous_ho !== null)
+                    || ($item->status === 'ACCEPTED' && $batch->approved_at !== null))) {
                     $skipped['successful']++;
                 } elseif ($batch !== null && ! in_array($batch->status, [...CashlessEntryBatch::Terminal, 'UNKNOWN'], true)) {
                     $skipped['queued']++;
@@ -207,7 +212,10 @@ class ManageCashlessEntryBatches
             if ($previous !== null) {
                 abort_unless(hash_equals($previous->payload_hash, $hash), 409, 'Permintaan pemulihan sudah digunakan untuk tindakan berbeda.');
 
-                return CashlessEntryBatch::findOrFail(json_decode($previous->evidence, true, flags: JSON_THROW_ON_ERROR)['result_batch_id']);
+                $resultBatchId = json_decode($previous->evidence, true, flags: JSON_THROW_ON_ERROR)['result_batch_id'];
+                abort_unless(is_int($resultBatchId) || is_string($resultBatchId), 409, 'Audit pemulihan batch tidak valid.');
+
+                return CashlessEntryBatch::findOrFail($resultBatchId);
             }
             abort_unless($batch->status === $expectedStatus, 409, 'Status batch berubah. Segarkan sebelum melanjutkan.');
             if ($action === 'inspect') {
@@ -244,12 +252,12 @@ class ManageCashlessEntryBatches
                 409, 'Status batch, bukti approval, atau HO tidak memenuhi syarat pemulihan ini.');
             $items = $batch->items()->lockForUpdate()->get();
             abort_unless($items->contains('status', 'ACCEPTED') && $items->every(fn ($item): bool => in_array($item->status,
-                ['ACCEPTED', 'PREVIOUSLY_ENTERED', 'ORION_REJECTED', 'NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'CANCELLED'], true)),
+                ['ACCEPTED', 'PREVIOUSLY_ENTERED', 'ORION_REJECTED', 'MARKETPLACE_CANCELLED', 'NOT_FOUND', 'NEEDS_DATA', 'INVALID', 'CANCELLED'], true)),
                 409, 'Masih ada input tanpa hasil pasti. Jangan ulangi resi atau approval.');
             $batch->update(['status' => $confirmApproval ? 'CONFIRMING' : 'VERIFYING', 'worker_id' => null, 'claim_key' => null, 'claim_token_hash' => null,
                 'lease_until' => null, 'error_message' => null]);
             $this->lane($id)->update(['active_batch_id' => $id]);
-            $evidence = json_encode(['operator' => $actor?->id ?? 'console', 'reason' => $reason, 'ho_number' => $batch->ho_number], JSON_THROW_ON_ERROR);
+            $evidence = json_encode(['operator' => $actor->id ?? 'console', 'reason' => $reason, 'ho_number' => $batch->ho_number], JSON_THROW_ON_ERROR);
             DB::table('cashless_entry_events')->insert(['batch_id' => $id, 'event_key' => (string) Str::uuid(),
                 'payload_hash' => hash('sha256', $evidence), 'type' => $confirmApproval ? 'approval-confirmation-requested' : 'verification-resumed', 'evidence' => $evidence, 'created_at' => now()]);
 
@@ -329,7 +337,7 @@ class ManageCashlessEntryBatches
             }
             $batch = $this->enqueue((string) Str::uuid(), $previous->pickup_task_id, $previous->created_by,
                 $awbs, self::CaptureSource);
-            $evidence = json_encode(['operator' => $actor?->id ?? 'console', 'previous_batch_id' => $id, 'reason' => $reason], JSON_THROW_ON_ERROR);
+            $evidence = json_encode(['operator' => $actor->id ?? 'console', 'previous_batch_id' => $id, 'reason' => $reason], JSON_THROW_ON_ERROR);
             DB::table('cashless_entry_events')->insert(['batch_id' => $batch->id, 'event_key' => (string) Str::uuid(),
                 'payload_hash' => hash('sha256', $evidence), 'type' => 'retry-created', 'evidence' => $evidence, 'created_at' => now()]);
 
@@ -411,26 +419,24 @@ class ManageCashlessEntryBatches
             if ($lane->active_batch_id !== null) {
                 $active = CashlessEntryBatch::whereKey($lane->active_batch_id)->lockForUpdate()->firstOrFail();
                 if (in_array($active->status, ['VERIFYING', 'CONFIRMING', 'INSPECTING'], true) && $active->worker_id === null) {
+                    if (! $this->recoveryReady($active->id)) {
+                        return null;
+                    }
                     $active->forceFill(['worker_id' => $worker, 'claim_key' => $claimKey,
                         'claim_token_hash' => hash('sha256', $this->token($active, $claimKey)), 'lease_until' => now()->addSeconds(300)])->save();
 
                     return $active->load('items');
                 }
-                if ($active->status === 'CLAIMED' && ! $active->lease_until?->isFuture()) {
-                    $active->update(['status' => 'QUEUED', 'worker_id' => null, 'claim_key' => null, 'claim_token_hash' => null, 'lease_until' => null]);
-                    DB::table('cashless_entry_lanes')->where('source', $source)->update(['active_batch_id' => null]);
-                } elseif ($active->status === 'UNKNOWN' || ! $active->lease_until?->isFuture()) {
-                    if ($active->status !== 'UNKNOWN') {
-                        $active->update(['status' => 'UNKNOWN', 'lease_until' => null, 'error_message' => 'Lease worker habis. Periksa HO dan hasil input sebelum mengulang.']);
-                    } else {
-                        $active->update(['lease_until' => null]);
-                    }
-                    DB::table('cashless_entry_lanes')->where('source', $source)->where('active_batch_id', $active->id)->update(['active_batch_id' => null]);
+                if ($active->status === 'UNKNOWN' || ! $active->lease_until?->isFuture()) {
+                    $this->expireReservation($active);
                 } else {
                     return null;
                 }
             }
-            $batch = CashlessEntryBatch::where('source', $source)->where('status', 'QUEUED')->orderBy('id')->lockForUpdate()->first();
+            $batch = CashlessEntryBatch::where('source', $source)->where('status', 'QUEUED')
+                ->whereNotExists(fn (Builder $waiting) => $this->recoveryWait($waiting))
+                ->whereNotExists(fn (Builder $open) => $this->unapprovedHo($open)->whereNull('open_ho.hybrid_user_id'))
+                ->orderBy('id')->lockForUpdate()->first();
             if ($batch === null) {
                 return null;
             }
@@ -445,6 +451,134 @@ class ManageCashlessEntryBatches
     public function token(CashlessEntryBatch $batch, ?string $key = null): string
     {
         return hash_hmac('sha256', 'cashless:'.$batch->id.':'.($key ?? $batch->claim_key), (string) config('app.key'));
+    }
+
+    /** @return array{released: int, queued: int, inspecting: int, exhausted: int, ignored: int} */
+    public function recoverAutomatically(?int $batchId = null): array
+    {
+        $counts = ['released' => 0, 'queued' => 0, 'inspecting' => 0, 'exhausted' => 0, 'ignored' => 0];
+        if (! config('pickup.cashless_entry.enabled') || ! config('pickup.cashless_entry.automatic_recovery', true)) {
+            return $counts;
+        }
+        $ids = CashlessEntryBatch::when($batchId !== null, fn ($query) => $query->whereKey($batchId))
+            ->where(fn ($query) => $query->where(fn ($unknown) => $unknown->where('status', 'UNKNOWN')
+                ->where(fn ($recoverable) => $recoverable->whereNotNull('ho_number')->orWhere(function ($transient): void {
+                    $transient->where('error_message', 'like', 'Lease worker habis%');
+                    foreach (self::RecoveryTransient as $code) {
+                        $transient->orWhere('error_message', 'like', $code.':%');
+                    }
+                })))
+                ->orWhere(fn ($active) => $active
+                    ->whereNotNull('worker_id')->where('lease_until', '<=', now())
+                    ->whereIn('status', ['CLAIMED', 'CREATING_HO', 'ENTERING', 'VERIFYING', 'APPROVING', 'CONFIRMING', 'INSPECTING'])))
+            ->whereNotExists(fn (Builder $done) => $done->selectRaw('1')->from('cashless_entry_events as recovery_done')
+                ->whereColumn('recovery_done.batch_id', 'cashless_entry_batches.id')->whereIn('recovery_done.type', ['auto-recovery-exhausted', 'inspection-result']))
+            ->whereHas('items', fn ($items) => $items->whereIn('status', ['PENDING', 'ACCEPTED', 'UNKNOWN', 'IN_FLIGHT']))
+            ->orderBy('updated_at')->limit(100)->pluck('id');
+        foreach ($ids as $id) {
+            $outcome = DB::transaction(function () use ($id): string {
+                $lane = $this->lane($id)->lockForUpdate()->first();
+                $batch = CashlessEntryBatch::whereKey($id)->lockForUpdate()->firstOrFail();
+                if ($lane === null || ($lane->active_batch_id !== null && (int) $lane->active_batch_id !== $id)) {
+                    return 'ignored';
+                }
+                if ((bool) config('pickup.cashless_entry.per_user_accounts') !== ($batch->hybrid_user_id !== null)
+                    || ($batch->hybrid_user_id !== null && $batch->source !== self::CaptureSource)) {
+                    return 'ignored';
+                }
+                if ($batch->status !== 'UNKNOWN') {
+                    if ($batch->lease_until === null || $batch->lease_until->isFuture() || in_array($batch->status, CashlessEntryBatch::Terminal, true)) {
+                        return 'ignored';
+                    }
+                    $this->expireReservation($batch);
+                    if ($batch->status === 'QUEUED') {
+                        return 'released';
+                    }
+                }
+                $items = $batch->items()->lockForUpdate()->get();
+                $task = PickupTask::with('proof')->find($batch->pickup_task_id);
+                if ($items->isEmpty() || $batch->approved_at !== null || ! in_array($batch->source, self::Sources, true)
+                    || $task?->status !== 'PICKED_UP' || $task->proof?->finalized_at === null) {
+                    return 'ignored';
+                }
+                $records = PickupCashlessAwb::whereIn('id', $items->pluck('pickup_cashless_awb_id'))->get()->keyBy('id');
+                if ($items->contains(function (CashlessEntryItem $item) use ($records, $task): bool {
+                    $record = $records->get($item->pickup_cashless_awb_id);
+
+                    return $record === null || $record->awb !== $item->awb
+                        || $record->customer_id !== $task->customer_id || $record->pickup_task_id !== $task->id;
+                })
+                    || CashlessEntryItem::whereIn('pickup_cashless_awb_id', $items->pluck('pickup_cashless_awb_id'))->where('batch_id', '>', $batch->id)->exists()) {
+                    return 'ignored';
+                }
+                $events = DB::table('cashless_entry_events')->where('batch_id', $id)->orderBy('id')->get();
+                $recoveries = $events->where('type', 'auto-recovery-queued');
+                if ($events->where('type', 'inspection-result')->max('id') > ($recoveries->max('id') ?? 0)) {
+                    return 'ignored';
+                }
+                $hasScan = $events->contains(fn ($event): bool => in_array($event->type, ['scan-start', 'scan-result'], true));
+                $unscanned = $batch->ho_number === null && ! $hasScan && $items->every('status', 'PENDING');
+                $transient = in_array(Str::before($batch->error_message ?? '', ':'), self::RecoveryTransient, true)
+                    || str_starts_with($batch->error_message ?? '', 'Lease worker habis');
+                $inspect = $batch->ho_number !== null && ($hasScan || $items->contains(fn ($item): bool => in_array($item->status, ['ACCEPTED', 'UNKNOWN', 'IN_FLIGHT'], true)));
+                if (! $inspect && ! ($unscanned && $transient)) {
+                    return 'ignored';
+                }
+                if ($recoveries->count() >= 2) {
+                    if (! $events->contains('type', 'auto-recovery-exhausted')) {
+                        $this->recordRecovery($batch, 'auto-recovery-exhausted', ['attempts' => 3, 'error' => $batch->error_message]);
+                        $batch->update(['error_message' => 'CASHLESS_RECOVERY_LIMIT: Pemulihan otomatis habis. Periksa bukti HO sebelum melanjutkan.']);
+
+                        return 'exhausted';
+                    }
+
+                    return 'ignored';
+                }
+                $hold = $events->where('type', 'hold')->last();
+                $evidence = $hold === null ? [] : json_decode($hold->evidence, true, flags: JSON_THROW_ON_ERROR);
+                $retryAfter = is_int($evidence['retry_after_seconds'] ?? null) ? max(0, $evidence['retry_after_seconds']) : 0;
+                $delay = max(($recoveries->isEmpty() ? 30 : 120) + random_int(0, 10), $retryAfter);
+                $this->recordRecovery($batch, 'auto-recovery-queued', ['attempt' => $recoveries->count() + 2,
+                    'action' => $inspect ? 'INSPECT_HO' : 'RETRY_UNSCANNED', 'available_at' => now()->utc()->addSeconds($delay)->toIso8601String(), 'error' => $batch->error_message]);
+                $batch->update(['status' => $inspect ? 'INSPECTING' : 'QUEUED', 'worker_id' => null, 'claim_key' => null,
+                    'claim_token_hash' => null, 'lease_until' => null, 'error_message' => null]);
+                $this->lane($id)->update(['active_batch_id' => $inspect ? $id : null]);
+
+                return $inspect ? 'inspecting' : 'queued';
+            }, 3);
+            $counts[$outcome]++;
+        }
+
+        return $counts;
+    }
+
+    private function expireReservation(CashlessEntryBatch $batch): void
+    {
+        $untouched = $batch->status === 'CLAIMED';
+        $batch->update(['status' => $untouched ? 'QUEUED' : 'UNKNOWN', 'lease_until' => null,
+            ...($untouched ? ['worker_id' => null, 'claim_key' => null, 'claim_token_hash' => null]
+                : ($batch->status === 'UNKNOWN' ? [] : ['error_message' => 'Lease worker habis. Periksa HO dan hasil input sebelum mengulang.']))]);
+        $this->lane($batch->id)->where('active_batch_id', $batch->id)->update(['active_batch_id' => null]);
+    }
+
+    /** @param array<string, mixed> $evidence */
+    private function recordRecovery(CashlessEntryBatch $batch, string $type, array $evidence): void
+    {
+        $json = json_encode(['operator' => 'automation', ...$evidence], JSON_THROW_ON_ERROR);
+        DB::table('cashless_entry_events')->insert(['batch_id' => $batch->id, 'event_key' => (string) Str::uuid(),
+            'type' => $type, 'payload_hash' => hash('sha256', $json), 'evidence' => $json, 'created_at' => now()]);
+    }
+
+    private function recoveryWait(Builder $query): Builder
+    {
+        return $query->selectRaw('1')->from('cashless_entry_events as recovery_wait')
+            ->whereColumn('recovery_wait.batch_id', 'cashless_entry_batches.id')->where('recovery_wait.type', 'auto-recovery-queued')
+            ->where('recovery_wait.evidence->available_at', '>', now()->utc()->toIso8601String());
+    }
+
+    private function recoveryReady(int $id): bool
+    {
+        return ! CashlessEntryBatch::whereKey($id)->whereExists(fn (Builder $waiting) => $this->recoveryWait($waiting))->exists();
     }
 
     /** @param array<string, mixed> $data */
@@ -489,6 +623,14 @@ class ManageCashlessEntryBatches
         return DB::table('cashless_entry_lanes')->where('source', $batch->source);
     }
 
+    private function unapprovedHo(Builder $query): Builder
+    {
+        return $query->selectRaw('1')->from('cashless_entry_batches as open_ho')
+            ->whereColumn('open_ho.source', 'cashless_entry_batches.source')->whereNotNull('open_ho.ho_number')->whereNull('open_ho.approved_at')
+            ->whereExists(fn (Builder $items) => $items->selectRaw('1')->from('cashless_entry_items as open_items')
+                ->whereColumn('open_items.batch_id', 'open_ho.id')->whereIn('open_items.status', ['ACCEPTED', 'IN_FLIGHT', 'UNKNOWN']));
+    }
+
     private function claimPersonal(string $source, string $worker, string $claimKey): ?CashlessEntryBatch
     {
         abort_unless($source === self::CaptureSource && preg_match('/^cashless-roberto-[1-5]$/D', $worker), 403);
@@ -507,10 +649,7 @@ class ManageCashlessEntryBatches
                 if ($batch->lease_until?->isFuture()) {
                     continue;
                 }
-                $untouched = $batch->status === 'CLAIMED';
-                $batch->update(['status' => $untouched ? 'QUEUED' : 'UNKNOWN', 'lease_until' => null,
-                    ...($untouched ? ['worker_id' => null, 'claim_key' => null, 'claim_token_hash' => null] : ['error_message' => 'Lease worker habis. Periksa HO dan hasil input sebelum mengulang.'])]);
-                $this->lane($batch->id)->where('active_batch_id', $batch->id)->update(['active_batch_id' => null]);
+                $this->expireReservation($batch);
             }
             $busy = $active->filter(fn ($batch): bool => $batch->lease_until?->isFuture() ?? false);
             if ($busy->count() >= 5 || $busy->contains('worker_id', $worker)) {
@@ -519,7 +658,10 @@ class ManageCashlessEntryBatches
             $users = User::where('is_active', true)->whereIn('role', User::PICKUP_ROLES)->whereNotNull('hybrid_password')->whereNotNull('hybrid_account_key')
                 ->whereNotIn('id', $busy->pluck('hybrid_user_id'))->select('id');
             $batch = CashlessEntryBatch::where('source', $source)->whereIn('hybrid_user_id', $users)
-                ->where(fn ($query) => $query->where('status', 'QUEUED')->orWhere(fn ($query) => $query->whereIn('status', ['VERIFYING', 'CONFIRMING', 'INSPECTING'])->whereNull('worker_id')))
+                ->whereNotExists(fn (Builder $waiting) => $this->recoveryWait($waiting))
+                ->where(fn ($query) => $query->where(fn ($queued) => $queued->where('status', 'QUEUED')
+                    ->whereNotExists(fn (Builder $open) => $this->unapprovedHo($open)->whereColumn('open_ho.hybrid_user_id', 'cashless_entry_batches.hybrid_user_id')))
+                    ->orWhere(fn ($query) => $query->whereIn('status', ['VERIFYING', 'CONFIRMING', 'INSPECTING'])->whereNull('worker_id')))
                 ->orderBy('id')->lockForUpdate()->first();
             if ($batch === null) {
                 return null;
@@ -625,6 +767,7 @@ class ManageCashlessEntryBatches
             && $data['filters_clear'] === true && $data['ui_total'] === count($data['verified_awbs'])
             && $data['print_available'] !== $data['approve_available'], 409, 'Isi atau status HO belum dapat dibuktikan lengkap.');
         $items = $batch->items()->lockForUpdate()->get();
+        abort_unless(is_array($data['verified_awbs'] ?? null), 422, 'Daftar resi verifikasi tidak valid.');
         $observed = collect($data['verified_awbs']);
         abort_if(CashlessEntryItem::whereIn('pickup_cashless_awb_id', $items->where('status', '!=', 'CANCELLED')->pluck('pickup_cashless_awb_id'))->where('batch_id', '>', $batch->id)->exists(),
             409, 'Resi sudah memiliki percobaan lanjutan. Bukti batch lama tidak diubah.');
@@ -671,6 +814,9 @@ class ManageCashlessEntryBatches
         }
         if ($message === 'Connote '.$awb.' sudah dientry di orion') {
             return 'ORION_REJECTED';
+        }
+        if ($message === 'Connote '.$awb.' sudah dicancel oleh marketplace') {
+            return 'MARKETPLACE_CANCELLED';
         }
         if ($message === 'Connote '.$awb.' tidak ditemukan.') {
             return 'NOT_FOUND';

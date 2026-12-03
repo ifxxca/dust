@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Pickup\ExtractPickupAwbDetails;
 use App\Actions\Pickup\QueryCustomerPortal;
+use App\Actions\Reports\QueryShipmentMonitoring;
 use App\Http\Requests\CustomerPortalRequest;
 use App\Models\Customer;
 use App\Models\JneShipment;
@@ -35,10 +36,10 @@ class CustomerPortalController extends Controller
         abort_unless($user?->is_active && in_array($user->role, ['admin_supervisor', 'customer'], true), 403);
         if ($user->role === 'customer') {
             abort_unless($user->hasVerifiedEmail(), 403, 'Verifikasi alamat email terlebih dahulu.');
-            abort_unless($user->customer_id, 403, 'Akun belum dihubungkan ke customer. Hubungi admin.');
+            abort_unless($user->customer_id !== null, 403, 'Akun belum dihubungkan ke customer. Hubungi admin.');
             abort_if($request->filled('customer_id') && $request->integer('customer_id') !== (int) $user->customer_id, 404);
             $customer = Customer::whereKey($user->customer_id)->where('is_active', true)->first();
-            abort_unless($customer, 403, 'Akses customer tidak aktif. Hubungi admin.');
+            abort_unless($customer !== null, 403, 'Akses customer tidak aktif. Hubungi admin.');
 
             return $customer;
         }
@@ -81,13 +82,16 @@ class CustomerPortalController extends Controller
         $row = $this->query->shipments($customer)->where('s.id', $shipment->id)->select('r.picked_up_at')->selectRaw($this->query->amountSql().' AS amount_cents')->first();
         $pickup = $shipment->pickup_task_id ? PickupTask::whereKey($shipment->pickup_task_id)->where('customer_id', $customer->id)->first(['id', 'reference']) : null;
         $details = app(ExtractPickupAwbDetails::class)->handle($source, $shipment->category_status === 'MATCHED' ? $shipment->category : null);
+        $sla = app(QueryShipmentMonitoring::class)->handle(['shipment_id' => $shipment->id, 'customer_id' => $customer->id, 'attribution' => 'matched'])->first(['sla_status', 'm_etd']);
+        $slaStatus = $sla?->getAttribute('sla_status');
 
         return response()->json(['awb' => $shipment->awb, 'shipper' => $source?->shipper_name, 'consignee' => $source?->consignee_name,
             'address' => $details['consignee_address'], 'district' => $details['consignee_district'],
             'category' => $shipment->category, 'weight_grams' => $source?->weight_grams, 'quantity' => $source?->quantity,
             'delivered_at' => $source?->delivered_at, 'status_at' => $source?->source_status_at?->toIso8601String(),
             'history' => $this->query->shipmentHistory($shipment),
-            'status' => $shipment->tracking_status, 'status_text' => $source?->status_web, 'entry_at' => $source?->entry_at?->toIso8601String(),
+            'status' => $shipment->tracking_status === 'DELIVERED' ? 'DELIVERED' : 'IN_TRANSIT', 'status_text' => $source?->status_web, 'entry_at' => $source?->entry_at?->toIso8601String(),
+            'sla_status' => in_array($slaStatus, ['ON_TIME', 'OVER_SLA'], true) ? $slaStatus : 'UNKNOWN', 'etd_days' => $sla?->getAttribute('m_etd'),
             'picked_up_at' => $row?->picked_up_at,
             'observed_at' => $shipment->last_observed_at?->toIso8601String(), 'service' => $source?->service, 'destination' => $source === null ? null : ($source->destination_name ?? $source->destination),
             'amount_cents' => $row?->amount_cents === null ? null : (int) $row->amount_cents, 'pickup' => $pickup]);
@@ -128,7 +132,7 @@ class CustomerPortalController extends Controller
     {
         $customer = $this->customer($request);
         $proof = PickupRecord::findOrFail($attachment->pickup_record_id);
-        abort_unless($customer && $proof->finalized_at && PickupTask::whereKey($proof->pickup_task_id)->where('customer_id', $customer->id)->exists(), 404);
+        abort_unless($customer && filled($proof->finalized_at) && PickupTask::whereKey($proof->pickup_task_id)->where('customer_id', $customer->id)->exists(), 404);
         abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
         return response()->file(Storage::disk('local')->path($attachment->path), ['Content-Type' => $attachment->mime_type, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);

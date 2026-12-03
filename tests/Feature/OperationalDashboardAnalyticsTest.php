@@ -2,15 +2,74 @@
 
 use App\Models\Customer;
 use App\Models\HandoverSession;
+use App\Models\JneReportAwb;
+use App\Models\JneShipment;
 use App\Models\PickupRecord;
 use App\Models\PickupTask;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     $this->withoutVite();
     config(['pickup.timezone' => 'Asia/Jakarta']);
     $this->travelTo('2026-10-24 05:00:00 UTC');
+});
+
+test('dashboard SLA uses the monitoring classifier for the same latest-source cohort including unmapped AWBs', function () {
+    $cases = [
+        ['IN_TRANSIT', 'On Time SLA (became)', '-1'],
+        ['EXCEPTION', 'Over SLA (became)', '2'],
+        ['DELIVERED', 'On Time SLA', '0'],
+        ['DELIVERED', 'Over SLA', '1'],
+        ['CANCELLED', 'Over SLA', '2'],
+        ['RETURNED', 'Over SLA', '2'],
+        ['IN_TRANSIT', null, null],
+        ['IN_TRANSIT', 'Over SLA', '0'],
+    ];
+    foreach ($cases as [$status, $carrer, $sla]) {
+        $source = JneReportAwb::factory()->create(['entry_at' => '2026-10-13 08:00:00', 'destination' => 'JKT',
+            'raw_data' => ['CARRER' => $carrer, 'SLA' => $sla, 'AGING_ONGOING' => '5', 'ETD' => '3']]);
+        JneShipment::factory()->create(['awb' => $source->awb, 'tracking_status' => $status, 'customer_id' => null,
+            'latest_report_awb_id' => $source->id, 'last_observed_at' => '2026-10-13 09:00:00']);
+        JneReportAwb::factory()->create(['awb' => $source->awb, 'entry_at' => '2026-10-13 08:00:00',
+            'raw_data' => ['CARRER' => 'Over SLA', 'SLA' => '10']]);
+    }
+    $outside = JneReportAwb::factory()->create(['entry_at' => '2026-10-13 17:00:00', 'raw_data' => ['CARRER' => 'Over SLA', 'SLA' => '5']]);
+    JneShipment::factory()->create(['awb' => $outside->awb, 'tracking_status' => 'IN_TRANSIT', 'latest_report_awb_id' => $outside->id]);
+
+    $this->actingAs(User::factory()->create(['role' => 'admin_supervisor']))
+        ->get(route('dashboard', ['date_from' => '2026-10-13', 'date_thru' => '2026-10-13']))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('overview.tracking.sla', ['ON_TIME' => 1, 'OVER_SLA' => 1, 'DELIVERED_ON_TIME' => 1, 'DELIVERED_LATE' => 1, 'RETURN' => 1, 'EXCLUDED' => 1, 'UNKNOWN' => 2])
+            ->where('overview.tracking.potential_overdue', 3)
+            ->where('overview.tracking.statuses', fn ($rows) => collect($rows)->sum('value') === 8));
+});
+
+test('shipment dashboard aggregates the latest in-period sources once and preserves destination totals and freshness', function () {
+    $latest = null;
+    foreach ([['DELIVERED', 'JKT'], ['DELIVERED', 'JKT'], ['IN_TRANSIT', 'JKT'], ['RETURNED', 'SBY'], ['CANCELLED', null], ['EXCEPTION', ''], ['UNKNOWN', 'BDO'], ['IN_TRANSIT', 'BDO']] as $index => [$status, $destination]) {
+        $source = JneReportAwb::factory()->create(['entry_at' => '2026-10-12 17:00:00', 'destination' => $destination, 'destination_name' => null]);
+        JneShipment::factory()->create(['awb' => $source->awb, 'tracking_status' => $status, 'latest_report_awb_id' => $source->id, 'last_observed_at' => '2026-10-13 08:00:0'.$index]);
+        $latest = $source;
+    }
+    JneReportAwb::factory()->create(['awb' => $latest->awb, 'entry_at' => '2026-10-13 08:00:00', 'destination' => 'OLD', 'destination_name' => null]);
+    foreach (['2026-10-12 16:59:59', '2026-10-13 17:00:00'] as $entry) {
+        $source = JneReportAwb::factory()->create(['entry_at' => $entry, 'destination' => 'OUTSIDE', 'destination_name' => null]);
+        JneShipment::factory()->create(['awb' => $source->awb, 'latest_report_awb_id' => $source->id, 'last_observed_at' => '2026-10-24 08:00:00']);
+    }
+    $admin = User::factory()->create(['role' => 'admin_supervisor']);
+
+    DB::enableQueryLog();
+    $response = $this->actingAs($admin)->get(route('dashboard', ['date_from' => '2026-10-13', 'date_thru' => '2026-10-13']));
+    $queries = DB::getQueryLog();
+    DB::disableQueryLog();
+
+    $response->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('overview.tracking.statuses', fn ($rows) => collect($rows)->pluck('value', 'key')->all() == ['DELIVERED' => 2, 'IN_TRANSIT' => 2, 'RETURNED' => 1, 'CANCELLED' => 1, 'EXCEPTION' => 1, 'UNKNOWN' => 1])
+        ->where('overview.tracking.destinations', fn ($rows) => collect($rows)->pluck('value')->all() === [3, 2, 1, 1, 1] && collect($rows)->pluck('code')->all() === ['JKT', 'BDO', null, '', 'SBY'])
+        ->where('overview.tracking.observed_at', '2026-10-13T08:00:07+00:00'));
+    expect(collect($queries)->filter(fn (array $query): bool => str_contains($query['query'], 'jne_shipments')))->toHaveCount(1);
 });
 
 test('main dashboard counts final corrected packages once and uses actual pickup dates ahead of planned dates', function () {

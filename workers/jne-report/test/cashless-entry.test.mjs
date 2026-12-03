@@ -72,8 +72,39 @@ function api(options = {}) {
     };
 }
 
+void test('concurrent accounts create distinct second-based HOs through the same source', async (t) => {
+    const { client, state } = await fixture(t, {
+        secondHo: true,
+        timeout: 3000,
+    });
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'cashless-other-'));
+    const other = new HybridClient(client.profile, {
+        ...client.config,
+        outputDir: directory,
+    });
+    await other.start();
+    const firstAdapter = new HybridCashlessPage(client),
+        secondAdapter = new HybridCashlessPage(other);
+    try {
+        const hos = await Promise.all([
+            firstAdapter.newHo(),
+            secondAdapter.newHo(),
+        ]);
+        assert.notEqual(hos[0], hos[1]);
+        assert.equal(state.news, 2);
+        assert(state.newTimes[1] - state.newTimes[0] >= 1100);
+        assert.equal(state.scans.length, 0);
+        assert.equal(state.approvals.length, 0);
+    } finally {
+        await firstAdapter.close();
+        await secondAdapter.close();
+        await other.close();
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
 for (const awb of ['LOST1', 'UNKNOWN1'])
-    test(`inspection resolves ${awb} from the original HO without scan New or Approve`, async (t) => {
+    void test(`inspection resolves ${awb} from the original HO without scan New or Approve`, async (t) => {
         const { client, state } = await fixture(t);
         const original = batch([awb, 'UNTRIED']);
         const firstLog = api();
@@ -122,7 +153,7 @@ for (const awb of ['LOST1', 'UNKNOWN1'])
         );
     });
 
-test('inspection proves a lost approval acknowledgment without approving again', async (t) => {
+void test('inspection proves a lost approval acknowledgment without approving again', async (t) => {
     const { client, state } = await fixture(t);
     const original = batch(['TGGOOD']);
     const firstLog = api({ failAt: 'approved' });
@@ -157,7 +188,7 @@ test('inspection proves a lost approval acknowledgment without approving again',
 });
 
 for (const condition of ['wrong-ho', 'csv-mismatch', 'expired-session'])
-    test(`inspection holds ${condition} without mutating Hybrid`, async (t) => {
+    void test(`inspection holds ${condition} without mutating Hybrid`, async (t) => {
         const { client, state } = await fixture(t);
         const firstLog = api();
         await processCashlessBatch(
@@ -200,7 +231,47 @@ for (const condition of ['wrong-ho', 'csv-mismatch', 'expired-session'])
         );
     });
 
-test('two batches always create and approve distinct HOs with sequential fresh results', async (t) => {
+for (const count of [31, 60])
+    void test(`inspection handles a native range-only label with ${count} resi without trusting a partial page`, async (t) => {
+        const { client, state } = await fixture(t, {
+            rangeOnly: true,
+            omitHoColumn: true,
+            stickyHeader: true,
+        });
+        await client.authenticate();
+        const awbs = Array.from(
+            { length: count },
+            (_, index) => `CMNATIVE${index}`,
+        );
+        state.hos['HO-015-ORIGINAL'] = awbs;
+        const log = api();
+        const result = await processCashlessBatch(
+            {
+                ...batch(awbs),
+                status: 'INSPECTING',
+                ho_number: 'HO-015-ORIGINAL',
+            },
+            log,
+            new HybridCashlessPage(client),
+        );
+        if (count === 31) {
+            const proof = log.events.find(
+                (event) => event.type === 'inspection-result',
+            );
+            assert.deepEqual(proof.verified_awbs, awbs);
+            assert.equal(proof.ui_total, 31);
+        } else {
+            assert.equal(result.status, 'UNKNOWN');
+            assert(
+                !log.events.some((event) => event.type === 'inspection-result'),
+            );
+        }
+        assert.equal(state.news, 0);
+        assert.equal(state.scans.length, 0);
+        assert.equal(state.approvals.length, 0);
+    });
+
+void test('two batches always create and approve distinct HOs with sequential fresh results', async (t) => {
     const { client, state } = await fixture(t);
     const log = api();
     for (const [index, awbs] of [['SLOW1', 'SLOW2'], ['TG3']].entries()) {
@@ -227,7 +298,7 @@ test('two batches always create and approve distinct HOs with sequential fresh r
     );
 });
 
-test('literal dollar AWBs survive scan export verification and approval unchanged', async (t) => {
+void test('literal dollar AWBs survive scan export verification and approval unchanged', async (t) => {
     const { client, state } = await fixture(t);
     const result = await client.exclusive(() =>
         processCashlessBatch(
@@ -243,7 +314,7 @@ test('literal dollar AWBs survive scan export verification and approval unchange
     assert.deepEqual(state.approvals, ['HO-015-TEST-1']);
 });
 
-test('an uncertain batch does not stop the next batch which logs in afresh and never resubmits its predecessor', async (t) => {
+void test('an uncertain batch does not stop the next batch which logs in afresh and never resubmits its predecessor', async (t) => {
     const { client, state } = await fixture(t);
     const first = await client.exclusive(() =>
         processCashlessBatch(
@@ -270,7 +341,7 @@ test('an uncertain batch does not stop the next batch which logs in afresh and n
     assert.deepEqual(state.approvals, ['HO-015-TEST-2']);
 });
 
-test('the live APEX Actions icon CSV request and text-prefixed AWB export can be verified before approval', async (t) => {
+void test('the live APEX Actions icon CSV request and text-prefixed AWB export can be verified before approval', async (t) => {
     const { client, state } = await fixture(t, {
         plainCsv: true,
         textPrefix: true,
@@ -293,7 +364,7 @@ test('the live APEX Actions icon CSV request and text-prefixed AWB export can be
     assert.deepEqual(state.approvals, ['HO-015-TEST-1']);
 });
 
-test('verification recovery uses the same HO without creating or scanning again and checks every AWB', async (t) => {
+void test('verification recovery uses the same HO without creating or scanning again and checks every AWB', async (t) => {
     const { client, state } = await fixture(t, { extraCsv: true });
     const first = api();
     const original = batch(['CMRECOVER']);
@@ -324,7 +395,7 @@ test('verification recovery uses the same HO without creating or scanning again 
     );
 });
 
-test('verification recovery refuses a different active HO without creating scanning or approving', async (t) => {
+void test('verification recovery refuses a different active HO without creating scanning or approving', async (t) => {
     const { client, state } = await fixture(t);
     const log = api();
     await client.authenticate();
@@ -352,7 +423,80 @@ test('verification recovery refuses a different active HO without creating scann
     );
 });
 
-test('a lost approval acknowledgment can be confirmed by reading the same HO without another Approve request', async (t) => {
+void test('an unapproved HO blocks a new batch until recovery verifies and approves the original HO', async (t) => {
+    const { client, state } = await fixture(t, { extraCsv: true });
+    await processCashlessBatch(
+        batch(['CMOLD']),
+        api(),
+        new HybridCashlessPage(client),
+    );
+    state.settings.extraCsv = false;
+    const blockedLog = api();
+    const blocked = await processCashlessBatch(
+        { ...batch(['CMNEXT'], 2), fresh_session_required: true },
+        blockedLog,
+        new HybridCashlessPage(client),
+    );
+    assert.equal(blocked.status, 'UNKNOWN');
+    assert.match(
+        blockedLog.events.find((event) => event.type === 'hold').message,
+        /CASHLESS_PREVIOUS_HO/,
+    );
+    assert.equal(state.news, 1);
+    assert.equal(state.scans.length, 1);
+    assert.equal(state.approvals.length, 0);
+
+    state.hos['HO-015-TEST-2'] = [];
+    await client.page.goto(
+        new URL(
+            '/apex/f?p=113:80:1::NO:RP,80:P80_NO:HO-015-TEST-2',
+            client.profile.loginUrl,
+        ).toString(),
+    );
+    client.session = null;
+    const recovery = api();
+    const result = await processCashlessBatch(
+        {
+            ...batch(['CMOLD', 'CANCELLED1', 'UNTRIED']),
+            status: 'VERIFYING',
+            ho_number: 'HO-015-TEST-1',
+            items: [
+                { id: 1, awb: 'CMOLD', status: 'ACCEPTED' },
+                { id: 2, awb: 'CANCELLED1', status: 'MARKETPLACE_CANCELLED' },
+                { id: 3, awb: 'UNTRIED', status: 'CANCELLED' },
+            ],
+        },
+        recovery,
+        new HybridCashlessPage(client),
+    );
+    assert.equal(result.status, 'DONE');
+    assert.deepEqual(
+        recovery.events.find((event) => event.type === 'approval-start')
+            .verified_awbs,
+        ['CMOLD'],
+    );
+    assert.equal(state.news, 1);
+    assert.equal(state.scans.length, 1);
+    assert.deepEqual(state.approvals, ['HO-015-TEST-1']);
+
+    assert.equal(
+        (
+            await processCashlessBatch(
+                batch(['CMNEXT'], 3),
+                api(),
+                new HybridCashlessPage(client),
+            )
+        ).status,
+        'DONE',
+    );
+    assert.equal(state.news, 2);
+    assert.deepEqual(
+        state.scans.map((entry) => entry.awb),
+        ['CMOLD', 'CMNEXT'],
+    );
+});
+
+void test('a lost approval acknowledgment can be confirmed by reading the same HO without another Approve request', async (t) => {
     const { client, state } = await fixture(t);
     const original = batch(['CMCONFIRM']);
     const held = await client.exclusive(() =>
@@ -388,7 +532,7 @@ test('a lost approval acknowledgment can be confirmed by reading the same HO wit
     );
 });
 
-test('confirmation never clicks Approve when the remote HO is still unapproved', async (t) => {
+void test('confirmation never clicks Approve when the remote HO is still unapproved', async (t) => {
     const { client, state } = await fixture(t, { unconfirmedApproval: true });
     const original = batch(['CMCONFIRM']);
     await client.exclusive(() =>
@@ -416,7 +560,7 @@ test('confirmation never clicks Approve when the remote HO is still unapproved',
         ['hold'],
     );
 });
-test('duplicate missing and incomplete resi get their own results and zero accepted skips approval', async (t) => {
+void test('duplicate missing and incomplete resi get their own results and zero accepted skips approval', async (t) => {
     const { client, state } = await fixture(t);
     const log = api();
     const result = await processCashlessBatch(
@@ -434,7 +578,7 @@ test('duplicate missing and incomplete resi get their own results and zero accep
     );
 });
 for (const awb of ['LOST1', 'FAIL1', 'UNKNOWN1'])
-    test(`uncertain ${awb} holds the batch and prevents later AWBs or approval`, async (t) => {
+    void test(`uncertain ${awb} holds the batch and prevents later AWBs or approval`, async (t) => {
         const { client, state } = await fixture(t);
         const log = api();
         const result = await processCashlessBatch(
@@ -446,7 +590,7 @@ for (const awb of ['LOST1', 'FAIL1', 'UNKNOWN1'])
         assert.equal(state.scans.length, 1);
         assert.equal(state.approvals.length, 0);
     });
-test('a slow reply exceeding timeout is unknown even when the server accepted the AWB', async (t) => {
+void test('a slow reply exceeding timeout is unknown even when the server accepted the AWB', async (t) => {
     const { client, state } = await fixture(t, { delay: 600, timeout: 300 });
     const log = api();
     const result = await processCashlessBatch(
@@ -458,7 +602,7 @@ test('a slow reply exceeding timeout is unknown even when the server accepted th
     assert.equal(state.scans.length, 1);
     assert.equal(state.approvals.length, 0);
 });
-test('more than fifty accepted resi are verified through the full HO export', async (t) => {
+void test('more than fifty accepted resi are verified through the full HO export', async (t) => {
     const { client, state } = await fixture(t);
     const log = api();
     const result = await processCashlessBatch(
@@ -475,7 +619,7 @@ for (const settings of [
     { unconfirmedApproval: true },
     { lostApproval: true },
 ])
-    test(`unverified contents or approval cannot finish: ${JSON.stringify(settings)}`, async (t) => {
+    void test(`unverified contents or approval cannot finish: ${JSON.stringify(settings)}`, async (t) => {
         const { client, state } = await fixture(t, settings);
         const log = api();
         const result = await processCashlessBatch(
@@ -488,7 +632,7 @@ for (const settings of [
         if (settings.extraCsv) assert.equal(state.approvals.length, 0);
         else assert.equal(state.approvals.length, 1);
     });
-test('a missing durable checkpoint prevents the next external side effect', async (t) => {
+void test('a missing durable checkpoint prevents the next external side effect', async (t) => {
     const { client, state } = await fixture(t);
     const log = api({ failAt: 'scan-start' });
     const result = await processCashlessBatch(
@@ -500,7 +644,7 @@ test('a missing durable checkpoint prevents the next external side effect', asyn
     assert.equal(state.scans.length, 0);
     assert.equal(state.approvals.length, 0);
 });
-test('an exact Orion refusal is an exception without asserting the AWB exists', () => {
+void test('an exact Orion refusal is an exception without asserting the AWB exists', () => {
     assert.equal(
         cashlessOutcome('Connote ABCD sudah dientry di orion', 'ABCD'),
         'ORION_REJECTED',
@@ -511,7 +655,66 @@ test('an exact Orion refusal is an exception without asserting the AWB exists', 
     );
 });
 
-test('Orion refusals do not prevent later scans and only accepted resi reach approval', async (t) => {
+void test('marketplace cancellations are bound to the scanned AWB', () => {
+    assert.equal(
+        cashlessOutcome(
+            'Connote CM87859076932 sudah dicancel oleh marketplace',
+            'CM87859076932',
+        ),
+        'MARKETPLACE_CANCELLED',
+    );
+    assert.equal(
+        cashlessOutcome(
+            'Connote OTHER sudah dicancel oleh marketplace',
+            'CM87859076932',
+        ),
+        'UNKNOWN',
+    );
+    assert.equal(
+        cashlessOutcome(
+            'Connote CM87859076932 sudah dicancel oleh marketplace?',
+            'CM87859076932',
+        ),
+        'UNKNOWN',
+    );
+});
+
+void test('a marketplace cancellation skips only that resi and approval verifies only accepted resi', async (t) => {
+    const { client, state } = await fixture(t);
+    const log = api();
+    await processCashlessBatch(
+        batch(['TG1', 'CANCELLED1', 'TG2']),
+        log,
+        new HybridCashlessPage(client),
+    );
+    assert.deepEqual(
+        state.scans.map((scan) => scan.awb),
+        ['TG1', 'CANCELLED1', 'TG2'],
+    );
+    assert.deepEqual(state.hos['HO-015-TEST-1'], ['TG1', 'TG2']);
+    assert.equal(state.approvals.length, 1);
+    assert.deepEqual(
+        log.events
+            .filter((event) => event.type === 'scan-result')
+            .map((event) => event.outcome),
+        ['ACCEPTED', 'MARKETPLACE_CANCELLED', 'ACCEPTED'],
+    );
+    assert(!log.events.some((event) => event.type === 'hold'));
+});
+
+void test('a batch containing only marketplace cancellations tries all resi without approving an empty HO', async (t) => {
+    const { client, state } = await fixture(t);
+    const result = await processCashlessBatch(
+        batch(['CANCELLED1', 'CANCELLED2']),
+        api(),
+        new HybridCashlessPage(client),
+    );
+    assert.equal(result.status, 'FAILED');
+    assert.equal(state.scans.length, 2);
+    assert.equal(state.approvals.length, 0);
+});
+
+void test('Orion refusals do not prevent later scans and only accepted resi reach approval', async (t) => {
     const { client, state } = await fixture(t);
     const log = api();
     const result = await processCashlessBatch(
@@ -534,7 +737,7 @@ test('Orion refusals do not prevent later scans and only accepted resi reach app
     );
 });
 
-test('a batch of Orion refusals tries every resi without approval', async (t) => {
+void test('a batch of Orion refusals tries every resi without approval', async (t) => {
     const { client, state } = await fixture(t);
     const result = await processCashlessBatch(
         batch(['ORION1', 'ORION2']),
@@ -548,3 +751,32 @@ test('a batch of Orion refusals tries every resi without approval', async (t) =>
     );
     assert.equal(state.approvals.length, 0);
 });
+
+for (const format of ['seconds', 'date']) {
+    void test(`Retry-After ${format} is forwarded without replaying an uncertain scan`, async () => {
+        const retryAfter =
+            format === 'seconds'
+                ? '180'
+                : new Date(Date.now() + 180_000).toUTCString();
+        const log = api();
+        let scans = 0;
+        const adapter = {
+            async newHo() {
+                return 'HO-RETRY-AFTER';
+            },
+            async scan() {
+                scans++;
+                const error = new Error('API_TRANSIENT: HTTP 429');
+                error.retryAfter = retryAfter;
+                throw error;
+            },
+        };
+        await processCashlessBatch(batch(['CMTEST1', 'CMTEST2']), log, adapter);
+        const hold = log.events.find((event) => event.type === 'hold');
+        assert(
+            hold.retry_after_seconds >= 150 && hold.retry_after_seconds <= 180,
+        );
+        assert.equal(scans, 1);
+        assert(!log.events.some((event) => event.type === 'approval-start'));
+    });
+}

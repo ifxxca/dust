@@ -185,7 +185,7 @@ class QueryShipmentMonitoring
      *
      * @param  Builder<JneShipment>  $scope
      */
-    private function population(Builder $scope): QueryBuilder
+    public function population(Builder $scope): QueryBuilder
     {
         $columns = ['id', 'awb', 'customer_account', 'tracking_status', 'customer_match_status', 'customer_id', 'pickup_task_id', 'latest_report_awb_id', 'latest_report_job_id', 'last_observed_at'];
         $source = DB::query()->fromSub($scope->select(array_map(fn (string $column): string => 'jne_shipments.'.$column, $columns))->toBase(), 's')->leftJoin('jne_report_awbs as a', 'a.id', '=', 's.latest_report_awb_id')->select('s.*')

@@ -176,10 +176,7 @@ export function MonitoringPeriodControls({
                 pencatatan manual tidak membuktikan waktu sukses input.
             </p>
             {filters.scope === 'backlog' && (
-                <p
-                    role="status"
-                    className="text-sm text-amber-800 dark:text-amber-300"
-                >
+                <p role="status" className="text-sm text-warning">
                     Daftar backlog memakai pickup sebelum hari operasional{' '}
                     {operations.today}, di luar periode pilihan. Pilih periode
                     atau ubah tanggal untuk kembali ke daftar harian.
@@ -342,7 +339,7 @@ export function PickupOperationsSummary({
             )}
             {section !== 'activity' && (
                 <section
-                    className="space-y-3 rounded-xl border border-amber-300 bg-amber-50/30 p-4 dark:bg-amber-950/10"
+                    className="space-y-3 rounded-xl border border-warning/20 bg-warning/10 p-4"
                     aria-label="Pekerjaan tertunda"
                 >
                     <div className="flex flex-wrap items-center justify-between gap-2">

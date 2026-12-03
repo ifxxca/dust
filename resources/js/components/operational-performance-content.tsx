@@ -1,5 +1,14 @@
-import { Link } from '@inertiajs/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import {
+    ChartContainer,
+    ChartTooltip,
+    ChartTooltipContent,
+    ChartLegend,
+    ChartLegendContent,
+} from '@/components/ui/chart';
+import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure';
+import { Link, router } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import {
     ArrowRight,
     ArrowUpRight,
@@ -271,39 +280,6 @@ export function PerformanceKpis({
 }
 
 function DailyVolumes({ performance, filters }: ContentProps) {
-    const container = useRef<HTMLDivElement>(null);
-    const [availableWidth, setAvailableWidth] = useState(640);
-    useEffect(() => {
-        const element = container.current;
-        if (!element) return;
-        const observer = new ResizeObserver(([entry]) =>
-            setAvailableWidth(Math.floor(entry.contentRect.width)),
-        );
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, []);
-    const [maximum, chartHeight] = [
-        Math.max(1, ...performance.daily.map((day) => day.total)),
-        160,
-    ];
-    const ceiling =
-        maximum <= 5
-            ? Math.ceil(maximum / 2) * 2
-            : Math.ceil(maximum / 10) * 10;
-    const width = Math.max(
-        280,
-        availableWidth,
-        performance.daily.length > 31 ? performance.daily.length * 12 : 0,
-    );
-    const plotLeft = Math.max(36, number(ceiling).length * 7 + 8);
-    const step = (width - plotLeft - 4) / Math.max(1, performance.daily.length);
-    const labelInterval =
-        performance.daily.length <= 7
-            ? 1
-            : Math.max(
-                  1,
-                  Math.ceil(performance.daily.length / Math.floor(width / 56)),
-              );
     const dateLabel = (date: string) =>
         new Intl.DateTimeFormat('id-ID', {
             day: 'numeric',
@@ -311,151 +287,105 @@ function DailyVolumes({ performance, filters }: ContentProps) {
             timeZone: 'UTC',
         }).format(new Date(date + 'T00:00:00Z'));
     return (
-        <Panel
-            title="Tren pengiriman"
-            action={
-                <div className="flex gap-3 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                        <span
-                            className="size-2 rounded-sm bg-primary/20"
-                            aria-hidden="true"
-                        />
-                        Total
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                        <span
-                            className="size-2 rounded-sm bg-primary"
-                            aria-hidden="true"
-                        />
-                        Delivered
-                    </span>
-                </div>
-            }
-        >
-            <div ref={container} className="overflow-x-auto pb-1">
-                <svg
-                    viewBox={'0 0 ' + width + ' 210'}
-                    width={width}
-                    height="210"
-                    className="block max-w-none"
-                    role="group"
-                    aria-label="Volume AWB harian dan delivered saat ini"
+        <Panel title="Tren pengiriman">
+            <ChartContainer
+                config={{
+                    total: { label: 'Total', color: 'var(--primary)' },
+                    delivered: { label: 'Delivered', color: 'var(--success)' },
+                }}
+                className="h-56 w-full"
+                aria-label="Volume AWB harian dan delivered saat ini"
+            >
+                <BarChart
+                    accessibilityLayer
+                    data={performance.daily}
+                    onClick={(event) => {
+                        if (typeof event.activeLabel === 'string')
+                            router.visit(
+                                performanceDrilldown({
+                                    ...filters,
+                                    date_from: event.activeLabel,
+                                    date_thru: event.activeLabel,
+                                }),
+                            );
+                    }}
                 >
-                    {[0, 0.5, 1].map((ratio) => (
-                        <g key={ratio}>
-                            <line
-                                x1={plotLeft}
-                                x2={width - 4}
-                                y1={20 + chartHeight * ratio}
-                                y2={20 + chartHeight * ratio}
-                                stroke="var(--border)"
-                                strokeDasharray={
-                                    ratio === 1 ? undefined : '3 4'
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                        dataKey="date"
+                        tickFormatter={dateLabel}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={24}
+                    />
+                    <YAxis
+                        allowDecimals={false}
+                        tickLine={false}
+                        axisLine={false}
+                        width={40}
+                    />
+                    <ChartTooltip
+                        content={
+                            <ChartTooltipContent
+                                labelFormatter={(value) =>
+                                    dateLabel(String(value))
                                 }
                             />
-                            <text
-                                x={plotLeft - 9}
-                                y={24 + chartHeight * ratio}
-                                textAnchor="end"
-                                fontSize="12"
-                                fill="var(--muted-foreground)"
-                            >
-                                {number(Math.round(ceiling * (1 - ratio)))}
-                            </text>
-                        </g>
-                    ))}
-                    {performance.daily.map((day, index) => {
-                        const x = plotLeft + index * step;
-                        const barWidth = Math.max(3, step * 0.52);
-                        const totalHeight = (day.total / ceiling) * chartHeight;
-                        const deliveredHeight =
-                            (day.delivered / ceiling) * chartHeight;
-                        return (
-                            <Link
-                                key={day.date}
-                                href={performanceDrilldown({
-                                    ...filters,
-                                    date_from: day.date,
-                                    date_thru: day.date,
-                                })}
-                                aria-label={
-                                    dateLabel(day.date) +
-                                    ': ' +
-                                    number(day.total) +
-                                    ' AWB, ' +
-                                    number(day.delivered) +
-                                    ' delivered'
-                                }
-                                className="focus-visible:outline-primary"
-                            >
-                                <title>
-                                    {dateLabel(day.date) +
-                                        ' · ' +
-                                        number(day.total) +
-                                        ' AWB · ' +
-                                        number(day.delivered) +
-                                        ' delivered'}
-                                </title>
-                                <rect
-                                    x={x + (step - barWidth) / 2}
-                                    y="12"
-                                    width={barWidth}
-                                    height="170"
-                                    fill="transparent"
-                                />
-                                <rect
-                                    x={x + (step - barWidth) / 2}
-                                    y={180 - totalHeight}
-                                    width={barWidth}
-                                    height={totalHeight}
-                                    rx="3"
-                                    fill="var(--primary)"
-                                    opacity="0.18"
-                                />
-                                <rect
-                                    x={x + (step - barWidth) / 2}
-                                    y={180 - deliveredHeight}
-                                    width={barWidth}
-                                    height={deliveredHeight}
-                                    rx="3"
-                                    fill="var(--primary)"
-                                />
-                                {day.total > 0 &&
-                                    performance.daily.length <= 14 && (
-                                        <text
-                                            x={x + step / 2}
-                                            y={174 - totalHeight}
-                                            textAnchor="middle"
-                                            fontSize="12"
-                                            fill="var(--foreground)"
-                                        >
-                                            {number(day.total)}
-                                        </text>
-                                    )}
-                                {index % labelInterval === 0 && (
-                                    <text
-                                        x={x + step / 2}
-                                        y="202"
-                                        textAnchor="middle"
-                                        fontSize="12"
-                                        fill="var(--muted-foreground)"
-                                    >
-                                        {dateLabel(day.date)}
-                                    </text>
-                                )}
-                            </Link>
-                        );
-                    })}
-                </svg>
-            </div>
+                        }
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <Bar
+                        dataKey="total"
+                        fill="var(--color-total)"
+                        fillOpacity={0.3}
+                        radius={3}
+                        isAnimationActive={false}
+                    />
+                    <Bar
+                        dataKey="delivered"
+                        fill="var(--color-delivered)"
+                        radius={3}
+                        isAnimationActive={false}
+                    />
+                </BarChart>
+            </ChartContainer>
             <p className="mt-2 text-xs text-muted-foreground">
                 Berdasarkan tanggal entry · 05:00–04:59 WIB
-                {width > availableWidth && (
-                    <span className="mt-1 block">
-                        Geser grafik untuk melihat seluruh periode.
-                    </span>
-                )}
             </p>
+            <Disclosure variant="plain">
+                <DisclosureSummary>
+                    Data harian dan detail resi
+                </DisclosureSummary>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Tanggal</TableHead>
+                            <TableHead>Total AWB</TableHead>
+                            <TableHead>Delivered</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {performance.daily.map((day) => (
+                            <TableRow key={day.date}>
+                                <TableCell>
+                                    <Link
+                                        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                                        href={performanceDrilldown({
+                                            ...filters,
+                                            date_from: day.date,
+                                            date_thru: day.date,
+                                        })}
+                                    >
+                                        {dateLabel(day.date)}
+                                    </Link>
+                                </TableCell>
+                                <TableCell>{number(day.total)}</TableCell>
+                                <TableCell>{number(day.delivered)}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </Disclosure>
         </Panel>
     );
 }

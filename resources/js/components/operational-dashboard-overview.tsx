@@ -55,6 +55,7 @@ import { trackingLabels } from '@/lib/jne-monitoring';
 import { dashboard } from '@/routes';
 import * as results from '@/routes/pickup-results';
 import * as tracking from '@/routes/jne-monitoring';
+import { index as shipmentMonitoring } from '@/routes/shipment-monitoring';
 import type { OperationalOverviewData } from '@/types/operational-dashboard';
 
 const pickupLabels: Record<string, string> = {
@@ -120,8 +121,8 @@ function MetricCard({
     const positive =
         change != null && (lowerIsBetter ? change < 0 : change > 0);
     return (
-        <Card className="min-w-0 gap-0 py-0 shadow-none">
-            <CardContent className="flex flex-wrap gap-3 p-3">
+        <Card className="min-w-0 gap-0 py-4">
+            <CardContent className="flex flex-wrap gap-3 px-4">
                 <span
                     className={cn(
                         'flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12',
@@ -134,7 +135,7 @@ function MetricCard({
                     <Icon aria-hidden="true" className="size-6" />
                 </span>
                 <dl className="flex min-w-0 flex-1 basis-24 flex-col gap-1">
-                    <dt className="text-xs">{label}</dt>
+                    <dt className="text-sm">{label}</dt>
                     <dd className="flex flex-wrap items-center gap-2">
                         <span className="text-2xl leading-none font-semibold tracking-tight tabular-nums sm:text-3xl">
                             {value}
@@ -199,6 +200,7 @@ export default function OperationalDashboardOverview({
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
     const { summary } = data;
+    const shipmentSla = data.tracking?.sla;
     const date = (value: string) =>
         new Intl.DateTimeFormat('id-ID', {
             day: 'numeric',
@@ -289,7 +291,7 @@ export default function OperationalDashboardOverview({
         ['attention', 'Perlu tindak lanjut'],
     ] as const;
     return (
-        <PageContainer className="flex flex-col gap-3 space-y-0 py-4">
+        <PageContainer className="flex flex-col gap-4 space-y-0 py-4">
             <Head title="Dashboard operasional" />
             <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div className="flex min-w-0 flex-col gap-1">
@@ -485,7 +487,7 @@ export default function OperationalDashboardOverview({
             )}
             <section
                 aria-label="Ringkasan operasional"
-                className="grid grid-cols-2 gap-3 xl:grid-cols-4"
+                className="grid grid-cols-2 gap-4 xl:grid-cols-4"
             >
                 <MetricCard
                     label="Aktivitas pickup"
@@ -528,7 +530,7 @@ export default function OperationalDashboardOverview({
             </section>
             <div
                 className={cn(
-                    'grid min-w-0 gap-3',
+                    'grid min-w-0 gap-4',
                     data.tracking &&
                         'xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]',
                 )}
@@ -552,7 +554,116 @@ export default function OperationalDashboardOverview({
                     />
                 )}
             </div>
-            <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {data.tracking && (
+                <OperationalPanel
+                    title="SLA pengiriman"
+                    icon={CheckCircle2}
+                    action={
+                        <DetailLink
+                            href={shipmentMonitoring.url({
+                                query: {
+                                    date_from: `${data.filters.date_from}T00:00`,
+                                    date_thru: `${data.filters.date_thru}T23:59`,
+                                },
+                            })}
+                        >
+                            Lihat resi
+                        </DetailLink>
+                    }
+                >
+                    {shipmentSla ? (
+                        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+                            {(
+                                [
+                                    [
+                                        'ON_TIME',
+                                        'On SLA',
+                                        'Aktif · dalam batas SLA',
+                                    ],
+                                    [
+                                        'OVER_SLA',
+                                        'Over SLA / breached',
+                                        'Aktif · melewati SLA',
+                                    ],
+                                    [
+                                        'DELIVERED_ON_TIME',
+                                        'Terkirim tepat waktu',
+                                        'Selesai · sesuai SLA',
+                                    ],
+                                    [
+                                        'DELIVERED_LATE',
+                                        'Terkirim terlambat',
+                                        'Selesai · melewati SLA',
+                                    ],
+                                    [
+                                        'UNKNOWN',
+                                        'SLA belum diketahui',
+                                        'Bukti SLA belum memadai',
+                                    ],
+                                ] as const
+                            ).map(([key, label, description]) => (
+                                <Button
+                                    key={key}
+                                    variant="ghost"
+                                    className="h-auto min-w-0 flex-col items-start gap-2 p-3 text-left whitespace-normal"
+                                    asChild
+                                >
+                                    <Link
+                                        href={shipmentMonitoring.url({
+                                            query: {
+                                                date_from: `${data.filters.date_from}T00:00`,
+                                                date_thru: `${data.filters.date_thru}T23:59`,
+                                                sla_status: key,
+                                            },
+                                        })}
+                                    >
+                                        <span
+                                            className={cn(
+                                                'text-sm font-medium',
+                                                key === 'OVER_SLA' &&
+                                                    'text-destructive',
+                                            )}
+                                        >
+                                            {label}
+                                        </span>
+                                        <span className="text-2xl font-semibold tabular-nums">
+                                            {n(shipmentSla[key])}
+                                        </span>
+                                        <span className="text-xs font-normal text-muted-foreground">
+                                            {description}
+                                        </span>
+                                    </Link>
+                                </Button>
+                            ))}
+                            <div className="flex min-w-0 flex-col gap-2 p-3">
+                                <span className="text-sm font-medium">
+                                    Dikecualikan
+                                </span>
+                                <span className="text-2xl font-semibold tabular-nums">
+                                    {n(
+                                        shipmentSla.EXCLUDED +
+                                            shipmentSla.RETURN,
+                                    )}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                    Dibatalkan / dikembalikan
+                                </span>
+                            </div>
+                        </div>
+                    ) : (
+                        <NoData>
+                            Ringkasan SLA belum tersedia. Segarkan data.
+                        </NoData>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                        Pengamatan JNE terakhir:{' '}
+                        {data.tracking.observed_at
+                            ? date(data.tracking.observed_at)
+                            : 'Belum tersedia'}
+                    </p>
+                </OperationalPanel>
+            )}
+            <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <OperationalDonut
                     title="Tipe pickup"
                     icon={Truck}
@@ -687,14 +798,10 @@ export default function OperationalDashboardOverview({
                     </div>
                 </OperationalPanel>
             </div>
-            <div
-                className={cn(
-                    'grid min-w-0 gap-3 md:grid-cols-2',
-                    data.tracking && 'xl:grid-cols-3',
-                )}
-            >
+            <div className={cn('grid min-w-0 gap-4 md:grid-cols-2')}>
                 <OperationalPanel
                     title="Perlu tindak lanjut"
+                    className="md:col-span-2"
                     icon={TriangleAlert}
                     action={<DetailLink href={monitor()} />}
                 >
@@ -732,16 +839,16 @@ export default function OperationalDashboardOverview({
                     )}
                 </OperationalPanel>
                 <OperationalPanel title="5 customer dengan paket terbanyak">
-                    <Table className="table-fixed text-xs">
+                    <Table className="table-fixed text-sm">
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="h-8 w-7 px-1">
+                                <TableHead className="h-11 w-9 px-2">
                                     #
                                 </TableHead>
-                                <TableHead className="h-8 px-1">
+                                <TableHead className="h-11 px-2">
                                     Customer
                                 </TableHead>
-                                <TableHead className="h-8 w-16 px-1 text-right">
+                                <TableHead className="h-11 w-20 px-2 text-right">
                                     Paket
                                 </TableHead>
                             </TableRow>
@@ -758,25 +865,25 @@ export default function OperationalDashboardOverview({
                             )}
                             {data.customers.map((row, index) => (
                                 <TableRow key={row.id}>
-                                    <TableCell className="px-1 py-1.5 text-muted-foreground">
+                                    <TableCell className="px-2 py-3 text-muted-foreground">
                                         {index + 1}
                                     </TableCell>
-                                    <TableCell className="px-1 py-0">
+                                    <TableCell className="px-2 py-0">
                                         <Link
                                             href={monitor({
                                                 customer_id: row.id,
                                             })}
-                                            className="flex min-h-11 items-center outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6"
+                                            className="flex min-h-11 items-center outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
                                         >
                                             <span
-                                                className="truncate"
+                                                className="line-clamp-2 whitespace-normal"
                                                 title={row.name}
                                             >
                                                 {row.name}
                                             </span>
                                         </Link>
                                     </TableCell>
-                                    <TableCell className="px-1 py-1.5 text-right font-medium tabular-nums">
+                                    <TableCell className="px-2 py-3 text-right font-medium tabular-nums">
                                         {n(row.packages)}
                                     </TableCell>
                                 </TableRow>
@@ -785,20 +892,17 @@ export default function OperationalDashboardOverview({
                     </Table>
                 </OperationalPanel>
                 {data.tracking && (
-                    <OperationalPanel
-                        title="5 tujuan pengiriman terbanyak"
-                        className="md:col-span-2 xl:col-span-1"
-                    >
-                        <Table className="table-fixed text-xs">
+                    <OperationalPanel title="5 tujuan pengiriman terbanyak">
+                        <Table className="table-fixed text-sm">
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="h-8 w-7 px-1">
+                                    <TableHead className="h-11 w-9 px-2">
                                         #
                                     </TableHead>
-                                    <TableHead className="h-8 px-1">
+                                    <TableHead className="h-11 px-2">
                                         Lokasi
                                     </TableHead>
-                                    <TableHead className="h-8 w-14 px-1 text-right">
+                                    <TableHead className="h-11 w-20 px-2 text-right">
                                         Resi
                                     </TableHead>
                                 </TableRow>
@@ -817,10 +921,10 @@ export default function OperationalDashboardOverview({
                                 {data.tracking.destinations.map(
                                     (row, index) => (
                                         <TableRow key={row.code ?? 'unknown'}>
-                                            <TableCell className="px-1 py-1.5 text-muted-foreground">
+                                            <TableCell className="px-2 py-3 text-muted-foreground">
                                                 {index + 1}
                                             </TableCell>
-                                            <TableCell className="px-1 py-0">
+                                            <TableCell className="px-2 py-0">
                                                 <Link
                                                     href={tracking.customerDashboard.url(
                                                         {
@@ -832,17 +936,17 @@ export default function OperationalDashboardOverview({
                                                             },
                                                         },
                                                     )}
-                                                    className="flex min-h-11 items-center outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:min-h-6"
+                                                    className="flex min-h-11 items-center outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:min-h-8"
                                                 >
                                                     <span
-                                                        className="truncate"
+                                                        className="line-clamp-2 whitespace-normal"
                                                         title={row.name}
                                                     >
                                                         {row.name}
                                                     </span>
                                                 </Link>
                                             </TableCell>
-                                            <TableCell className="px-1 py-1.5 text-right font-medium tabular-nums">
+                                            <TableCell className="px-2 py-3 text-right font-medium tabular-nums">
                                                 {n(row.value)}
                                             </TableCell>
                                         </TableRow>
@@ -858,17 +962,17 @@ export default function OperationalDashboardOverview({
                 action={<DetailLink href={monitor()} />}
             >
                 <div className="hidden md:block">
-                    <Table className="text-xs sm:[&_[data-slot=badge]]:py-0.5 sm:[&_td]:py-0.5 sm:[&_td:last-child]:py-0">
+                    <Table className="text-sm">
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="h-8">Waktu</TableHead>
-                                <TableHead className="h-8">Customer</TableHead>
-                                <TableHead className="h-8">Petugas</TableHead>
-                                <TableHead className="h-8 text-right">
+                                <TableHead className="h-11">Waktu</TableHead>
+                                <TableHead className="h-11">Customer</TableHead>
+                                <TableHead className="h-11">Petugas</TableHead>
+                                <TableHead className="h-11 text-right">
                                     Paket
                                 </TableHead>
-                                <TableHead className="h-8">Status</TableHead>
-                                <TableHead className="h-8 text-right">
+                                <TableHead className="h-11">Status</TableHead>
+                                <TableHead className="h-11 text-right">
                                     Aksi
                                 </TableHead>
                             </TableRow>
@@ -910,7 +1014,7 @@ export default function OperationalDashboardOverview({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="size-11 sm:size-6"
+                                            className="size-11"
                                             asChild
                                         >
                                             <Link

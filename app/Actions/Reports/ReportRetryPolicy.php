@@ -83,7 +83,7 @@ class ReportRetryPolicy
     }
 
     /** Serializes claims and cooldown changes across hosts, independent of cache configuration. */
-    public function lockSource(string $source): object
+    public function lockSource(string $source): \stdClass
     {
         $control = DB::table('report_source_controls')->where('source', $source)->lockForUpdate()->first();
         abort_unless($control !== null, 503, 'Kontrol sumber retry belum tersedia. Periksa migrasi.');
@@ -123,11 +123,12 @@ class ReportRetryPolicy
         }
         $previous = $batch !== null ? ($parameters['apex_retry_batches'][$batch]['state'] ?? 'not_submitted') : $job->retry_submission_state;
         abort_unless($state === $previous || ($previous === 'not_submitted' && $state === 'uncertain') || (in_array($previous, ['uncertain', 'history'], true) && $state === 'history'), 409);
+        $history = [];
         if ($state === 'history') {
             $history = $evidence['history'] ?? [];
             abort_unless(preg_match('~^https://dash-ccc0[1-4]\.jne\.co\.id$~D', $history['origin'] ?? '') === 1
                 && $this->validHistoryIdentity($history)
-                && ($history['filename'] ?? '') !== '' && ($history['created'] ?? '') !== ''
+                && data_get($history, 'filename', '') !== '' && ($history['created'] ?? '') !== ''
                 && ($history['submitted_at'] ?? 0) > 0, 422);
             $existing = $batch !== null ? ($parameters['apex_retry_batches'][$batch]['history'] ?? null) : ($parameters['apex_history'] ?? null);
             abort_if($existing !== null && $existing != $history, 409, 'Identitas History tidak boleh berubah.');
@@ -206,7 +207,7 @@ class ReportRetryPolicy
                 'attempt_limit' => $this->attemptLimit($job), 'cycle_start_attempt' => (int) ($parameters['hybrid_retry']['cycle_start_attempt'] ?? 0),
                 'unknown_retry_used' => $unknownUsed || ($unknown && $retry),
                 'last_failure' => ['stage' => $stage, 'root_cause' => $rootCause, 'attempt' => $job->attempt_count,
-                    'cycle_attempt' => $this->cycleAttempt($job), 'next_retry_at' => $retry ? $available?->toIso8601String() : null],
+                    'cycle_attempt' => $this->cycleAttempt($job), 'next_retry_at' => $retry ? $available->toIso8601String() : null],
             ];
         }
         $job->update([
@@ -230,7 +231,7 @@ class ReportRetryPolicy
         DB::table('report_source_controls')->where('source', $this->source($job))->update(['consecutive_failures' => 0, 'updated_at' => now()]);
     }
 
-    /** @param array{origin: string, id: string, filename: string, created: string, submitted_at: int} $history */
+    /** @param array<string, mixed> $history */
     public function restoreCheckpoint(int $id, array $history, int $batch): ReportJob
     {
         return DB::transaction(function () use ($id, $history, $batch): ReportJob {
@@ -244,7 +245,7 @@ class ReportRetryPolicy
                 && ($job->parameters['apex_retry_batches'][$batch]['state'] ?? null) === 'uncertain',
                 409, 'Hanya checkpoint Upload Connote yang ditolak API dapat dipulihkan dari History asli.');
             $prefix = $job->report_type === 'unresolved' ? 'active-awbs' : 'hybrid-'.$job->source;
-            abort_unless(preg_match('/^'.preg_quote($prefix.'-'.$id.'-'.$batch.'-', '/').'[a-f0-9-]{36}\.csv$/D', $history['filename'] ?? '') === 1,
+            abort_unless(preg_match('/^'.preg_quote($prefix.'-'.$id.'-'.$batch.'-', '/').'[a-f0-9-]{36}\.csv$/D', ($history['filename'] ?? '')) === 1,
                 422, 'Nama file History tidak sesuai job dan batch asli.');
             $this->checkpoint($job, ['submission_state' => 'history', 'batch_number' => $batch, 'history' => $history]);
             abort_unless($job->retry_submission_state === 'history', 409, 'Masih ada batch dengan hasil pengiriman belum pasti.');
@@ -293,6 +294,6 @@ class ReportRetryPolicy
             return null;
         }
 
-        return $date !== false && $date->isFuture() ? $date : null;
+        return $date !== null && $date->isFuture() ? $date : null;
     }
 }

@@ -1,3 +1,4 @@
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Textarea } from '@/components/ui/textarea';
 import DataTable, { DataTablePagination } from '@/components/data-table';
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
@@ -587,70 +588,32 @@ export default function Operations({
             )}
             {showStaffTabs && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div
-                        role="tablist"
+                    <ToggleGroup
+                        type="single"
+                        value={taskScope}
+                        variant="outline"
                         aria-label="Daftar pickup"
-                        onKeyDown={(event) => {
-                            if (
-                                ![
-                                    'ArrowLeft',
-                                    'ArrowRight',
-                                    'Home',
-                                    'End',
-                                ].includes(event.key)
-                            )
-                                return;
-                            const tabs = Array.from(
-                                event.currentTarget.querySelectorAll<HTMLButtonElement>(
-                                    '[role=tab]',
-                                ),
-                            );
-                            const index = tabs.findIndex(
-                                (tab) => tab === document.activeElement,
-                            );
-                            if (index < 0) return;
-                            event.preventDefault();
-                            const next =
-                                event.key === 'Home'
-                                    ? 0
-                                    : event.key === 'End'
-                                      ? tabs.length - 1
-                                      : (index +
-                                            (event.key === 'ArrowRight'
-                                                ? 1
-                                                : -1) +
-                                            tabs.length) %
-                                        tabs.length;
-                            tabs[next].focus();
-                            tabs[next].click();
+                        onValueChange={(value) => {
+                            if (value) {
+                                setTaskScope(value);
+                                setPage(1);
+                                setStatus('');
+                            }
                         }}
-                        className="flex max-w-full gap-1 rounded-lg border bg-card p-1"
                     >
                         {[
                             ['mine', 'Tugas Saya'],
                             ['available', 'Tugas Tersedia'],
                         ].map(([value, label]) => (
-                            <Button
+                            <ToggleGroupItem
                                 key={value}
-                                role="tab"
-                                id={`pickup-tab-${value}`}
-                                aria-controls="pickup-results"
-                                tabIndex={taskScope === value ? 0 : -1}
-                                aria-selected={taskScope === value}
-                                variant={
-                                    taskScope === value ? 'default' : 'ghost'
-                                }
-                                className="px-3 text-xs sm:text-sm"
-                                onClick={() => {
-                                    setTaskScope(value);
-                                    setPage(1);
-                                    setStatus('');
-                                }}
+                                value={value}
+                                className="min-h-11 px-3"
                             >
                                 {label}
-                            </Button>
+                            </ToggleGroupItem>
                         ))}
-                    </div>
+                    </ToggleGroup>
                     <Button asChild variant="outline">
                         <Link href={handover()}>Serahkan Paket</Link>
                     </Button>
@@ -736,10 +699,6 @@ export default function Operations({
             ) : (
                 <div
                     id="pickup-results"
-                    role={showStaffTabs ? 'tabpanel' : undefined}
-                    aria-labelledby={
-                        showStaffTabs ? `pickup-tab-${taskScope}` : undefined
-                    }
                     className={isTaskList ? 'space-y-4' : 'space-y-6'}
                 >
                     {scheduleFilter && isTaskList && (
